@@ -57,7 +57,8 @@ function K.CreateEmblem(parent,size)
     f.sweep:Hide()
     return f
 end
-function K.PaintEmblem(frame,track,size)
+function K.PaintEmblem(frame,track,size,point)
+    if not track and point and point.tower then track={faction=point.tower} end
     local faction=track and track.faction
     local texture = faction and ("Interface\\Icons\\PVPCurrency-Honor-" .. faction) or "Interface\\AddOns\\KORD\\Media\\Icon.tga"
     frame:SetSize(size,size)
@@ -91,7 +92,7 @@ function K.MarkerPosition(mapID,point)
     local saved=K.db.positions[mapID] and K.db.positions[mapID][point.id]
     if type(saved)=="table" and type(saved.x)=="number" and type(saved.y)=="number" and saved.x>=0 and saved.x<=1 and saved.y>=0 and saved.y<=1 then return saved.x,saved.y end
     -- Keep user-calibrated AB defaults until explicitly edited.
-    return point.x or point.liveX,point.y or point.liveY
+    return point.x or point.liveX or point.fallbackX,point.y or point.liveY or point.fallbackY
 end
 function K.RefreshMinimapBases()
     if not K.db then return end
@@ -133,7 +134,7 @@ function K.RefreshMinimapBases()
         b.mapID,b.point=mapID,point
         b:SetPoint("TOPLEFT",4+((i-1)%5)*53,-25-math.floor((i-1)/5)*52)
         b.title:SetText(point.short or point.name)
-        K.PaintEmblem(b.emblem,K.captureTracks[point.id],26)
+        K.PaintEmblem(b.emblem,K.captureTracks[point.id],26,point)
         K.RefreshTargetEffect(b.targetEffect,mapID,point.id,26)
         b:Show()
     end

@@ -132,7 +132,7 @@ function K.RefreshHUD()
         end
         row:SetPoint("TOPLEFT", 0, -offset)
         row.nameLabel:SetText(entry.point.name)
-        K.PaintEmblem(row.emblem,entry.track,22)
+        K.PaintEmblem(row.emblem,entry.track,22,entry.point)
         K.RefreshTargetEffect(row.targetEffect,mapID,entry.point.id,22)
         row.details:SetText(table.concat(entry.details, "\n"))
         local height = 37 + #entry.details * 15

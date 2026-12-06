@@ -73,6 +73,20 @@ local function locate(mapID, poiID, info)
         local localized = point.area and GetAreaInfo and GetAreaInfo(point.area)
         if point.poi == poiID or info.name == point.name or (localized and info.name == localized) then return point end
     end
+    -- Some localized tower names have no corresponding area ID.
+    if mapID==1459 and info.position and info.textureIndex and info.textureIndex>=8 and info.textureIndex<=12 then
+        local x,y=info.position:GetXY()
+        local closest,distance=nil,0.04^2
+        if x and y then
+            for _,point in ipairs(K.maps[mapID].points) do
+                if point.tower then
+                    local d=(x-point.fallbackX)^2+(y-point.fallbackY)^2
+                    if d<distance then closest,distance=point,d end
+                end
+            end
+        end
+        return closest
+    end
 end
 function K.PollCaptures()
     if K.demo then
@@ -154,7 +168,7 @@ function K.DemoCaptures()
     if K.captureMap == 1460 then return end
     for i,point in ipairs(points) do
         local faction = i%2==0 and "Horde" or "Alliance"
-        K.captureTracks[point.id] = {faction=faction,contested=i<=2,
+        K.captureTracks[point.id] = {faction=point.tower or faction,contested=i<=2,
             deadline=i<=2 and (GetTime()+ (i==1 and 61 or 45)) or nil, estimated=true,duration=61}
     end
     -- Preserve the familiar Farm capture in the AB preview.

@@ -493,7 +493,7 @@ function K.RefreshMap()
         pin.count:SetText(enemies and tostring(enemies.count) or "")
         pin.idleIcon:Hide()
         local track=mapID==K.DisplayMap() and K.captureTracks[point.id] or nil
-        K.PaintEmblem(pin.emblem,track,K.db.markerSize-6)
+        K.PaintEmblem(pin.emblem,track,K.db.markerSize-6,point)
         if enemies then pin.emblem:Hide() else pin.emblem:Show() end
         if enemies and track and track.faction then
             K.PaintEmblem(pin.ownershipBadge,track,16); pin.ownershipBadge:Show()
@@ -504,7 +504,7 @@ function K.RefreshMap()
         if help then requests[#requests + 1] = "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way" end
         if row and row.defend then requests[#requests + 1] = "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way" end
         if mapID == K.DisplayMap() then
-            local capture = K.CaptureLabel(point.id)
+            local capture = K.CaptureLabel(point.id,point.tower~=nil)
             if capture then requests[#requests + 1] = "Capture: " .. capture end
         end
         pin.help:SetText(table.concat(requests, "\n"))
