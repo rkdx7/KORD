@@ -103,7 +103,11 @@ function K.SetDemo(enabled, mapID)
     if K.action then K.action:Hide() end
     if K.orders then K.orders:Hide() end
     K.Print(enabled and K.text.demo or "Simulation stopped. Live mode restored.")
-    if enabled and OpenWorldMap then OpenWorldMap(K.demoMap) end
+    if enabled then
+        if OpenWorldMap then OpenWorldMap(K.demoMap) end
+        local map=WorldMapFrame
+        if map and map.SetMapID and map:GetMapID()~=K.demoMap then map:SetMapID(K.demoMap) end
+    end
     K.RefreshMap()
     K.RefreshHUD()
 end

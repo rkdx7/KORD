@@ -273,7 +273,11 @@ function K.BuildSettings()
     K.mutedRows = {}
     K.mutedEmpty = label(K.mutedContent, "", 4, -8, "GameFontHighlightSmall")
     f=common
-    button(f, "Try simulation", 20, -236, 160, function() K.SetDemo(not K.demo); shell:Hide() end)
+    button(f, "Try simulation", 20, -236, 160, function()
+        local displayed=WorldMapFrame and WorldMapFrame:GetMapID()
+        K.SetDemo(true,K.maps[displayed] and displayed or K.CurrentMap() or 1461)
+        shell:Hide()
+    end)
     K.hudToggle = button(f, "", 190, -236, 230, function()
         K.db.hudVisible = K.db.hudVisible == false
         K.RefreshHUD()
@@ -380,7 +384,7 @@ function K.RefreshMap()
     if not K.db or not map or not map:IsShown() or not map.GetCanvas or not map.GetMapID then hidePins(); return end
     local mapID = map:GetMapID()
     local data = K.maps[mapID]
-    if not data or not K.BGEnabled(mapID,"markers") or #data.points == 0 then hidePins(); return end
+    if not data or (not (K.demo and K.demoMap==mapID) and not K.BGEnabled(mapID,"markers")) or #data.points == 0 then hidePins(); return end
     if K.action and K.action.mapAnchored and K.action.mapID ~= mapID then K.action:Hide() end
     local canvas = map:GetCanvas()
     if not canvas then hidePins(); return end

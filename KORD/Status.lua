@@ -92,6 +92,9 @@ end
 function K.MarkerPosition(mapID,point)
     local saved=K.db.positions[mapID] and K.db.positions[mapID][point.id]
     if type(saved)=="table" and type(saved.x)=="number" and type(saved.y)=="number" and saved.x>=0 and saved.x<=1 and saved.y>=0 and saved.y<=1 then return saved.x,saved.y end
+    if K.demo and mapID==1459 and not point.liveX and point.previewX then
+        return point.previewX,point.previewY
+    end
     -- Keep user-calibrated AB defaults until explicitly edited.
     return point.x or point.liveX or point.fallbackX,point.y or point.liveY or point.fallbackY
 end

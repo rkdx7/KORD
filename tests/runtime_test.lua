@@ -514,3 +514,14 @@ assert(#sent==networkBefore and K.sync.failures==failures+1)
 assert(K.live.reports['1461:mine'].enemies.count==3, 'blocked sharing keeps the local report')
 C_ChatInfo.AreOutgoingAddonChatMessagesRestricted=nil
 print('PASS sharing: immediate map-closed HUD, no echo, deduplication, mute, chat-independent transport and restriction diagnostics')
+
+-- Preview must select AV even when the map opens on another zone and live POIs are unavailable.
+local shownMap=1461
+WorldMapFrame.GetMapID=function() return shownMap end
+WorldMapFrame.SetMapID=function(_,id) shownMap=id end
+K.SetDemo(true,1459)
+assert(shownMap==1459)
+for i,point in ipairs(K.maps[1459].points) do
+    assert(K.pins[i]:IsShown(),point.name.." missing from AV preview")
+end
+assert(K.captureTracks.icewing.contested and K.captureTracks.icewing.duration==301)

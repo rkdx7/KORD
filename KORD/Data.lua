@@ -18,11 +18,11 @@ K.maps = {
     } },
     [1459] = { name = "Alterac Valley", instance = 30, captureDuration = 301, points = {
         -- Coordinates come from live POIs, not guessed map positions.
-        {id="stormpike",name="Stormpike Graveyard",area=3303},
-        {id="stonehearth",name="Stonehearth Graveyard",area=3302},
-        {id="snowfall",name="Snowfall Graveyard",area=3301},
-        {id="iceblood",name="Iceblood Graveyard",area=3300},
-        {id="frostwolf",name="Frostwolf Graveyard",area=3297},
+        {id="stormpike",name="Stormpike Graveyard",previewX=0.42,previewY=0.24,area=3303},
+        {id="stonehearth",name="Stonehearth Graveyard",previewX=0.53,previewY=0.42,area=3302},
+        {id="snowfall",name="Snowfall Graveyard",previewX=0.49,previewY=0.59,area=3301},
+        {id="iceblood",name="Iceblood Graveyard",previewX=0.51,previewY=0.65,area=3300},
+        {id="frostwolf",name="Frostwolf Graveyard",previewX=0.51,previewY=0.8,area=3297},
         {id="icewing",name="Icewing Bunker",area=3304,tower="Alliance",fallbackX=0.495,fallbackY=0.38},
         {id="stonebunker",name="Stonehearth Bunker",area=3305,tower="Alliance",fallbackX=0.48,fallbackY=0.46},
         {id="towerpoint",name="Tower Point",area=2962,tower="Horde",fallbackX=0.5,fallbackY=0.75},
@@ -33,8 +33,8 @@ K.maps = {
         {id="westfrostwolf",name="West Frostwolf Tower",tower="Horde",fallbackX=0.47,fallbackY=0.85},
         {id="vanndar",name="Vanndar Stormpike",short="Vanndar",boss=true,x=0.430,y=0.127},
         {id="drekthar",name="Drek'Thar",short="Drek'Thar",boss=true,x=0.492,y=0.867},
-        {id="irondeep",name="Irondeep Mine",area=2957, noCaptureTimer=true},
-        {id="coldtooth",name="Coldtooth Mine",area=2963, noCaptureTimer=true},
+        {id="irondeep",name="Irondeep Mine",previewX=0.49,previewY=0.18,area=2957, noCaptureTimer=true},
+        {id="coldtooth",name="Coldtooth Mine",previewX=0.42,previewY=0.8,area=2963, noCaptureTimer=true},
     } },
     [2524] = { name = "Darkspear Islands", instance = 2997, flags = true, captureDuration = 60, points = {
         {id="camp",name="Camp",poi=8768},

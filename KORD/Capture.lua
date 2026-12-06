@@ -171,6 +171,11 @@ function K.DemoCaptures()
         K.captureTracks[point.id] = {faction=point.tower or faction,contested=i<=2,
             deadline=i<=2 and (GetTime()+ (i==1 and 61 or 45)) or nil, estimated=true,duration=61}
     end
+    if K.captureMap==1459 then
+        K.captureTracks.icewing={faction="Horde",contested=true,deadline=GetTime()+301,duration=301,estimated=true}
+        K.captureTracks.vanndar=nil
+        K.captureTracks.drekthar=nil
+    end
     -- Preserve the familiar Farm capture in the AB preview.
     if K.captureMap==1461 then
         K.captureTracks.farm={faction="Alliance",contested=true,deadline=GetTime()+61,estimated=true,duration=61}
