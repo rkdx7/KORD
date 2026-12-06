@@ -207,6 +207,7 @@ local function actionPanel(pin)
         end
         button(f, "Set priority target", 16, -298, 266, function() K.Send(f.mapID, f.point.id, "target", 0) end, colors.gold)
         f.avoidButton=button(f,"Do not attack",16,0,266,function() K.Send(f.mapID,f.point.id,"avoid",0) end,colors.red)
+        f.rallyButton=button(f,"Regroup before attack",16,0,266,function() K.Send(f.mapID,f.point.id,"rally",0) end,colors.teal)
         f.responseButtons = {}
         for i, category in ipairs({"help","defend"}) do
             local y = -338 - (i-1)*34
@@ -256,6 +257,7 @@ function K.RefreshAction()
         else buttons.join:Hide(); buttons.cancel:Hide() end
     end
     place(f.avoidButton,16); y=y-34
+    place(f.rallyButton,16); y=y-34
     place(f.incomingButton,16); place(f.attackButton,154)
     y=y-34
     if K.maps[f.mapID].flags then
@@ -387,7 +389,7 @@ function K.RefreshMap()
             K.PaintEmblem(pin.ownershipBadge,track,16); pin.ownershipBadge:Show()
         else pin.ownershipBadge:Hide() end
         pin.count:SetTextColor(unpack(color))
-        pin.title:SetText((row and row.target and "|cffffcc66TARGET|r\n" or "") .. (row and row.avoid and "|cffff4444DO NOT ATTACK|r\n" or "") .. point.name)
+        pin.title:SetText((row and row.target and "|cffffcc66TARGET|r\n" or "") .. (row and row.avoid and "|cffff4444DO NOT ATTACK|r\n" or "") .. (row and row.rally and "|cff55ddccREGROUP|r\n" or "") .. point.name)
         local requests = {}
         if help then requests[#requests + 1] = "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way" end
         if row and row.defend then requests[#requests + 1] = "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way" end

@@ -37,6 +37,7 @@ K.maps = {
     } },
 }
 K.text = {
+    rally = "[KORD] %s: regroup before attack.",
     avoid = "[KORD] %s: do not attack.",
     enemies = "[KORD] %s: %d enemies",
     help = "[KORD] %s: need %d players",
