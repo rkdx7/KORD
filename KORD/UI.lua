@@ -135,7 +135,23 @@ end
 function K.BuildSettings()
     local f = window("KORDSettings", "KORD / Settings", 440, 590)
     K.settings = f
-    label(f, "YOUR TEAM. ONE CLEAR SIGNAL.", 20, -55, "GameFontHighlightSmall")
+    local shell=f
+    local pages={}
+    local function page(name,index)
+        local panel=CreateFrame("Frame",nil,shell)
+        panel:SetAllPoints(shell); pages[index]=panel
+        button(shell,name,20+(index-1)*134,-44,128,function()
+            for i,p in ipairs(pages) do if i==index then p:Show() else p:Hide() end end
+        end)
+        if index~=1 then panel:Hide() end
+        return panel
+    end
+    f=page("General",1)
+    local players=page("Players",2)
+    local guide=page("Guide",3)
+    local help=label(guide,"",20,-88,"GameFontHighlight")
+    help:SetWidth(398); help:SetJustifyH("LEFT")
+    help:SetText("Chat posts English reports to your team. Visual alerts and sounds notify you of incoming signals. Animations highlight activity. Enemy lifetime controls how long counts stay visible.\n\nBattlefield panel shows requests and capture timers. Map options change marker size, marker positions and capture warnings. Objectives opens the base list. Simulation previews reports locally.\n\nPlayers lets you mute or unmute local alerts and send private orders. Target marks an attack, Do not attack marks a base to avoid, and Regroup asks teammates to gather before attacking.")
     local function toggle(text, key, y)
         local b = button(f, "", 20, y, 400, function()
             K.db[key] = not K.db[key]
@@ -162,6 +178,8 @@ function K.BuildSettings()
         ttlLabel:SetText("Enemy report lifetime: " .. K.db.ttl .. "s")
     end)
     label(f, "Help / defense: 60s   |   Target: 120s", 20, -252, "GameFontHighlightSmall")
+    local general=f
+    f=players
     label(f, "Muted Players", 20, -272, "GameFontNormalLarge")
     label(f, "Mute KORD alerts locally. Use Player-Realm.", 20, -298, "GameFontHighlightSmall")
     local input = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
@@ -175,7 +193,8 @@ function K.BuildSettings()
     K.mutedContent:SetSize(370, 100); scroll:SetScrollChild(K.mutedContent)
     K.mutedRows = {}
     K.mutedEmpty = label(K.mutedContent, "", 4, -8, "GameFontHighlightSmall")
-    button(f, "Try simulation", 20, -482, 160, function() K.SetDemo(not K.demo); f:Hide() end)
+    f=general
+    button(f, "Try simulation", 20, -482, 160, function() K.SetDemo(not K.demo); shell:Hide() end)
     K.hudToggle = button(f, "", 190, -482, 230, function()
         K.db.hudVisible = K.db.hudVisible == false
         K.RefreshHUD()
@@ -187,7 +206,7 @@ function K.BuildSettings()
     end
     button(f, "Map & capture options", 20, -520, 195, function() K.OpenMapOptions() end)
     button(f, "Objectives", 225, -520, 195, function() K.OpenObjectives() end)
-    button(f, "Private player orders", 20, -556, 400, function() K.OpenOrders() end)
+    button(players, "Private player orders", 20, -556, 400, function() K.OpenOrders() end)
     K.RefreshHUDSetting()
     K.RefreshMuted()
 end
