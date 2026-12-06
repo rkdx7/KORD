@@ -8,7 +8,7 @@ timer:Hide()
 local function update()
     timer:Hide()
     local api=C_UIWidgetManager
-    if not K.db or K.demo or K.CurrentMap()~=1461 or not api or not UIWidgetTopCenterContainerFrame then return end
+    if not K.db or not K.BGEnabled(1461,"eta") or K.demo or K.CurrentMap()~=1461 or not api or not UIWidgetTopCenterContainerFrame then return end
     local container=UIWidgetTopCenterContainerFrame
     local set=api.GetTopCenterWidgetSetID and api.GetTopCenterWidgetSetID()
     if not set then return end

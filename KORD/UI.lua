@@ -140,7 +140,7 @@ function K.BuildSettings()
     local function page(name,index)
         local panel=CreateFrame("Frame",nil,shell)
         panel:SetAllPoints(shell); pages[index]=panel
-        button(shell,name,20+(index-1)*134,-44,128,function()
+        button(shell,name,20+(index-1)*101,-44,98,function()
             for i,p in ipairs(pages) do if i==index then p:Show() else p:Hide() end end
         end)
         if index~=1 then panel:Hide() end
@@ -149,9 +149,49 @@ function K.BuildSettings()
     f=page("General",1)
     local players=page("Players",2)
     local guide=page("Guide",3)
+    local bg=page("BG",4)
+    local sections={}
+    local function section(title,index)
+        local panel=CreateFrame("Frame",nil,bg)
+        panel:SetAllPoints(bg)
+        sections[index]=panel
+        local x=20+((index-1)%2)*202
+        local y=-82-math.floor((index-1)/2)*33
+        button(bg,title,x,y,198,function()
+            for i,other in ipairs(sections) do
+                if i==index then other:Show() else other:Hide() end
+            end
+        end)
+        label(panel,title,20,-196,"GameFontNormalLarge")
+        if index~=1 then panel:Hide() end
+        return panel
+    end
+    local common=section("Common",1)
+    K.db.bgOptions=K.db.bgOptions or {}
+    for index,mapID in ipairs({1461,1460,1459,2524}) do
+        local panel=section(K.maps[mapID].name,index+1)
+        local options=K.db.bgOptions[mapID] or {}
+        K.db.bgOptions[mapID]=options
+        local function option(title,key,y)
+            local function caption() return title .. (options[key]==false and ": OFF" or ": ON") end
+            button(panel,caption(),20,y,400,function(self)
+                options[key]=options[key]==false
+                self.caption:SetText(caption())
+                K.RefreshMap()
+            end)
+        end
+        option("World map objective markers","markers",-238)
+        if mapID==1461 then option("Estimated finish time","eta",-276)
+        elseif mapID==2524 then option("Overlay native objective icons","overlay",-276)
+        elseif mapID==1460 then option("Flag carrier report button","flag",-276)
+        else option("10-second capture warnings","warnings",-276) end
+        button(panel,"Preview this battleground",20,-326,400,function()
+            K.SetDemo(true,mapID); shell:Hide()
+        end)
+    end
     local help=label(guide,"",20,-88,"GameFontHighlight")
     help:SetWidth(398); help:SetJustifyH("LEFT")
-    help:SetText("Chat posts English reports to your team. Visual alerts and sounds notify you of incoming signals. Animations highlight activity. Enemy lifetime controls how long counts stay visible.\n\nBattlefield panel shows requests and capture timers. Map options change marker size, marker positions and capture warnings. Objectives opens the base list. Simulation previews reports locally.\n\nPlayers lets you mute or unmute local alerts and send private orders. Target marks an attack, Do not attack marks a base to avoid, and Regroup asks teammates to gather before attacking.")
+    help:SetText("Chat posts English reports to your team. Visual alerts and sounds notify you of incoming signals. Animations highlight activity. Enemy lifetime controls how long counts stay visible.\n\nBattlefield panel shows requests and capture timers. BG > Common holds shared battlefield controls. Select a battleground to customize its markers and features. Map options change marker size, marker positions and capture warnings. Objectives opens the base list. Simulation previews reports locally.\n\nPlayers lets you mute or unmute local alerts and send private orders. Target marks an attack, Do not attack marks a base to avoid, and Regroup asks teammates to gather before attacking.")
     local function toggle(text, key, y)
         local b = button(f, "", 20, y, 400, function()
             K.db[key] = not K.db[key]
@@ -208,9 +248,9 @@ function K.BuildSettings()
     K.mutedContent:SetSize(370, 100); scroll:SetScrollChild(K.mutedContent)
     K.mutedRows = {}
     K.mutedEmpty = label(K.mutedContent, "", 4, -8, "GameFontHighlightSmall")
-    f=general
-    button(f, "Try simulation", 20, -482, 160, function() K.SetDemo(not K.demo); shell:Hide() end)
-    K.hudToggle = button(f, "", 190, -482, 230, function()
+    f=common
+    button(f, "Try simulation", 20, -236, 160, function() K.SetDemo(not K.demo); shell:Hide() end)
+    K.hudToggle = button(f, "", 190, -236, 230, function()
         K.db.hudVisible = K.db.hudVisible == false
         K.RefreshHUD()
     end)
@@ -219,8 +259,8 @@ function K.BuildSettings()
         K.hudToggle.caption:SetText("Battlefield panel: " .. (enabled and "ON" or "OFF"))
         K.hudToggle.caption:SetTextColor(unpack(enabled and colors.teal or colors.muted))
     end
-    button(f, "Map & capture options", 20, -520, 195, function() K.OpenMapOptions() end)
-    button(f, "Objectives", 225, -520, 195, function() K.OpenObjectives() end)
+    button(f, "Map & capture options", 20, -278, 195, function() K.OpenMapOptions() end)
+    button(f, "Objectives", 225, -278, 195, function() K.OpenObjectives() end)
     button(players, "Private player orders", 20, -556, 400, function() K.OpenOrders() end)
     K.RefreshHUDSetting()
     K.RefreshMuted()
@@ -294,7 +334,7 @@ function K.RefreshAction()
     place(f.rallyButton,16); y=y-34
     place(f.incomingButton,16); place(f.attackButton,154)
     y=y-34
-    if K.maps[f.mapID].flags then
+    if K.maps[f.mapID].flags and K.BGEnabled(f.mapID,"flag") then
         place(f.flagButton,16); f.flagButton:Show(); y=y-34
     else f.flagButton:Hide() end
     y=y-4
@@ -311,7 +351,7 @@ function K.RefreshMap()
     if not K.db or not map or not map:IsShown() or not map.GetCanvas or not map.GetMapID then hidePins(); return end
     local mapID = map:GetMapID()
     local data = K.maps[mapID]
-    if not data or #data.points == 0 then hidePins(); return end
+    if not data or not K.BGEnabled(mapID,"markers") or #data.points == 0 then hidePins(); return end
     if K.action and K.action.mapAnchored and K.action.mapID ~= mapID then K.action:Hide() end
     local canvas = map:GetCanvas()
     if not canvas then hidePins(); return end
@@ -410,9 +450,10 @@ function K.RefreshMap()
         pin:SetSize(K.db.markerSize,K.db.markerSize)
         pin:ClearAllPoints()
         local edited=K.db.positions[mapID] and K.db.positions[mapID][point.id]
-        local follow=native and not edited and not K.editPositions
+        local overlay=K.BGEnabled(mapID,"overlay")
+        local follow=native and overlay and not edited and not K.editPositions
         if follow then pin:SetPoint("CENTER",native,"CENTER")
-        elseif x and y then pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width,-y*height) end
+        elseif x and y then pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width,-y*height+(mapID==2524 and not overlay and not edited and K.db.markerSize or 0)) end
         local row = K.State().reports[mapID .. ":" .. point.id]
         local enemies, help = row and row.enemies, row and row.help
         local color = enemies and (enemies.count == 0 and colors.green or colors.red) or colors.muted

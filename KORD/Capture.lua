@@ -169,7 +169,7 @@ function K.CheckCaptureAlerts()
             if remaining>0 and remaining<=10 and not track.alerted then
                 track.alerted=true
                 local point=K.Point(K.DisplayMap(),id)
-                if K.db.captureAlerts and point then
+                if K.db.captureAlerts and point and K.BGEnabled(K.DisplayMap(),"warnings") then
                     local r,g,b = 0.2,0.5,1
                     if track.faction=="Horde" then r,g,b=1,0.2,0.2 end
                     UIErrorsFrame:AddMessage("[KORD] " .. point.name .. ": " .. (track.faction or "Unknown") .. " capture in " .. (track.estimated and "~" or "") .. math.ceil(remaining) .. "s",r,g,b,1)

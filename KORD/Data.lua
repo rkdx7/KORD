@@ -70,3 +70,8 @@ K.requestActions = {
     cancelhelp={"help","cancel"}, canceldefend={"defend","cancel"},
 }
 function K.DisplayMap() return K.demo and (K.demoMap or 1461) or K.CurrentMap() end
+
+function K.BGEnabled(mapID,key)
+    local options=K.db and K.db.bgOptions and K.db.bgOptions[mapID]
+    return not options or options[key]~=false
+end
