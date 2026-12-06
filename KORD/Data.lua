@@ -41,7 +41,7 @@ K.maps = {
         {id="ruins",name="Ruins",poi=8771,fallbackX=0.38,fallbackY=0.637},
         {id="tower",name="Abandoned Tower",poi=8772,fallbackX=0.59,fallbackY=0.454},
         {id="cove",name="Shipwreck Cove",poi=8773,fallbackX=0.38,fallbackY=0.435},
-        {id="centerflag",name="Center Flag",short="Flag",flagMarker=true,x=0.50,y=0.50},
+        {id="centerflag",name="Center Flag",short="Flag",flagMarker=true,x=0.514,y=0.525},
     } },
 }
 K.text = {
