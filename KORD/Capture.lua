@@ -171,6 +171,7 @@ function K.DemoCaptures()
         K.captureTracks[point.id] = {faction=point.tower or faction,contested=i<=2,
             deadline=i<=2 and (GetTime()+ (i==1 and 61 or 45)) or nil, estimated=true,duration=61}
     end
+    K.captureTracks.centerflag=nil
     if K.captureMap==1459 then
         K.captureTracks.icewing={faction="Horde",contested=true,deadline=GetTime()+301,duration=301,estimated=true}
         K.captureTracks.vanndar=nil

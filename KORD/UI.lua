@@ -491,7 +491,7 @@ function K.RefreshMap()
         local wanted=math.max(pinLevel,native and native:GetFrameLevel()+2 or 0)
         if pin:GetFrameLevel()~=wanted then pin:SetFrameLevel(wanted) end
         -- A preview outside the instance can still query individual map POIs.
-        if mapID==2524 and not native and not point.liveX and C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIInfo then
+        if mapID==2524 and point.poi and not native and not point.liveX and C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIInfo then
             local ok,info=pcall(C_AreaPoiInfo.GetAreaPOIInfo,mapID,point.poi)
             if ok and info and info.position then
                 local px,py=info.position:GetXY()
@@ -507,7 +507,7 @@ function K.RefreshMap()
         local overlay=K.BGEnabled(mapID,"overlay")
         local follow=native and overlay and not edited and not K.editPositions
         if follow then pin:SetPoint("CENTER",native,"CENTER")
-        elseif x and y then pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width,-y*height+(mapID==2524 and not overlay and not edited and K.db.markerSize or 0)) end
+        elseif x and y then pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width,-y*height+(mapID==2524 and point.poi and not overlay and not edited and K.db.markerSize or 0)) end
         local row = K.State().reports[mapID .. ":" .. point.id]
         local enemies, help = row and row.enemies, row and row.help
         local color = enemies and (enemies.count == 0 and colors.green or colors.red) or colors.muted
