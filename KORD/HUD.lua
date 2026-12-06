@@ -82,10 +82,10 @@ function K.RefreshHUD()
     for _, point in ipairs(map and map.points or {}) do
         local report = K.State().reports[mapID .. ":" .. point.id]
         local details = {}
-        for _, spec in ipairs({{"target", "TARGET", "ffffcc66"}, {"help", "Help", "ff52d9cb"}, {"defend", "Defend", "ff52d9cb"}, {"enemies", "Enemies", "ffff7b7b"}, {"incoming", "Incoming", "ffff7b7b"}, {"attack", "Under attack", "ffff7b7b"}, {"flag", "Flag carrier spotted", "ffffcc66"}}) do
+        for _, spec in ipairs({{"avoid","DO NOT ATTACK","ffff4444"},{"target", "TARGET", "ffffcc66"}, {"help", "Help", "ff52d9cb"}, {"defend", "Defend", "ff52d9cb"}, {"enemies", "Enemies", "ffff7b7b"}, {"incoming", "Incoming", "ffff7b7b"}, {"attack", "Under attack", "ffff7b7b"}, {"flag", "Flag carrier spotted", "ffffcc66"}}) do
             local value = report and report[spec[1]]
             if value and value.expires > now then
-                local content = (spec[1] == "target" or spec[1] == "incoming" or spec[1] == "attack" or spec[1] == "flag") and spec[2] or (spec[2] .. ": " .. value.count)
+                local content = (spec[1] == "avoid" or spec[1] == "target" or spec[1] == "incoming" or spec[1] == "attack" or spec[1] == "flag") and spec[2] or (spec[2] .. ": " .. value.count)
                 if spec[1]=="help" or spec[1]=="defend" then
                     local count=K.Model.Responders(K.State(),mapID,point.id,spec[1],now)
                     content=content .. " needed / " .. count .. " on way"

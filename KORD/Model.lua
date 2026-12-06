@@ -28,7 +28,7 @@ function M.Valid(mapID, pointID, kind, count)
     if not K.Point(mapID, pointID) or not K.text[kind] or type(count) ~= "number" or count ~= math.floor(count) then return false end
     if kind == "enemies" or kind == "help" or kind == "defend" then return count >= 1 and count <= 40 end
     if kind == "flag" then return K.maps[mapID].flags and count == 0 end
-    return count == 0 and (kind == "clean" or kind == "target" or kind == "incoming" or kind == "attack" or K.requestActions[kind] ~= nil)
+    return count == 0 and (kind == "clean" or kind == "target" or kind == "avoid" or kind == "incoming" or kind == "attack" or K.requestActions[kind] ~= nil)
 end
 function M.Decode(message)
     if type(message) ~= "string" or #message > 240 then return nil end
@@ -97,6 +97,7 @@ function M.Apply(state, report, sender, now, muted, ttl)
             end
         end
     end
+    if report.kind == "avoid" then row.target=nil elseif report.kind == "target" then row.avoid=nil end
     local field = report.kind == "clean" and "enemies" or report.kind
     local lifetime = report.kind == "target" and 120
         or ((report.kind == "help" or report.kind == "defend") and 60 or ttl)

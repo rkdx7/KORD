@@ -37,6 +37,7 @@ K.maps = {
     } },
 }
 K.text = {
+    avoid = "[KORD] %s: do not attack.",
     enemies = "[KORD] %s: %d enemies",
     help = "[KORD] %s: need %d players",
     clean = "[KORD] %s: clear",

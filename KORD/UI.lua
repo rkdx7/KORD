@@ -206,6 +206,7 @@ local function actionPanel(pin)
             button(f, tostring(count), 16 + (i - 1) * 45, -256, 40, function() K.Send(f.mapID, f.point.id, "defend", count) end)
         end
         button(f, "Set priority target", 16, -298, 266, function() K.Send(f.mapID, f.point.id, "target", 0) end, colors.gold)
+        f.avoidButton=button(f,"Do not attack",16,0,266,function() K.Send(f.mapID,f.point.id,"avoid",0) end,colors.red)
         f.responseButtons = {}
         for i, category in ipairs({"help","defend"}) do
             local y = -338 - (i-1)*34
@@ -254,6 +255,7 @@ function K.RefreshAction()
             if request.sender==K.Self() then buttons.cancel:Show() else buttons.cancel:Hide() end
         else buttons.join:Hide(); buttons.cancel:Hide() end
     end
+    place(f.avoidButton,16); y=y-34
     place(f.incomingButton,16); place(f.attackButton,154)
     y=y-34
     if K.maps[f.mapID].flags then
@@ -283,6 +285,9 @@ function K.RefreshMap()
         local pin = K.pins[i]
         if not pin then
             pin = CreateFrame("Button", nil, canvas, "BackdropTemplate")
+            pin.avoid=pin:CreateTexture(nil,"OVERLAY",nil,7)
+            pin.avoid:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
+            pin.avoid:SetSize(20,20); pin.avoid:SetPoint("TOPRIGHT",5,5)
             pin.isMapPin=true
             pin.targetEffect=K.CreateTargetEffect(pin)
             pin:SetSize(32, 32); surface(pin, colors.muted)
@@ -365,6 +370,7 @@ function K.RefreshMap()
         local enemies, help = row and row.enemies, row and row.help
         local color = enemies and (enemies.count == 0 and colors.green or colors.red) or colors.muted
         local border = row and row.target and colors.gold or color
+        if row and row.avoid then pin.avoid:Show() else pin.avoid:Hide() end
         pin.hasEnemyReport = enemies ~= nil
         if pin.hasEnemyReport then
             surface(pin, border)
@@ -381,7 +387,7 @@ function K.RefreshMap()
             K.PaintEmblem(pin.ownershipBadge,track,16); pin.ownershipBadge:Show()
         else pin.ownershipBadge:Hide() end
         pin.count:SetTextColor(unpack(color))
-        pin.title:SetText((row and row.target and "|cffffcc66TARGET|r\n" or "") .. point.name)
+        pin.title:SetText((row and row.target and "|cffffcc66TARGET|r\n" or "") .. (row and row.avoid and "|cffff4444DO NOT ATTACK|r\n" or "") .. point.name)
         local requests = {}
         if help then requests[#requests + 1] = "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way" end
         if row and row.defend then requests[#requests + 1] = "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way" end
