@@ -390,6 +390,16 @@ function K.RefreshMap()
     if not canvas then hidePins(); return end
     local width, height = canvas:GetWidth(), canvas:GetHeight()
     if width <= 0 or height <= 0 then hidePins(); return end
+    local pinLevel=canvas:GetFrameLevel()+30
+    local levels=map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
+    if levels and levels.GetValidFrameLevel then
+        local key="PIN_FRAME_LEVEL_AREA_POI"
+        if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("OpenMap") then
+            key="PIN_FRAME_LEVEL_OPENMAP_ICONS"
+        end
+        local ok,level=pcall(levels.GetValidFrameLevel,levels,key)
+        if ok and type(level)=="number" then pinLevel=math.max(pinLevel,level+2) end
+    end
     local objectives={}
     if mapID==2524 and map.EnumeratePinsByTemplate then
         for native in map:EnumeratePinsByTemplate("AreaPOIPinTemplate") do
@@ -478,7 +488,8 @@ function K.RefreshMap()
         K.RefreshTargetEffect(pin.targetEffect,mapID,point.id,K.db.markerSize)
         local native=objectives[point.poi]
         pin:SetParent(canvas)
-        pin:SetFrameLevel(math.max(canvas:GetFrameLevel()+30,native and native:GetFrameLevel()+2 or 0))
+        local wanted=math.max(pinLevel,native and native:GetFrameLevel()+2 or 0)
+        if pin:GetFrameLevel()~=wanted then pin:SetFrameLevel(wanted) end
         local x,y = K.MarkerPosition(mapID,point)
         pin:SetSize(K.db.markerSize,K.db.markerSize)
         pin:ClearAllPoints()

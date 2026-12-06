@@ -525,3 +525,18 @@ for i,point in ipairs(K.maps[1459].points) do
     assert(K.pins[i]:IsShown(),point.name.." missing from AV preview")
 end
 assert(K.captureTracks.icewing.contested and K.captureTracks.icewing.duration==301)
+
+-- OpenMap can place its terrain above the old fixed canvas offset.
+local oldAddOns=C_AddOns
+C_AddOns={IsAddOnLoaded=function(name) return name=="OpenMap" end}
+WorldMapFrame.GetPinFrameLevelsManager=function()
+    return {GetValidFrameLevel=function(_,key)
+        assert(key=="PIN_FRAME_LEVEL_OPENMAP_ICONS")
+        return 500
+    end}
+end
+local raised
+K.pins[1].SetFrameLevel=function(_,level) raised=level end
+K.RefreshMap()
+assert(raised==502 and K.pins[1]:IsShown())
+C_AddOns=oldAddOns
