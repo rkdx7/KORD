@@ -192,20 +192,26 @@ function K.BuildSettings()
         local panel=section(K.maps[mapID].name,index+1)
         local options=K.db.bgOptions[mapID] or {}
         K.db.bgOptions[mapID]=options
-        local function option(title,key,y)
+        local nextY=-198
+        local function nextRow()
+            local y=nextY
+            nextY=nextY-38
+            return y
+        end
+        local function option(title,key)
             local function caption() return title .. (options[key]==false and ": OFF" or ": ON") end
-            button(panel,caption(),20,y,400,function(self)
+            button(panel,caption(),20,nextRow(),400,function(self)
                 options[key]=options[key]==false
                 self.caption:SetText(caption())
                 K.RefreshMap()
             end)
         end
-        option("World map objective markers","markers",-238)
-        if mapID==1461 then option("Estimated finish time","eta",-276)
-        elseif mapID==2524 then option("Overlay native objective icons","overlay",-276)
-        elseif mapID==1460 then option("Flag carrier report button","flag",-276)
-        else option("10-second capture warnings","warnings",-276) end
-        button(panel,"Preview this battleground",20,-286,400,function()
+        option("World map objective markers","markers")
+        if mapID==1461 then option("Estimated finish time","eta")
+        elseif mapID==2524 then option("Overlay native objective icons","overlay")
+        elseif mapID==1460 then option("Flag carrier report button","flag")
+        else option("10-second capture warnings","warnings") end
+        button(panel,"Preview this battleground",20,nextRow(),400,function()
             K.SetDemo(true,mapID); shell:Hide()
         end)
     end
