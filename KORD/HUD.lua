@@ -1,0 +1,165 @@
+local _, K = ...
+local bg = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
+local function text(parent, value, x, y, font)
+    local t = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
+    t:SetPoint("TOPLEFT", x, y); t:SetText(value); t:SetJustifyH("LEFT")
+    return t
+end
+local function control(parent, caption, x, callback)
+    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    b:SetSize(28, 26); b:SetPoint("TOPRIGHT", x, -10)
+    b:SetBackdrop(bg); b:SetBackdropColor(0.06, 0.10, 0.13, 1); b:SetBackdropBorderColor(0.2, 0.35, 0.38, 1)
+    b.caption = text(b, caption, 0, 0, "GameFontNormal")
+    b.caption:ClearAllPoints(); b.caption:SetPoint("CENTER")
+    b:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(0.3, 0.85, 0.77, 1) end)
+    b:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(0.2, 0.35, 0.38, 1) end)
+    b:SetScript("OnClick", callback)
+    return b
+end
+local function validNumber(n) return type(n) == "number" and n == n and math.abs(n) < 10000 end
+function K.BuildHUD()
+    if K.hud then return end
+    local f = CreateFrame("Frame", "KORDHUD", UIParent, "BackdropTemplate")
+    K.hud = f
+    f:SetWidth(310); f:SetFrameStrata("MEDIUM"); f:SetClampedToScreen(true)
+    f:SetMovable(true); f:EnableMouse(true)
+    f:SetBackdrop(bg); f:SetBackdropColor(0.025, 0.04, 0.055, 0.96)
+    f:SetBackdropBorderColor(0.17, 0.32, 0.34, 1)
+    local x, y = K.db.hudX, K.db.hudY
+    if not validNumber(x) or not validNumber(y) then x, y = 300, 100 end
+    f:SetPoint("TOPLEFT", UIParent, "CENTER", x, y)
+    local header = CreateFrame("Frame", nil, f)
+    header:SetPoint("TOPLEFT"); header:SetPoint("TOPRIGHT", -76, 0); header:SetHeight(48)
+    header:EnableMouse(true); header:RegisterForDrag("LeftButton")
+    f.header = header
+    header:SetScript("OnDragStart", function() f:StartMoving() end)
+    header:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+        local cx, cy = f:GetLeft(), f:GetTop()
+        local px, py = UIParent:GetCenter()
+        if cx and cy and px and py then
+            local ratio = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            K.db.hudX, K.db.hudY = cx * ratio - px, cy * ratio - py
+            f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "CENTER", K.db.hudX, K.db.hudY)
+        end
+    end)
+    local logo = header:CreateTexture(nil, "ARTWORK")
+    logo:SetTexture("Interface\\AddOns\\KORD\\Media\\Icon.tga")
+    logo:SetSize(34, 34); logo:SetPoint("TOPLEFT", 10, -6)
+    text(header, "KORD", 51, -9, "GameFontNormalLarge"):SetTextColor(0.94, 0.77, 0.41)
+    f.subtitle = text(header, "BATTLEFIELD OVERVIEW", 51, -29)
+    f.subtitle:SetTextColor(0.37, 0.81, 0.76)
+    f.minimize = control(f, "-", -10, function()
+        K.db.hudCollapsed = not K.db.hudCollapsed
+        K.RefreshHUD()
+    end)
+    control(f, "...", -44, function() K.settings:Show() end)
+    f.scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
+    f.scroll:SetPoint("TOPLEFT", 10, -51); f.scroll:SetWidth(270)
+    f.content = CreateFrame("Frame", nil, f.scroll)
+    f.content:SetSize(270, 1); f.scroll:SetScrollChild(f.content)
+    f.empty = text(f.content, "No active requests or captures.", 8, -14)
+    f.empty:SetWidth(254)
+    f.footer = text(f, "Drag header to move  |  ... Settings", 12, 0)
+    f.footer:ClearAllPoints(); f.footer:SetPoint("BOTTOMLEFT", 12, 9)
+    f.footer:SetTextColor(0.46, 0.55, 0.62)
+    f.rows = {}
+end
+local function secondsLeft(report, now)
+    return math.max(0, math.ceil(report.expires - now)) .. "s"
+end
+function K.RefreshHUD()
+    if not K.db then return end
+    K.BuildHUD()
+    K.RefreshMinimapBases()
+    if K.RefreshHUDSetting then K.RefreshHUDSetting() end
+    local f = K.hud
+    local _, instanceType = IsInInstance()
+    if (instanceType ~= "pvp" and not K.demo) or K.db.hudVisible == false then f:Hide(); return end
+    local mapID = K.DisplayMap()
+    local map = K.maps[mapID]
+    local now, entries = GetTime(), {}
+    for _, point in ipairs(map and map.points or {}) do
+        local report = K.State().reports[mapID .. ":" .. point.id]
+        local details = {}
+        for _, spec in ipairs({{"target", "TARGET", "ffffcc66"}, {"help", "Help", "ff52d9cb"}, {"defend", "Defend", "ff52d9cb"}, {"enemies", "Enemies", "ffff7b7b"}, {"incoming", "Incoming", "ffff7b7b"}, {"attack", "Under attack", "ffff7b7b"}, {"flag", "Flag carrier spotted", "ffffcc66"}}) do
+            local value = report and report[spec[1]]
+            if value and value.expires > now then
+                local content = (spec[1] == "target" or spec[1] == "incoming" or spec[1] == "attack" or spec[1] == "flag") and spec[2] or (spec[2] .. ": " .. value.count)
+                if spec[1]=="help" or spec[1]=="defend" then
+                    local count=K.Model.Responders(K.State(),mapID,point.id,spec[1],now)
+                    content=content .. " needed / " .. count .. " on way"
+                end
+                details[#details + 1] = "|c" .. spec[3] .. content .. "|r  |cff8799a6" .. secondsLeft(value, now) .. "|r"
+            end
+        end
+        local capture = K.CaptureLabel(point.id, true)
+        if #details > 0 or capture then
+            entries[#entries + 1] = {point=point, details=details, capture=capture, track=K.captureTracks[point.id]}
+        end
+    end
+    f.subtitle:SetText((K.demo and "SIMULATION / " or (map and "LIVE / " or "READY / ")) .. #entries .. " ACTIVE BASES")
+    f.minimize.caption:SetText(K.db.hudCollapsed and "+" or "-")
+    if K.db.hudCollapsed then
+        f.scroll:Hide(); f.footer:Hide(); f:SetHeight(46); f:Show(); return
+    end
+    f.scroll:Show(); f.footer:Show()
+    for _, row in ipairs(f.rows) do row:Hide() end
+    local offset = map and (K.baseTray.layoutHeight + 8) or 0
+    for i, entry in ipairs(entries) do
+        local row = f.rows[i]
+        if not row then
+            row = CreateFrame("Frame", nil, f.content, "BackdropTemplate")
+            row:SetWidth(270); row:SetBackdrop(bg)
+            row:SetBackdropColor(0.055, 0.075, 0.095, 0.95)
+            row:SetBackdropBorderColor(0.12, 0.19, 0.23, 1)
+            row.nameLabel = text(row, "", 10, -10, "GameFontNormal")
+            row.emblem=K.CreateEmblem(row,22); row.emblem:SetPoint("TOPRIGHT",-8,-5)
+            row.targetEffect=K.CreateTargetEffect(row.emblem)
+            row.details = text(row, "", 10, -31); row.details:SetWidth(250)
+            row.bar = CreateFrame("StatusBar", nil, row)
+            row.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+            row.bar:SetSize(250, 22); row.bar:SetMinMaxValues(0, 1)
+            local trackBG = row.bar:CreateTexture(nil, "BACKGROUND")
+            trackBG:SetAllPoints(); trackBG:SetColorTexture(0.025, 0.03, 0.045, 1)
+            row.captureText = text(row.bar, "", 6, -5)
+            row.clearText = text(row.bar, "", 0, 0)
+            row.clearText:ClearAllPoints(); row.clearText:SetPoint("RIGHT",row.bar,"RIGHT",-5,0)
+            local font = row.clearText:GetFont()
+            if font then row.clearText:SetFont(font,9,"") end
+            row.clearText:SetTextColor(0.85,0.89,0.94)
+            f.rows[i] = row
+        end
+        row:SetPoint("TOPLEFT", 0, -offset)
+        row.nameLabel:SetText(entry.point.name)
+        K.PaintEmblem(row.emblem,entry.track,22)
+        K.RefreshTargetEffect(row.targetEffect,mapID,entry.point.id,22)
+        row.details:SetText(table.concat(entry.details, "\n"))
+        local height = 37 + #entry.details * 15
+        if entry.capture then
+            local horde = entry.track.faction == "Horde"
+            local r,g,b = horde and 0.85 or 0.16, horde and 0.12 or 0.40, horde and 0.16 or 0.90
+            row.bar:SetStatusBarColor(r,g,b,0.9)
+            row.bar:ClearAllPoints(); row.bar:SetPoint("TOPLEFT", 10, -height)
+            local remaining = entry.track.deadline and math.max(0, entry.track.deadline - now)
+            local duration = entry.track.duration or 61
+            row.bar:SetValue(entry.track.completedAt and 1 or (remaining and math.min(1, remaining / duration) or 0))
+            row.captureText:SetText(entry.track.faction .. "  |  " .. entry.capture)
+            if entry.track.completedAt then
+                local left=math.max(0,math.ceil(K.captureRetention-(now-entry.track.completedAt)))
+                row.clearText:SetText(string.format("Clears in %d:%02d",math.floor(left/60),left%60))
+                row.clearText:Show()
+            else row.clearText:Hide() end
+            row.bar:Show(); height = height + 30
+        else row.bar:Hide() end
+        row:SetHeight(height); row:Show(); offset = offset + height + 8
+    end
+    if #entries == 0 then
+        f.empty:SetText(map and "No active requests or captures." or "Join a battleground, or try /kord test.")
+        f.empty:ClearAllPoints(); f.empty:SetPoint("TOPLEFT",8,-offset-14)
+        f.empty:Show(); offset = offset + 60
+    else f.empty:Hide() end
+    f.content:SetHeight(math.max(1, offset))
+    local viewport = math.min(360, offset)
+    f.scroll:SetHeight(viewport); f:SetHeight(viewport + 80); f:Show()
+end

@@ -1,0 +1,215 @@
+local addon, K = ...
+local M = K.Model
+K.live, K.sim = M.New(), M.New()
+K.serial = 0
+K.sync = {submitted=0, received=0, failures=0}
+local roster, activeInstance = {}, nil
+local frame = CreateFrame("Frame")
+local function realm()
+    return (GetNormalizedRealmName and GetNormalizedRealmName()) or GetRealmName()
+end
+function K.Identity(name) return M.Identity(name, realm()) end
+function K.Self()
+    local name, server = UnitFullName("player")
+    return M.Identity(name, server or realm())
+end
+function K.Print(message)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff52d9cb[KORD]|r " .. message)
+end
+function K.State() return K.demo and K.sim or K.live end
+function K.CurrentMap()
+    local _, kind = IsInInstance()
+    if kind ~= "pvp" then return nil end
+    local instance = select(8, GetInstanceInfo())
+    for id, map in pairs(K.maps) do
+        if map.instance == instance then return id end
+    end
+end
+local function refreshRoster()
+    roster = {}
+    local count = GetNumGroupMembers()
+    for i = 1, count do
+        local unit = IsInRaid() and ("raid" .. i) or ("party" .. i)
+        local name, server = UnitFullName(unit)
+        local identity = name and M.Identity(name, server or realm())
+        if identity then roster[identity] = true end
+    end
+    roster[K.Self()] = true
+end
+function K.Notify(report, sender)
+    local message = M.Announcement(report)
+    if K.db.visual then
+        UIErrorsFrame:AddMessage(message, 0.3, 0.9, 0.8, 1)
+    end
+    if K.db.sound and PlaySound then PlaySound(8959, "Master") end
+end
+function K.SyncRestricted()
+    local fn=C_ChatInfo and C_ChatInfo.AreOutgoingAddonChatMessagesRestricted
+    if not fn then return false end
+    local ok,restricted=pcall(fn)
+    return ok and restricted==true
+end
+local function route()
+    if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
+    return "BATTLEGROUND"
+end
+function K.Send(mapID, pointID, kind, count)
+    if not K.demo and K.CurrentMap() ~= mapID then K.Print(K.text.noBG); return end
+    if not K.demo and (not C_ChatInfo or not C_ChatInfo.SendAddonMessage or not K.registered) then
+        K.Print("Addon communication is unavailable on this client."); return
+    end
+    K.serial = K.serial + 1
+    local report = { serial = K.session .. "-" .. K.serial, map = mapID, point = pointID, kind = kind, count = count }
+    local action = K.requestActions[kind]
+    if action then
+        local row = K.State().reports[mapID .. ":" .. pointID]
+        report.reference = row and row[action[1]] and row[action[1]].token
+    end
+    local ok, reason = M.Apply(K.State(), report, K.Self(), GetTime(), nil, K.db.ttl)
+    if not ok then
+        K.Print(type(reason) == "number" and string.format(K.text.wait, reason) or tostring(reason))
+        return
+    end
+    if K.demo then
+        K.Print("[SIMULATION] " .. M.Announcement(report))
+    else
+        local channel = route()
+        local sent, result
+        if K.SyncRestricted() then
+            sent,result=false,"restricted"
+        else sent,result=pcall(C_ChatInfo.SendAddonMessage, K.prefix, M.Encode(report), channel) end
+        if not sent or result == false or (type(result) == "number" and result ~= 0) then
+            K.sync.failures=K.sync.failures+1
+            K.Print(result=="restricted" and "Client blocks addon sharing here. Report kept locally." or "Synchronization failed; report kept locally. Check /kord status.")
+        else
+            K.sync.submitted=K.sync.submitted+1
+        end
+        if K.db.chat then
+            local chatOK = pcall(SendChatMessage, M.Announcement(report), channel)
+            if not chatOK then K.Print("Chat announcement failed on this client.") end
+        end
+    end
+    K.RefreshMap()
+    K.RefreshHUD()
+    K.PlayEffect(report)
+end
+function K.SetDemo(enabled, mapID)
+    K.StopEffects()
+    K.demo = enabled
+    K.demoMap = mapID or 1461
+    K.ResetCaptures()
+    if enabled then K.DemoCaptures() end
+    K.sim = M.New()
+    if K.action then K.action:Hide() end
+    if K.orders then K.orders:Hide() end
+    K.Print(enabled and K.text.demo or "Simulation stopped. Live mode restored.")
+    if enabled and OpenWorldMap then OpenWorldMap(K.demoMap) end
+    K.RefreshMap()
+    K.RefreshHUD()
+end
+function K.SetMute(name, enabled)
+    local id = K.Identity(name)
+    if not id then K.Print("Enter a valid Player-Realm name."); return end
+    if id == K.Self() then K.Print("You cannot mute yourself."); return end
+    K.db.muted[id] = enabled and true or nil
+    if enabled then M.Mute(K.live, id); M.Mute(K.sim, id) end
+    K.RefreshMap()
+    K.RefreshMuted()
+    K.RefreshHUD()
+end
+local function status()
+    local version, build, _, interface = GetBuildInfo()
+    K.Print("Version " .. K.version .. "; client " .. tostring(version) .. " (" .. tostring(build) .. "), interface " .. tostring(interface))
+    K.Print("Mode: " .. (K.demo and "SIMULATION" or "LIVE") .. "; BG map: " .. tostring(K.CurrentMap()) .. "; communication: " .. tostring(K.registered))
+    K.Print("Sync: " .. route() .. "; submitted=" .. K.sync.submitted .. "; received=" .. K.sync.received .. "; failed=" .. K.sync.failures .. "; client blocked=" .. tostring(K.SyncRestricted()))
+    if K.sync.lastSender then K.Print("Last shared report: " .. K.sync.lastSender .. " (" .. math.floor(GetTime()-K.sync.lastReceived) .. "s ago).") end
+    K.Print("Map canvas: " .. tostring(WorldMapFrame and WorldMapFrame.GetCanvas ~= nil))
+end
+frame:SetScript("OnEvent", function(_, event, ...)
+    if event == "ADDON_LOADED" then
+        if ... ~= addon then return end
+        KORDDB = type(KORDDB) == "table" and KORDDB or {}
+        K.db = KORDDB
+        for key, value in pairs({ chat = true, visual = true, sound = false, animations = true, hudVisible = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
+            if K.db[key] == nil then K.db[key] = value end
+        end
+        K.db.positions = type(K.db.positions) == "table" and K.db.positions or {}
+        if K.db.markerSize ~= 24 and K.db.markerSize ~= 32 and K.db.markerSize ~= 40 then K.db.markerSize = 32 end
+        K.db.muted = type(K.db.muted) == "table" and K.db.muted or {}
+        if K.db.ttl ~= 30 and K.db.ttl ~= 60 and K.db.ttl ~= 120 then K.db.ttl = 30 end
+        K.session = tostring(time())
+        if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+            local ok, registered = pcall(C_ChatInfo.RegisterAddonMessagePrefix, K.prefix)
+            K.registered = ok and registered ~= false
+        end
+        K.BuildSettings()
+        K.BuildHUD()
+        K.RefreshHUD()
+        K.BuildMinimapButton()
+        SLASH_KORD1 = "/kord"
+        SlashCmdList.KORD = function(input)
+            local command, argument = input:match("^(%S*)%s*(.-)%s*$")
+            command = command:lower()
+            if command == "test" then
+                local maps = {ab=1461,wsg=1460,av=1459,di=2524}
+                K.SetDemo(argument ~= "" or not K.demo, maps[argument] or 1461)
+            elseif command == "orders" then K.OpenOrders()
+            elseif command == "objectives" then K.OpenObjectives()
+            elseif command == "edit" then K.editPositions = not K.editPositions; K.Print(K.editPositions and "Drag map markers to reposition. /kord edit to lock." or "Map positions locked.")
+            elseif command == "hud" then K.db.hudVisible = K.db.hudVisible == false; K.RefreshHUD()
+            elseif command == "status" then status()
+            elseif command == "mute" then K.SetMute(argument, true)
+            elseif command == "unmute" then K.SetMute(argument, false)
+            else K.settings:Show() end
+        end
+        K.Print("Loaded. /kord for Settings; /kord test for local simulation.")
+    elseif not K.db then return
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        K.ResetCaptures()
+        if K.orders then K.orders:Hide() end
+        K.BuildMinimapButton()
+        local instance = select(8, GetInstanceInfo())
+        if activeInstance ~= instance then K.live = M.New(); K.sync={submitted=0,received=0,failures=0}; activeInstance = instance end
+        if K.demo then K.SetDemo(false) end
+        refreshRoster()
+    elseif event == "GROUP_ROSTER_UPDATE" then refreshRoster()
+    elseif event == "CHAT_MSG_ADDON" then
+        local prefix, message, channel, sender = ...
+        if prefix ~= K.prefix or (channel ~= "INSTANCE_CHAT" and channel ~= "BATTLEGROUND") then return end
+        local identity = K.Identity(sender)
+        if not identity or identity == K.Self() then return end
+        if not roster[identity] then refreshRoster() end
+        if not roster[identity] then return end
+        local report = M.Decode(message)
+        if not report or report.map ~= K.CurrentMap() then return end
+        if M.Apply(K.live, report, identity, GetTime(), K.db.muted, K.db.ttl) then
+            K.sync.received=K.sync.received+1
+            K.sync.lastSender,K.sync.lastReceived=identity,GetTime()
+            if not K.demo then
+                K.Notify(report, identity); K.RefreshMap(); K.RefreshHUD(); K.RefreshOrderPreview(); K.PlayEffect(report)
+            end
+        end
+    end
+end)
+for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON" }) do frame:RegisterEvent(event) end
+local elapsed = 0
+frame:SetScript("OnUpdate", function(_, delta)
+    if not K.db then return end
+    elapsed = elapsed + delta
+    if elapsed < 0.25 then return end
+    elapsed = 0
+    M.Prune(K.live, GetTime()); M.Prune(K.sim, GetTime())
+    local captureOK = pcall(K.PollCaptures)
+    if not captureOK then
+        K.captureTracks = {}
+        if not K.captureErrorShown then
+            K.captureErrorShown = true
+            K.Print("Capture data unavailable on this client. Manual coordination remains available.")
+        end
+    end
+    K.CheckCaptureAlerts()
+    K.InstallPlayerMapMenu()
+    K.RefreshOrderPreview()
+    K.RefreshHUD()
+    K.RefreshMap()
+end)

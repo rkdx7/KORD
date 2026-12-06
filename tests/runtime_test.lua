@@ -1,0 +1,516 @@
+-- A minimal WoW harness checks lifecycle and transport boundaries, not rendering.
+local frames, sent, printed, saved = {}, {}, {}, { muted = { ['muted-realm'] = true } }
+local now, inBG = 0, false
+local methods = {}
+local function frame(name)
+    local f = { scripts = {}, shown = false, text = '', checked = false }
+    setmetatable(f, {__index = function(_, key)
+        return methods[key] or function() end
+    end})
+    if name then _G[name] = f end
+    frames[#frames + 1] = f
+    return f
+end
+function methods:SetScript(event, callback) self.scripts[event] = callback end
+function methods:CreateFontString() return frame() end
+function methods:SetTexture(value) self.texture=value end
+function methods:SetDesaturated(value) self.desaturated=value end
+function methods:SetTexCoord(...) self.texCoords={...} end
+function methods:CreateTexture() return frame() end
+function methods:SetText(text) self.text = text end
+function methods:GetText() return self.text end
+function methods:GetStringHeight() return 20 end
+function methods:Show() self.shown = true end
+function methods:Hide() self.shown = false end
+function methods:IsShown() return self.shown end
+function methods:SetChecked(value) self.checked = value end
+function methods:GetChecked() return self.checked end
+function methods:GetLeft() return 400 end
+function methods:GetTop() return 300 end
+function methods:SetStatusBarColor(...) self.barColor = {...} end
+function methods:SetValue(value) self.barValue = value end
+function methods:GetCenter() return 100, 100 end
+function methods:GetEffectiveScale() return 2 end
+function methods:SetPoint(...) self.anchor = {...} end
+function methods:GetWidth() return 1000 end
+function methods:GetHeight() return 700 end
+function methods:GetFrameLevel() return 1 end
+function methods:GetMapID() return 1461 end
+function methods:GetCanvas() return self end
+CreateFrame = function(_, name) return frame(name) end
+UIParent, UIErrorsFrame, GameTooltip, WorldMapFrame = frame(), frame(), frame(), frame()
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) printed[#printed + 1] = message end }
+local cursorX, cursorY = 400, 200
+GetCursorPosition = function() return cursorX, cursorY end
+Minimap = frame()
+UISpecialFrames, SlashCmdList, KORDDB = {}, {}, saved
+GetTime = function() return now end
+time = function() return 123456 end
+GetNormalizedRealmName = function() return 'Realm' end
+GetRealmName = GetNormalizedRealmName
+UnitFullName = function(unit)
+    if unit == 'player' or unit == 'raid1' then return 'Self', 'Realm' end
+    if unit == 'raid2' then return 'Friend', 'Realm' end
+    if unit == 'raid3' then return 'Muted', 'Realm' end
+end
+IsInInstance = function() return inBG, inBG and 'pvp' or 'none' end
+GetInstanceInfo = function() return '', '', 0, '', 0, 0, false, inBG and 529 or 0 end
+GetNumGroupMembers = function() return 3 end
+IsInRaid = function() return true end
+IsInGroup = function() return inBG end
+GetBuildInfo = function() return '1.60.1', '71309', '', 16001 end
+OpenWorldMap = function() WorldMapFrame:Show() end
+PlaySound = function() end
+C_ChatInfo = {
+    RegisterAddonMessagePrefix = function(prefix) assert(prefix == 'KORD1'); return true end,
+    SendAddonMessage = function(...) sent[#sent + 1] = {...}; return 0 end,
+}
+SendChatMessage = function(...) sent[#sent + 1] = {...} end
+local K = {}
+for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
+local function event(name, ...)
+    for _, f in ipairs(frames) do
+        if f.scripts.OnEvent then f.scripts.OnEvent(f, name, ...) end
+    end
+end
+event('ADDON_LOADED', 'KORD')
+assert(K.db == saved and K.db.muted['muted-realm'])
+assert(K.minimapButton and K.minimapButton:IsShown())
+K.minimapButton.scripts.OnClick(K.minimapButton)
+assert(K.settings:IsShown())
+K.minimapButton.scripts.OnClick(K.minimapButton)
+assert(not K.settings:IsShown())
+local minimapButton = K.minimapButton
+K.BuildMinimapButton()
+assert(K.minimapButton == minimapButton)
+minimapButton.scripts.OnMouseDown(minimapButton)
+minimapButton.scripts.OnDragStart(minimapButton)
+assert(K.db.minimapAngle == 0)
+assert(minimapButton.anchor[4] > 0 and math.abs(minimapButton.anchor[5]) < 0.001)
+cursorX, cursorY = 200, 400
+minimapButton.scripts.OnUpdate(minimapButton, 0.1)
+assert(K.db.minimapAngle == 90 and saved.minimapAngle == 90)
+minimapButton.scripts.OnDragStop(minimapButton)
+assert(not minimapButton.scripts.OnUpdate)
+minimapButton.scripts.OnClick(minimapButton)
+assert(not K.settings:IsShown(), 'drag release must not open settings')
+minimapButton.scripts.OnMouseDown(minimapButton)
+minimapButton.scripts.OnClick(minimapButton)
+assert(K.settings:IsShown())
+K.settings:Hide()
+K.minimapButton = nil
+K.BuildMinimapButton()
+assert(K.db.minimapAngle == 90, 'saved angle must survive reconstruction')
+print('PASS minimap: click, scaled dragging, saved position and no click after drag')
+event('PLAYER_ENTERING_WORLD')
+SlashCmdList.KORD('')
+assert(K.settings:IsShown())
+SlashCmdList.KORD('test')
+assert(K.demo and #K.pins == 5)
+K.Send(1461, 'farm', 'enemies', 4)
+assert(#sent == 0 and K.sim.reports['1461:farm'].enemies.count == 4)
+assert(not next(K.live.reports))
+local farm = K.pins[5]
+assert(farm.scripts.OnUpdate, 'accepted reports should start an effect')
+local runningEffect = farm.scripts.OnUpdate
+K.RefreshMap()
+assert(farm.scripts.OnUpdate == runningEffect, 'map refresh must not restart effects')
+farm.scripts.OnUpdate(farm, 0.4)
+assert(farm.ring:IsShown())
+farm.scripts.OnUpdate(farm, 0.5)
+assert(not farm.scripts.OnUpdate and not farm.ring:IsShown())
+K.PlayEffect({map=1461, point='farm', kind='help'})
+farm.scripts.OnUpdate(farm, 0.4)
+assert(farm.ring:IsShown() and farm.ring2:IsShown())
+K.PlayEffect({map=1461, point='farm', kind='clean'})
+assert(not farm.ring:IsShown() and not farm.ring2:IsShown())
+farm.scripts.OnUpdate(farm, 0.3)
+assert(farm.check:IsShown() and farm.sweep:IsShown())
+K.db.animations = false
+K.StopEffects()
+K.PlayEffect({map=1461, point='farm', kind='enemies'})
+assert(not farm.scripts.OnUpdate and not farm.check:IsShown() and not farm.sweep:IsShown())
+K.db.animations = true
+farm.scripts.OnClick(farm)
+assert(K.action:IsShown() and K.action.point.id == 'farm')
+K.action.scripts.OnShow(K.action)
+assert(K.action.scripts.OnUpdate)
+K.action.scripts.OnUpdate(K.action, 0.2)
+assert(not K.action.scripts.OnUpdate)
+K.SetMute('Sample-Realm', true)
+local found = false
+for _, row in ipairs(K.mutedRows) do
+    if row.playerName == 'sample-realm' and row:IsShown() then found = true end
+end
+assert(found, 'mute list must display individual rows')
+K.SetMute('Sample-Realm', false)
+print('PASS UI: finite effects, no polling replay, effect replacement, animation toggle, opening and mute rows')
+SlashCmdList.KORD('test')
+K.Send(1461, 'farm', 'enemies', 4)
+assert(#sent == 0) -- outside a BG must not transmit
+inBG = true; event('PLAYER_ENTERING_WORLD')
+K.Send(1461, 'farm', 'enemies', 4)
+assert(#sent == 2 and sent[1][3] == 'INSTANCE_CHAT' and sent[2][2] == 'INSTANCE_CHAT')
+local packet = '1;a;1461;farm;enemies;8'
+event('CHAT_MSG_ADDON', 'KORD1', packet, 'INSTANCE_CHAT', 'Stranger-Realm')
+assert(K.live.reports['1461:farm'].enemies.count == 4)
+event('CHAT_MSG_ADDON', 'KORD1', packet, 'WHISPER', 'Friend-Realm')
+assert(K.live.reports['1461:farm'].enemies.count == 4)
+event('CHAT_MSG_ADDON', 'KORD1', packet, 'INSTANCE_CHAT', 'Muted-Realm')
+assert(K.live.reports['1461:farm'].enemies.count == 4)
+event('CHAT_MSG_ADDON', 'KORD1', packet, 'INSTANCE_CHAT', 'Friend-Realm')
+assert(K.live.reports['1461:farm'].enemies.count == 8)
+K.SetMute('Friend-Realm', true)
+assert(not K.live.reports['1461:farm'])
+K.SetMute('Friend-Realm', false)
+event('CHAT_MSG_ADDON', 'KORD1', '1;b;1461;farm;help;3', 'INSTANCE_CHAT', 'Friend-Realm')
+assert(K.live.reports['1461:farm'].help.count == 3)
+now = 59
+for _, f in ipairs(frames) do if f.scripts.OnUpdate then f.scripts.OnUpdate(f, 1) end end
+assert(K.live.reports['1461:farm'].help)
+local sentBeforeExpiry = #sent
+now = 60
+for _, f in ipairs(frames) do if f.scripts.OnUpdate then f.scripts.OnUpdate(f, 1) end end
+assert(not next(K.live.reports) and K.pins[5].help:GetText() == '')
+assert(#sent == sentBeforeExpiry, 'expiration must not send Clean or any message')
+event('CHAT_MSG_ADDON', 'KORD1', '1;objective;1461;mine;target;0', 'INSTANCE_CHAT', 'Friend-Realm')
+assert(K.live.reports['1461:mine'].target)
+assert(K.pins[2].title:GetText():find('TARGET', 1, true))
+event('CHAT_MSG_ADDON', 'KORD1', '1;defense;1461;farm;defend;3', 'INSTANCE_CHAT', 'Friend-Realm')
+assert(K.pins[5].help:GetText() == 'Defend: 3 / 0 on way')
+K.SetMute('Friend-Realm', true)
+assert(not K.live.reports['1461:mine'] and not K.live.reports['1461:farm'])
+print('PASS runtime: target and defense transport, markers and mute')
+SlashCmdList.KORD('status')
+print('PASS runtime: initialization, settings, simulation isolation, channel and roster validation, mute/unmute, expiry')
+-- Capture tracking is driven by client POIs, never by player announcements.
+UnitFactionGroup = function() return 'Alliance' end
+local observed = { farm = { faction = 'Alliance', contested = true } }
+local tracks = K.CaptureSnapshot({}, observed, 0)
+assert(not tracks.farm.deadline, 'mid-capture load must not invent a full timer')
+tracks = K.CaptureSnapshot({farm={contested=false}}, observed, 10)
+assert(tracks.farm.deadline == 71 and tracks.farm.estimated)
+tracks = K.CaptureSnapshot(tracks, observed, 20)
+assert(tracks.farm.deadline == 71, 'polling must not restart a timer')
+local reversed = {farm={faction='Horde', contested=true}}
+tracks = K.CaptureSnapshot(tracks, reversed, 21)
+assert(tracks.farm.deadline == 82)
+K.captureTracks = tracks
+assert(not K.CaptureLabel('farm'), 'only friendly captures should be displayed')
+observed.farm.seconds = 12
+tracks = K.CaptureSnapshot(tracks, observed, 30)
+assert(tracks.farm.deadline == 42 and not tracks.farm.estimated)
+K.captureTracks = tracks; now = 40
+assert(K.CaptureLabel('farm') == '0:02')
+K.RefreshMap(); K.RefreshHUD()
+assert(K.hud:IsShown() and K.pins[5].help:GetText():find('Capture: 0:02',1,true))
+now = 42; assert(K.CaptureLabel('farm') == 'Confirming')
+K.captureTracks = K.CaptureSnapshot(tracks, {farm={faction='Alliance', contested=false}}, now)
+K.RefreshHUD(); assert(K.CaptureLabel('farm', true) == 'Secured')
+now = 45
+K.captureTracks = K.CaptureSnapshot(K.captureTracks, {farm={faction='Alliance', contested=false}}, now)
+assert(K.captureTracks.farm.completedAt == 42, 'polling must not restart completion delay')
+assert(K.CaptureLabel('farm', true) == 'Secured')
+now = 46; K.RefreshHUD(); assert(K.hud.empty:IsShown())
+now = 46
+-- Read actual API-shaped observations and recognize locale-independent icon IDs.
+C_AreaPoiInfo = {
+    GetAreaPOIForMap = function(id) assert(id == 1461); return {123} end,
+    GetAreaPOIInfo = function() return {textureIndex=33, name='Ferme'} end,
+}
+K.ResetCaptures(); K.PollCaptures()
+assert(K.captureTracks.farm and not K.captureTracks.farm.contested)
+C_AreaPoiInfo.GetAreaPOIInfo = function() return {textureIndex=32, name='Ferme'} end
+now = 48; K.PollCaptures()
+assert(K.captureTracks.farm.deadline == 109)
+K.demo = true; K.DemoCaptures(); K.RefreshHUD()
+assert(K.hud:IsShown())
+K.demo = false; inBG = false; K.PollCaptures(); K.RefreshHUD()
+assert(not next(K.captureTracks) and not K.hud:IsShown())
+print('PASS captures: partial capture, transitions, timer stability, reversal, authoritative timing, completion, French POIs and both displays')
+
+K.demo = true
+inBG = true
+K.db.hudVisible = true
+K.DemoCaptures()
+WorldMapFrame:Hide()
+K.Model.Apply(K.sim, {serial='hud1', map=1461, point='farm', kind='defend', count=3}, 'hud-realm', now, {}, 30)
+K.RefreshHUD()
+assert(K.hud:IsShown(), 'HUD must work while world map is closed')
+local factions, defense = {}, false
+for _, row in ipairs(K.hud.rows) do
+    if row:IsShown() then
+        local name = row.nameLabel:GetText()
+        if name == 'Farm' then
+            assert(row.bar.barColor[3] > row.bar.barColor[1], 'Alliance capture must be blue')
+            assert(row.details:GetText():find('Defend: 3',1,true))
+            factions.Alliance = true; defense = true
+        elseif name == 'Mine' then
+            assert(row.bar.barColor[1] > row.bar.barColor[3], 'Horde capture must be red')
+            factions.Horde = true
+        end
+    end
+end
+assert(factions.Alliance and factions.Horde and defense)
+K.hud.minimize.scripts.OnClick()
+assert(K.db.hudCollapsed and not K.hud.scroll:IsShown())
+now = now + 10
+K.RefreshHUD()
+assert(K.db.hudCollapsed)
+K.hud.minimize.scripts.OnClick()
+assert(not K.db.hudCollapsed and K.hud.scroll:IsShown())
+K.hud.header.scripts.OnDragStop()
+assert(saved.hudX == 300 and saved.hudY == 200)
+assert(K.hud.anchor[1] == 'TOPLEFT', 'header must stay anchored when collapsing')
+SlashCmdList.KORD('hud'); assert(not K.hud:IsShown())
+SlashCmdList.KORD('hud'); assert(K.hud:IsShown())
+print('PASS HUD: map-independent requests, faction colors, collapse, saved position and visibility')
+
+inBG = false
+K.demo = false
+K.RefreshHUD()
+assert(not K.hud:IsShown(), 'live HUD must hide outside battlegrounds')
+SlashCmdList.KORD('hud'); SlashCmdList.KORD('hud')
+assert(not K.hud:IsShown(), 'visibility toggle must not bypass battleground restriction')
+inBG = true
+K.RefreshHUD()
+assert(K.hud:IsShown(), 'HUD should reappear when entering a battleground')
+K.db.hudCollapsed = true
+inBG = false; K.RefreshHUD()
+assert(not K.hud:IsShown(), 'collapsed HUD must also hide outside battlegrounds')
+print('PASS HUD: battleground-only visibility, entry, exit and simulation restriction')
+
+inBG = true; K.demo = false; K.db.hudVisible = true; K.db.hudCollapsed = false
+now = 200
+K.live = K.Model.New()
+K.Model.Apply(K.live, {serial='keep-defense', map=1461, point='farm', kind='defend', count=3}, 'friend-realm', now, {}, 30)
+K.captureTracks = K.CaptureSnapshot({farm={contested=true, faction='Horde'}}, {farm={contested=false, faction='Horde'}}, now)
+K.RefreshHUD()
+assert(K.CaptureLabel('farm', true) == 'Secured')
+assert(K.hud.rows[1].clearText:GetText()=='Clears in 0:04')
+now = 203; K.RefreshHUD()
+assert(K.hud.rows[1].clearText:GetText()=='Clears in 0:01')
+K.Model.Apply(K.live, {serial='renew-defense', map=1461, point='farm', kind='defend', count=3}, 'friend-realm', now, {}, 30)
+now = 204; K.RefreshHUD()
+assert(not K.CaptureLabel('farm', true))
+assert(K.hud.rows[1]:IsShown() and K.hud.rows[1].details:GetText():find('Defend: 3',1,true))
+assert(not K.hud.rows[1].bar:IsShown(), 'completed capture bar must disappear without removing requests')
+local initial = K.CaptureSnapshot({}, {mine={contested=false, faction='Alliance'}}, now)
+assert(not initial.mine.completedAt, 'initially owned bases must not appear as newly secured')
+local renewed = K.CaptureSnapshot(K.captureTracks, {farm={contested=true, faction='Alliance'}}, now)
+assert(not renewed.farm.completedAt and renewed.farm.deadline)
+print('PASS capture completion: four-second delay, stable polling, retained defense and new assault')
+
+inBG = false; K.db.hudCollapsed = false; K.db.hudVisible = true
+K.SetDemo(true)
+assert(K.hud:IsShown(), 'simulation must show HUD outside BG immediately')
+assert(K.hudToggle.caption:GetText() == 'Battlefield panel: ON')
+K.hudToggle.scripts.OnClick()
+assert(not K.hud:IsShown() and saved.hudVisible == false)
+assert(K.hudToggle.caption:GetText() == 'Battlefield panel: OFF')
+K.SetDemo(false); K.SetDemo(true)
+assert(not K.hud:IsShown(), 'simulation must respect disabled panel setting')
+K.hudToggle.scripts.OnClick()
+assert(K.hud:IsShown() and saved.hudVisible == true)
+K.SetDemo(false)
+assert(not K.hud:IsShown(), 'ending simulation outside BG must hide HUD')
+inBG = true; K.RefreshHUD(); assert(K.hud:IsShown())
+SlashCmdList.KORD('hud')
+assert(K.hudToggle.caption:GetText() == 'Battlefield panel: OFF')
+print('PASS HUD settings: simulation outside BG, immediate ON/OFF, persistence and slash synchronization')
+
+K.db.hudVisible=true; K.db.hudCollapsed=false
+K.SetDemo(true,1461)
+K.RefreshMap(); K.RefreshMinimapBases()
+assert(K.baseTray:IsShown() and #K.baseTray.buttons>=5)
+local emblem=K.baseTray.buttons[1].emblem
+assert(emblem.gray.desaturated and emblem.color:IsShown())
+assert(emblem.color.texCoords[2]==0.5)
+assert(emblem.gray.texture:find('Alliance',1,true))
+K.PaintEmblem(emblem,{faction='Horde',contested=false},26)
+assert(not emblem.gray.desaturated and not emblem.color:IsShown())
+assert(emblem.gray.texture:find('Horde',1,true))
+WorldMapFrame:Hide()
+K.baseTray.buttons[1].scripts.OnClick(K.baseTray.buttons[1])
+K.RefreshMap()
+assert(K.action:IsShown(), 'minimap action panel must work with world map closed')
+K.Send(1461,'stables','defend',3)
+K.RefreshAction()
+assert(K.action.responseButtons.defend.join:IsShown())
+assert(K.action.responseButtons.defend.cancel:IsShown())
+K.action.responseButtons.defend.join.scripts.OnClick()
+assert(K.Model.Responders(K.sim,1461,'stables','defend',now,K.Self())==1)
+K.action.responseButtons.defend.cancel.scripts.OnClick()
+assert(not K.sim.reports['1461:stables'])
+K.OpenMapOptions()
+K.mapOptions.scripts.OnUpdate()
+K.db.positions[1461]={stables={x=0.4,y=0.25}}
+local x,y=K.MarkerPosition(1461,K.Point(1461,'stables'))
+assert(x==0.4 and y==0.25)
+K.db.positions[1461].stables={x=9,y=-1}
+x,y=K.MarkerPosition(1461,K.Point(1461,'stables'))
+assert(x==0.385 and y==0.284)
+local alerts=0
+UIErrorsFrame.AddMessage=function() alerts=alerts+1 end
+K.db.captureAlerts=true; K.db.captureSound=false
+K.captureTracks={farm={faction='Alliance',contested=true,deadline=now+9,estimated=true}}
+K.CheckCaptureAlerts(); K.CheckCaptureAlerts(); assert(alerts==1)
+K.captureTracks=K.CaptureSnapshot(K.captureTracks,{farm={faction='Alliance',contested=true}},now+1)
+K.CheckCaptureAlerts(); assert(alerts==1, 'polling must not repeat pre-capture alert')
+K.db.captureAlerts=false
+K.captureTracks.mine={faction='Horde',contested=true,deadline=now+8}
+K.CheckCaptureAlerts(); assert(alerts==1)
+for _,mapID in ipairs({1460,1459,2524}) do
+    K.SetDemo(true,mapID)
+    assert(K.DisplayMap()==mapID)
+    K.OpenObjectives(); assert(K.objectives:IsShown())
+    K.RefreshMinimapBases(); assert(K.baseTray:IsShown())
+    local point=K.maps[mapID].points[1]
+    K.Send(mapID,point.id,'help',2)
+    assert(K.sim.reports[mapID .. ':' .. point.id].help.count==2)
+end
+-- Darkspear POI positions and widget ownership work with localized names.
+K.demo=false
+local currentMap=K.CurrentMap
+K.CurrentMap=function() return 2524 end
+K.ResetCaptures()
+C_AreaPoiInfo.GetAreaPOIForMap=function() return {8768,8771,8772,8773} end
+C_AreaPoiInfo.GetAreaPOIInfo=function(_,id)
+    return {name=({[8768]='Campement',[8771]='Ruines',[8772]='Tour',[8773]='Crique'})[id],position={GetXY=function() return 0.3,0.4 end}}
+end
+C_UIWidgetManager={GetDoubleStateIconRowVisualizationInfo=function() return {
+    leftIcons={{iconState=2,state2Tooltip='Alliance a capturé Campement'}},
+    rightIcons={{iconState=1,state2Tooltip='Horde a capturé Ruines'}}} end}
+K.PollCaptures()
+assert(K.captureTracks.camp.faction=='Alliance' and not K.captureTracks.camp.contested)
+assert(K.captureTracks.ruins.faction=='Horde' and K.captureTracks.ruins.contested)
+assert(not K.captureTracks.ruins.deadline, 'mid-capture load cannot invent remaining time')
+assert(K.Point(2524,'camp').liveX==0.3)
+K.CurrentMap=currentMap
+print('PASS coordination: half-colored emblems, map-closed actions, cancellation, editor, capture alerts, four-map actions and localized Darkspear states')
+
+K.CurrentMap=function() return 1459 end
+K.ResetCaptures()
+GetAreaInfo=function(id) if id==3303 then return 'Cimetière Foudrepique' end end
+C_AreaPoiInfo.GetAreaPOIForMap=function() return {800} end
+C_AreaPoiInfo.GetAreaPOIInfo=function() return {name='Cimetière Foudrepique',textureIndex=15,position={GetXY=function() return 0.4,0.2 end}} end
+K.PollCaptures()
+assert(K.captureTracks.stormpike.faction=='Alliance' and not K.captureTracks.stormpike.contested)
+C_AreaPoiInfo.GetAreaPOIInfo=function() return {name='Cimetière Foudrepique',textureIndex=14} end
+now=now+2; K.PollCaptures()
+assert(K.captureTracks.stormpike.deadline==now+301 and K.captureTracks.stormpike.faction=='Horde')
+local mine=K.CaptureSnapshot({mine={contested=false}}, {mine={contested=true,faction='Alliance',noTimer=true}}, now)
+assert(mine.mine.contested and not mine.mine.deadline)
+K.CurrentMap=currentMap
+print('PASS Alterac: localized POI positions, ownership, 301-second estimate and no invented mine timer')
+
+-- No live services are involved: SendChatMessage records packets in `sent`.
+K.demo=false; inBG=true; now=1000
+K.live=K.Model.New()
+K.captureTracks={farm={faction='Horde',contested=true,deadline=now+12,estimated=true}}
+K.Model.Apply(K.live,{serial='intel1',map=1461,point='farm',kind='enemies',count=4},'friend-realm',now,{},30)
+K.Model.Apply(K.live,{serial='intel2',map=1461,point='farm',kind='attack',count=0},'friend-realm',now,{},30)
+local message=K.OrderMessage(1461,'farm','defend',true)
+assert(message=='[KORD] Please defend Farm. Under attack. 4 enemies reported. Horde capturing in ~12s.')
+assert(K.OrderMessage(1461,'farm','defend',false)=='[KORD] Please defend Farm.')
+assert(not K.OrderMessage(1461,'unknown','defend',true))
+local before=#sent
+assert(K.SendOrder('friend-realm',1461,'farm','defend',true))
+assert(#sent==before+1 and sent[#sent][2]=='WHISPER' and sent[#sent][4]=='Friend-Realm')
+for i=1,9 do assert(K.Model.Allow(K.live,K.Self(),now)) end
+assert(not K.SendOrder('friend-realm',1461,'farm','move',true))
+assert(#sent==before+1, 'whispers must share the ten-message budget')
+assert(not K.SendOrder('stranger-realm',1461,'farm','attack',false))
+now=1031
+message=K.OrderMessage(1461,'farm','defend',true)
+assert(not message:find('4 enemies',1,true) and not message:find('Under attack',1,true))
+assert(message:find('time unknown',1,true), 'expired estimate must not announce capture success')
+K.demo=true; K.demoMap=1461; K.sim=K.Model.New()
+before=#sent
+assert(K.SendOrder('friend-realm',1461,'farm','defend',true))
+assert(#sent==before, 'simulation must not send real whispers')
+K.demo=false; inBG=false
+assert(not K.SendOrder('friend-realm',1461,'farm','defend',true))
+-- Inspect native player hits without replacing the native right-click behavior.
+inBG=true; K.editPositions=false
+local nativePin=frame(); nativePin:Show()
+nativePin.GetMouseOverUnits=function() return 'raid2','raid3','player' end
+WorldMapFrame.EnumeratePinsByTemplate=function(_,template)
+    assert(template=='GroupMembersPinTemplate')
+    local done=false
+    return function() if not done then done=true; return nativePin end end
+end
+WorldMapFrame:Show()
+assert(not K.HandlePlayerMapClick('RightButton'))
+assert(K.HandlePlayerMapClick('LeftButton'))
+assert(K.orders:IsShown() and not K.orders.selectedIdentity, 'overlapping players require recipient choice')
+K.orders.peopleButtons[1].scripts.OnClick(K.orders.peopleButtons[1])
+assert(K.orders.selectedIdentity=='friend-realm')
+K.orders.placeButtons[5].scripts.OnClick(K.orders.placeButtons[5])
+assert(K.orders.pointID=='farm')
+nativePin.GetMouseOverUnits=function() return 'raid2' end
+assert(K.HandlePlayerMapClick('LeftButton'))
+assert(K.orders.selectedIdentity=='friend-realm')
+local callbacks=0
+K.orderMap=nil
+WorldMapFrame.AddCanvasClickHandler=function(_,callback) callbacks=callbacks+1; assert(type(callback)=='function') end
+K.InstallPlayerMapMenu(); K.InstallPlayerMapMenu(); assert(callbacks==1)
+local oldUnitFullName=UnitFullName
+UnitFullName=function(unit) if unit=='raid2' then return 'Replacement','Realm' end; return oldUnitFullName(unit) end
+before=#sent
+assert(not K.SendOrder('friend-realm',1461,'farm','defend',true))
+assert(#sent==before, 'raid token reuse must not redirect a whisper')
+UnitFullName=oldUnitFullName
+print('PASS private orders: precise intel, plain messages, whisper-only transport, shared quota, simulation, overlapping dots and roster revalidation')
+
+
+-- Demo captures must complete, retain faction ownership and clear the HUD grace period.
+K.demo=true; K.demoMap=1461; now=2000
+K.DemoCaptures()
+local mineDeadline=K.captureTracks.mine.deadline
+now=mineDeadline
+K.PollCaptures()
+assert(K.CaptureLabel('mine',true)=='Confirming')
+now=mineDeadline+1
+K.PollCaptures()
+assert(K.CaptureLabel('mine',true)=='Secured')
+assert(not K.captureTracks.mine.contested and K.captureTracks.mine.faction=='Horde')
+local completed=K.captureTracks.mine.completedAt
+local icon=K.CreateEmblem(UIParent,26)
+K.PaintEmblem(icon,K.captureTracks.mine,26)
+assert(not icon.gray.desaturated and not icon.color:IsShown() and not icon.sweep:IsShown())
+assert(not icon.scripts.OnUpdate)
+now=completed+3.9; K.PollCaptures()
+assert(K.CaptureLabel('mine',true)=='Secured')
+now=completed+4; K.PollCaptures()
+assert(K.CaptureLabel('mine',true)==nil)
+assert(K.captureTracks.mine.completedAt==completed)
+print('PASS demo completion: confirmation, faction emblem, stopped sweep and four-second removal')
+
+
+-- A remote accepted packet updates the HUD immediately, even with the map closed.
+K.demo=false; inBG=true; now=3000; K.live=K.Model.New(); K.ResetCaptures()
+K.db.muted={}; K.db.chat=false; K.db.hudVisible=true; K.db.hudCollapsed=false
+WorldMapFrame:Hide(); event('GROUP_ROSTER_UPDATE')
+local received=K.sync.received
+local networkBefore=#sent
+local shared='1;sharedhud;1461;farm;defend;7'
+event('CHAT_MSG_ADDON','KORD1',shared,'INSTANCE_CHAT','Friend-Realm')
+assert(K.sync.received==received+1 and K.sync.lastSender=='friend-realm')
+assert(K.hud.rows[1].details:GetText():find('Defend: 7',1,true))
+assert(#sent==networkBefore, 'receiving must not rebroadcast')
+event('CHAT_MSG_ADDON','KORD1',shared,'INSTANCE_CHAT','Friend-Realm')
+assert(K.sync.received==received+1, 'duplicates cannot count as new shared reports')
+K.SetMute('Friend-Realm',true)
+assert(K.hud.empty:IsShown(), 'mute must refresh the HUD immediately')
+local submitted=K.sync.submitted
+K.Send(1461,'farm','enemies',2)
+assert(#sent==networkBefore+1 and K.sync.submitted==submitted+1, 'chat OFF must still share addon data')
+C_ChatInfo.AreOutgoingAddonChatMessagesRestricted=function() return true end
+local failures=K.sync.failures
+networkBefore=#sent
+K.Send(1461,'mine','enemies',3)
+assert(#sent==networkBefore and K.sync.failures==failures+1)
+assert(K.live.reports['1461:mine'].enemies.count==3, 'blocked sharing keeps the local report')
+C_ChatInfo.AreOutgoingAddonChatMessagesRestricted=nil
+print('PASS sharing: immediate map-closed HUD, no echo, deduplication, mute, chat-independent transport and restriction diagnostics')

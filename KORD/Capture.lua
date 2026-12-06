@@ -1,0 +1,181 @@
+local _, K = ...
+-- Forever POI texture families and ~61s AB duration cross-checked against
+-- DBM-PvP/PvPGeneral.lua. No addon code is copied; see docs/MAPS.md.
+local families = { [16] = "mine", [21] = "lumbermill", [26] = "blacksmith", [31] = "farm", [36] = "stables" }
+K.captureTracks = {}
+K.captureRetention = 4
+function K.ResetCaptures()
+    K.captureTracks = {}
+    K.captureMap = nil
+    K.capturePollAt = 0
+end
+function K.CaptureSnapshot(previous, snapshot, now)
+    local nextTracks = {}
+    for id, observation in pairs(snapshot) do
+        local old = previous[id]
+        local track = { faction = observation.faction, contested = observation.contested }
+        if observation.contested and not observation.noTimer then
+            if observation.seconds and observation.seconds > 0 then
+                track.deadline = now + observation.seconds
+                track.estimated = false
+                track.duration = math.max(observation.seconds, old and old.faction == observation.faction and old.duration or 0)
+            elseif old and old.contested and old.faction == observation.faction then
+                track.deadline, track.estimated, track.duration = old.deadline, old.estimated, old.duration
+            elseif old then
+                track.deadline, track.estimated, track.duration = now + (observation.duration or 61), true, observation.duration or 61
+            end
+        end
+        if not observation.contested and observation.faction then
+            if old and old.contested then
+                track.completedAt = now
+            elseif old and old.faction == observation.faction then
+                track.completedAt = old.completedAt
+            end
+        end
+        if old and old.contested == track.contested and old.faction == track.faction then track.alerted = old.alerted end
+        nextTracks[id] = track
+    end
+    return nextTracks
+end
+function K.CaptureLabel(id, bothFactions)
+    local track = K.captureTracks[id]
+    local faction = K.demo and "Alliance" or ((GetPlayerFactionGroup and GetPlayerFactionGroup("player")) or (UnitFactionGroup and UnitFactionGroup("player")))
+    if not track or (not bothFactions and track.faction ~= faction) then return nil end
+    if not track.contested then
+        if bothFactions and track.completedAt and GetTime() - track.completedAt < K.captureRetention then return "Secured" end
+        return nil
+    end
+    if not track.deadline then return "Capturing" end
+    local seconds = math.ceil(track.deadline - GetTime())
+    if seconds <= 0 then return "Confirming" end
+    return (track.estimated and "~" or "") .. string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+end
+local function remaining(api, id)
+    local fn = api.GetAreaPOISecondsLeft or api.GetAreaPOITimeLeft
+    if not fn then return nil end
+    local ok, value = pcall(fn, id)
+    if not ok or type(value) ~= "number" or value ~= value then return nil end
+    if not api.GetAreaPOISecondsLeft then value = value * 60 end
+    if value > 0 and value <= 360 then return value end
+end
+local iconStates = {
+    [4]={"Alliance",true},[15]={"Alliance",false},[14]={"Horde",true},[13]={"Horde",false},
+    [9]={"Alliance",true},[11]={"Alliance",false},[12]={"Horde",true},[10]={"Horde",false},
+    [17]={"Alliance",true},[18]={"Alliance",false},[19]={"Horde",true},[20]={"Horde",false},
+}
+local function locate(mapID, poiID, info)
+    if mapID == 1461 and type(info.textureIndex) == "number" then
+        for base,id in pairs(families) do
+            if info.textureIndex >= base and info.textureIndex <= base+4 then return K.Point(mapID,id), info.textureIndex-base end
+        end
+    end
+    for _, point in ipairs(K.maps[mapID].points) do
+        local localized = point.area and GetAreaInfo and GetAreaInfo(point.area)
+        if point.poi == poiID or info.name == point.name or (localized and info.name == localized) then return point end
+    end
+end
+function K.PollCaptures()
+    if K.demo then
+        -- Simulate the server confirmation one second after the demo timer.
+        -- Live ownership must still come from the client observations below.
+        local now=GetTime()
+        for _,track in pairs(K.captureTracks) do
+            if track.contested and track.deadline and now>=track.deadline+1 then
+                track.contested=false
+                track.completedAt=track.deadline+1
+                track.deadline=nil
+            end
+        end
+        return
+    end
+    local mapID = K.CurrentMap()
+    if not mapID then K.ResetCaptures(); return end
+    if K.captureMap ~= mapID then K.ResetCaptures(); K.captureMap = mapID end
+    local now = GetTime()
+    if now < (K.capturePollAt or 0) then return end
+    K.capturePollAt = now + 1
+    local api = C_AreaPoiInfo
+    if not api or not api.GetAreaPOIForMap or not api.GetAreaPOIInfo then return end
+    local ok,ids = pcall(api.GetAreaPOIForMap,mapID)
+    if not ok or type(ids) ~= "table" or #ids == 0 then return end
+    local snapshot, names = {}, {}
+    for _,poiID in ipairs(ids) do
+        local valid,info = pcall(api.GetAreaPOIInfo,mapID,poiID)
+        if valid and type(info) == "table" then
+            local point,status = locate(mapID,poiID,info)
+            if point then
+                names[point.id] = info.name
+                if info.position and info.position.GetXY then
+                    local x,y = info.position:GetXY()
+                    if type(x)=="number" and type(y)=="number" and x>=0 and x<=1 and y>=0 and y<=1 then
+                        point.liveX,point.liveY = x,y
+                    end
+                end
+                local faction,contested
+                if status then
+                    faction = (status==1 or status==2) and "Alliance" or ((status==3 or status==4) and "Horde" or nil)
+                    contested = status==1 or status==3
+                elseif mapID == 1459 and iconStates[info.textureIndex] then
+                    faction,contested = unpack(iconStates[info.textureIndex])
+                end
+                if mapID ~= 2524 and mapID ~= 1460 then
+                    snapshot[point.id] = {faction=faction, contested=contested or false,
+                        seconds=remaining(api,poiID), duration=K.maps[mapID].captureDuration or 61}
+                    if point.noCaptureTimer then snapshot[point.id].noTimer = true end
+                end
+            end
+        end
+    end
+    if mapID == 2524 and C_UIWidgetManager and C_UIWidgetManager.GetDoubleStateIconRowVisualizationInfo then
+        local valid, widget = pcall(C_UIWidgetManager.GetDoubleStateIconRowVisualizationInfo,7860)
+        if valid and type(widget)=="table" then
+            for id in pairs(names) do snapshot[id] = {contested=false} end
+            for _,side in ipairs({{"leftIcons","Alliance"},{"rightIcons","Horde"}}) do
+                for _,icon in ipairs(widget[side[1]] or {}) do
+                    if type(icon.state2Tooltip)=="string" and icon.state2Tooltip~="" then
+                        for id,name in pairs(names) do
+                            if type(name)=="string" and name~="" and icon.state2Tooltip:find(name,1,true) and (icon.iconState==1 or icon.iconState==2) then
+                                if not snapshot[id].contested or icon.iconState==1 then
+                                    snapshot[id]={faction=side[2],contested=icon.iconState==1,duration=60}
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if next(snapshot) then K.captureTracks = K.CaptureSnapshot(K.captureTracks,snapshot,now) end
+end
+function K.DemoCaptures()
+    K.captureMap = K.demoMap or 1461
+    local points = K.maps[K.captureMap].points
+    K.captureTracks = {}
+    if K.captureMap == 1460 then return end
+    for i,point in ipairs(points) do
+        local faction = i%2==0 and "Horde" or "Alliance"
+        K.captureTracks[point.id] = {faction=faction,contested=i<=2,
+            deadline=i<=2 and (GetTime()+ (i==1 and 61 or 45)) or nil, estimated=true,duration=61}
+    end
+    -- Preserve the familiar Farm capture in the AB preview.
+    if K.captureMap==1461 then
+        K.captureTracks.farm={faction="Alliance",contested=true,deadline=GetTime()+61,estimated=true,duration=61}
+    end
+end
+function K.CheckCaptureAlerts()
+    for id,track in pairs(K.captureTracks) do
+        if track.contested and track.deadline then
+            local remaining = track.deadline-GetTime()
+            if remaining>0 and remaining<=10 and not track.alerted then
+                track.alerted=true
+                local point=K.Point(K.DisplayMap(),id)
+                if K.db.captureAlerts and point then
+                    local r,g,b = 0.2,0.5,1
+                    if track.faction=="Horde" then r,g,b=1,0.2,0.2 end
+                    UIErrorsFrame:AddMessage("[KORD] " .. point.name .. ": " .. (track.faction or "Unknown") .. " capture in " .. (track.estimated and "~" or "") .. math.ceil(remaining) .. "s",r,g,b,1)
+                    if K.db.captureSound and PlaySound then PlaySound(8959,"Master") end
+                end
+            end
+        end
+    end
+end

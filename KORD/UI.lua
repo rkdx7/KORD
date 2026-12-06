@@ -1,0 +1,517 @@
+local _, K = ...
+local colors = {
+    teal = { 0.20, 0.85, 0.77 }, red = { 1, 0.29, 0.32 },
+    green = { 0.35, 0.94, 0.57 }, gold = { 0.92, 0.73, 0.37 },
+    muted = { 0.45, 0.53, 0.60 },
+}
+local backdrop = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
+local function label(parent, text, x, y, template)
+    local font = parent:CreateFontString(nil, "OVERLAY", template or "GameFontNormal")
+    font:SetPoint("TOPLEFT", x, y)
+    font:SetTextColor(0.88, 0.92, 0.94)
+    font:SetText(text)
+    return font
+end
+local function surface(frame, color)
+    frame:SetBackdrop(backdrop)
+    frame:SetBackdropColor(0.035, 0.052, 0.07, 0.97)
+    frame:SetBackdropBorderColor(color[1], color[2], color[3], 0.65)
+end
+local function button(parent, text, x, y, width, callback, color)
+    color = color or colors.teal
+    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    b:SetSize(width or 110, 28); b:SetPoint("TOPLEFT", x, y)
+    surface(b, color)
+    b.caption = label(b, text, 0, 0)
+    b.caption:ClearAllPoints(); b.caption:SetPoint("CENTER")
+    b:SetScript("OnEnter", function(self)
+        self:SetBackdropColor(color[1] * 0.20, color[2] * 0.20, color[3] * 0.20, 1)
+        self:SetBackdropBorderColor(color[1], color[2], color[3], 1)
+    end)
+    b:SetScript("OnLeave", function(self) surface(self, color) end)
+    b:SetScript("OnMouseDown", function(self) self.caption:SetPoint("CENTER", 0, -1) end)
+    b:SetScript("OnMouseUp", function(self) self.caption:SetPoint("CENTER", 0, 0) end)
+    b:SetScript("OnClick", callback)
+    return b
+end
+local function window(name, title, width, height)
+    local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
+    f:SetSize(width, height); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+    f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    surface(f, colors.muted)
+    local accent = f:CreateTexture(nil, "ARTWORK")
+    accent:SetColorTexture(0.20, 0.85, 0.77, 1)
+    accent:SetPoint("TOPLEFT", 1, -1); accent:SetPoint("TOPRIGHT", -1, -1); accent:SetHeight(2)
+    local icon = f:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(30, 30); icon:SetPoint("TOPLEFT", 12, -10)
+    icon:SetTexture("Interface\\AddOns\\KORD\\Media\\Icon.tga")
+    label(f, title, 50, -19, "GameFontNormalLarge")
+    button(f, "x", width - 36, -12, 24, function() f:Hide() end, colors.muted)
+    f:SetScript("OnShow", function(self)
+        if not K.db.animations then self:SetAlpha(1); return end
+        self:SetAlpha(0)
+        local elapsed = 0
+        self:SetScript("OnUpdate", function(panel, delta)
+            elapsed = elapsed + delta
+            panel:SetAlpha(math.min(1, elapsed / 0.14))
+            if elapsed >= 0.14 or not K.db.animations then
+                panel:SetAlpha(1); panel:SetScript("OnUpdate", nil)
+            end
+        end)
+    end)
+    f:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil); self:SetAlpha(1) end)
+    UISpecialFrames[#UISpecialFrames + 1] = name
+    f:Hide()
+    return f
+end
+K.pins = {}
+function K.StopEffects()
+    for _, pin in ipairs(K.pins) do
+        pin:SetScript("OnUpdate", nil)
+        pin.ring:Hide(); pin.ring2:Hide(); pin.sweep:Hide(); pin.check:Hide()
+    end
+    for _, panel in ipairs({ K.settings, K.action }) do
+        panel:SetScript("OnUpdate", nil); panel:SetAlpha(1)
+    end
+end
+function K.PlayEffect(report)
+    if not K.db.animations or K.editPositions then return end
+    for _, pin in ipairs(K.pins) do
+        if pin:IsShown() and pin.mapID == report.map and pin.point.id == report.point then
+            pin.ring:Hide(); pin.ring2:Hide(); pin.sweep:Hide(); pin.check:Hide()
+            local color = report.kind == "target" and colors.gold or (report.kind == "clean" and colors.green or ((report.kind == "help" or report.kind == "defend") and colors.teal or colors.red))
+            pin.ring:SetVertexColor(color[1], color[2], color[3])
+            pin.ring2:SetVertexColor(color[1], color[2], color[3])
+            local elapsed = 0
+            pin:SetScript("OnUpdate", function(self, delta)
+                elapsed = elapsed + delta
+                local duration=report.kind == "target" and 1.4 or 0.8
+                if elapsed >= duration or not K.db.animations then
+                    self:SetScript("OnUpdate", nil)
+                    self.ring:Hide(); self.ring2:Hide(); self.sweep:Hide(); self.check:Hide()
+                    return
+                end
+                local progress = elapsed / duration
+                if report.kind == "clean" then
+                    self.sweep:SetWidth(32 * progress); self.sweep:SetAlpha(1 - progress)
+                    self.sweep:Show(); self.check:SetAlpha(1 - progress * progress); self.check:Show()
+                else
+                    self.ring:SetSize(34 + progress * 35, 34 + progress * 35)
+                    self.ring:SetAlpha(1 - progress); self.ring:Show()
+                    if (report.kind == "help" or report.kind == "defend" or report.kind == "target") and progress > 0.3 then
+                        local p = (progress - 0.3) / 0.7
+                        self.ring2:SetSize(34 + p * 24, 34 + p * 24)
+                        self.ring2:SetAlpha(1 - p); self.ring2:Show()
+                    end
+                end
+            end)
+        end
+    end
+end
+function K.RefreshMuted()
+    if not K.mutedContent then return end
+    local names = {}
+    for name in pairs(K.db.muted) do names[#names + 1] = name end
+    table.sort(names)
+    for _, row in ipairs(K.mutedRows) do row:Hide() end
+    K.mutedEmpty:SetText(#names == 0 and "No muted players. Your team has a voice." or "")
+    for i, name in ipairs(names) do
+        local row = K.mutedRows[i]
+        if not row then
+            row = CreateFrame("Frame", nil, K.mutedContent)
+            row:SetSize(370, 34)
+            row.nameLabel = label(row, "", 4, -8, "GameFontHighlightSmall")
+            row.nameLabel:SetWidth(265); row.nameLabel:SetJustifyH("LEFT")
+            button(row, "Unmute", 280, -1, 84, function() K.SetMute(row.playerName, false) end)
+            K.mutedRows[i] = row
+        end
+        row.playerName = name; row.nameLabel:SetText(name)
+        row:SetPoint("TOPLEFT", 0, -(i - 1) * 36); row:Show()
+    end
+    K.mutedContent:SetHeight(math.max(100, #names * 36))
+end
+function K.BuildSettings()
+    local f = window("KORDSettings", "KORD / Settings", 440, 590)
+    K.settings = f
+    label(f, "YOUR TEAM. ONE CLEAR SIGNAL.", 20, -55, "GameFontHighlightSmall")
+    local function toggle(text, key, y)
+        local b = button(f, "", 20, y, 400, function()
+            K.db[key] = not K.db[key]
+            if key == "animations" and not K.db[key] then K.StopEffects() end
+        end)
+        b.caption:SetText("")
+        label(b, text, 10, -8, "GameFontHighlightSmall")
+        local value = label(b, "", 350, -8, "GameFontHighlightSmall")
+        local function update() value:SetText(K.db[key] and "ON" or "OFF"); value:SetTextColor(unpack(K.db[key] and colors.teal or colors.muted)) end
+        b:SetScript("OnClick", function()
+            K.db[key] = not K.db[key]
+            if key == "animations" and not K.db[key] then K.StopEffects() end
+            update()
+        end)
+        update()
+    end
+    toggle("Battleground chat", "chat", -80)
+    toggle("Visual alerts", "visual", -114)
+    toggle("Sound alerts", "sound", -148)
+    toggle("Animations", "animations", -182)
+    local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -230)
+    button(f, "Change", 320, -220, 100, function()
+        K.db.ttl = K.db.ttl == 30 and 60 or (K.db.ttl == 60 and 120 or 30)
+        ttlLabel:SetText("Enemy report lifetime: " .. K.db.ttl .. "s")
+    end)
+    label(f, "Help / defense: 60s   |   Target: 120s", 20, -252, "GameFontHighlightSmall")
+    label(f, "Muted Players", 20, -272, "GameFontNormalLarge")
+    label(f, "Mute KORD alerts locally. Use Player-Realm.", 20, -298, "GameFontHighlightSmall")
+    local input = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    input:SetSize(278, 26); input:SetPoint("TOPLEFT", 26, -320)
+    input:SetAutoFocus(false); input:SetMaxLetters(100)
+    input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    button(f, "Mute", 320, -318, 100, function() K.SetMute(input:GetText(), true); input:ClearFocus() end, colors.red)
+    local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 20, -360); scroll:SetSize(380, 100)
+    K.mutedContent = CreateFrame("Frame", nil, scroll)
+    K.mutedContent:SetSize(370, 100); scroll:SetScrollChild(K.mutedContent)
+    K.mutedRows = {}
+    K.mutedEmpty = label(K.mutedContent, "", 4, -8, "GameFontHighlightSmall")
+    button(f, "Try simulation", 20, -482, 160, function() K.SetDemo(not K.demo); f:Hide() end)
+    K.hudToggle = button(f, "", 190, -482, 230, function()
+        K.db.hudVisible = K.db.hudVisible == false
+        K.RefreshHUD()
+    end)
+    K.RefreshHUDSetting = function()
+        local enabled = K.db.hudVisible ~= false
+        K.hudToggle.caption:SetText("Battlefield panel: " .. (enabled and "ON" or "OFF"))
+        K.hudToggle.caption:SetTextColor(unpack(enabled and colors.teal or colors.muted))
+    end
+    button(f, "Map & capture options", 20, -520, 195, function() K.OpenMapOptions() end)
+    button(f, "Objectives", 225, -520, 195, function() K.OpenObjectives() end)
+    button(f, "Private player orders", 20, -556, 400, function() K.OpenOrders() end)
+    K.RefreshHUDSetting()
+    K.RefreshMuted()
+end
+local function actionPanel(pin)
+    if not K.action then
+        local f = window("KORDAction", "KORD / Signal", 300, 540)
+        K.action = f
+        f.location = label(f, "", 16, -55, "GameFontNormalLarge")
+        f.mode = label(f, "", 16, -79, "GameFontHighlightSmall")
+        label(f, "ENEMIES", 16, -109, "GameFontHighlightSmall"):SetTextColor(unpack(colors.red))
+        label(f, "REQUEST HELP", 16, -173, "GameFontHighlightSmall"):SetTextColor(unpack(colors.teal))
+        label(f, "DEFEND THIS BASE", 16, -237, "GameFontHighlightSmall"):SetTextColor(unpack(colors.teal))
+        for i, count in ipairs({ 1, 2, 3, 4, 5, 10 }) do
+            button(f, tostring(count), 16 + (i - 1) * 45, -128, 40, function() K.Send(f.mapID, f.point.id, "enemies", count) end, colors.red)
+            button(f, tostring(count), 16 + (i - 1) * 45, -192, 40, function() K.Send(f.mapID, f.point.id, "help", count) end)
+            button(f, tostring(count), 16 + (i - 1) * 45, -256, 40, function() K.Send(f.mapID, f.point.id, "defend", count) end)
+        end
+        button(f, "Set priority target", 16, -298, 266, function() K.Send(f.mapID, f.point.id, "target", 0) end, colors.gold)
+        f.responseButtons = {}
+        for i, category in ipairs({"help","defend"}) do
+            local y = -338 - (i-1)*34
+            local join = button(f, "On my way", 16, y, 150, function()
+                local _,joined=K.Model.Responders(K.State(),f.mapID,f.point.id,category,GetTime(),K.Self())
+                K.Send(f.mapID,f.point.id,(joined and "leave" or "onway") .. category,0)
+            end)
+            local cancel = button(f,"Cancel request",174,y,108,function() K.Send(f.mapID,f.point.id,"cancel" .. category,0) end,colors.muted)
+            f.responseButtons[category]={join=join,cancel=cancel}
+        end
+        f.incomingButton=button(f,"Incoming",16,-410,128,function() K.Send(f.mapID,f.point.id,"incoming",0) end,colors.red)
+        f.attackButton=button(f,"Under attack",154,-410,128,function() K.Send(f.mapID,f.point.id,"attack",0) end,colors.red)
+        f.flagButton=button(f,"Flag carrier spotted",16,-444,266,function() K.Send(f.mapID,f.point.id,"flag",0) end,colors.gold)
+        f.cleanButton=button(f, "Clean", 16, -492, 128, function() K.Send(f.mapID, f.point.id, "clean", 0) end, colors.green)
+        f.settingsButton=button(f, "Settings", 154, -492, 128, function() K.settings:Show() end, colors.muted)
+    end
+    local f = K.action
+    f.mapID, f.point = pin.mapID, pin.point
+    f.mapAnchored = pin.isMapPin == true
+    f.location:SetText(pin.point.name)
+    f.mode:SetText(K.demo and "SIMULATION / local only" or "LIVE / shared with your team")
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", pin, "TOPRIGHT", 12, 24)
+    f:Show()
+    K.RefreshAction()
+end
+K.OpenAction = actionPanel
+function K.RefreshAction()
+    local f=K.action
+    if not f or not f:IsShown() then return end
+    local row=K.State().reports[f.mapID .. ":" .. f.point.id]
+    local y = -336
+    local function place(control,x)
+        control:ClearAllPoints()
+        control:SetPoint("TOPLEFT",x,y)
+    end
+    for _,category in ipairs({"help","defend"}) do
+        local buttons=f.responseButtons[category]
+        local request=row and row[category]
+        if request and request.expires>GetTime() then
+            local count,joined=K.Model.Responders(K.State(),f.mapID,f.point.id,category,GetTime(),K.Self())
+            buttons.join.caption:SetText((joined and "Cancel my response" or ("Join " .. category)) .. " (" .. count .. ")")
+            place(buttons.join,16); place(buttons.cancel,174)
+            y=y-34
+            buttons.join:Show()
+            if request.sender==K.Self() then buttons.cancel:Show() else buttons.cancel:Hide() end
+        else buttons.join:Hide(); buttons.cancel:Hide() end
+    end
+    place(f.incomingButton,16); place(f.attackButton,154)
+    y=y-34
+    if K.maps[f.mapID].flags then
+        place(f.flagButton,16); f.flagButton:Show(); y=y-34
+    else f.flagButton:Hide() end
+    y=y-4
+    place(f.cleanButton,16); place(f.settingsButton,154)
+    f:SetHeight(-y+44)
+end
+local function hidePins()
+    for _, pin in ipairs(K.pins) do pin:Hide() end
+    if K.action and K.action.mapAnchored then K.action:Hide() end
+end
+function K.RefreshMap()
+    K.RefreshAction()
+    local map = WorldMapFrame
+    if not K.db or not map or not map:IsShown() or not map.GetCanvas or not map.GetMapID then hidePins(); return end
+    local mapID = map:GetMapID()
+    local data = K.maps[mapID]
+    if not data or #data.points == 0 then hidePins(); return end
+    if K.action and K.action.mapAnchored and K.action.mapID ~= mapID then K.action:Hide() end
+    local canvas = map:GetCanvas()
+    if not canvas then hidePins(); return end
+    local width, height = canvas:GetWidth(), canvas:GetHeight()
+    if width <= 0 or height <= 0 then hidePins(); return end
+    for i, point in ipairs(data.points) do
+        local pin = K.pins[i]
+        if not pin then
+            pin = CreateFrame("Button", nil, canvas, "BackdropTemplate")
+            pin.isMapPin=true
+            pin.targetEffect=K.CreateTargetEffect(pin)
+            pin:SetSize(32, 32); surface(pin, colors.muted)
+            pin.emblem = K.CreateEmblem(pin,26)
+            pin.emblem:SetPoint("CENTER")
+            pin.ownershipBadge=K.CreateEmblem(pin,16)
+            pin.ownershipBadge:SetPoint("BOTTOMLEFT",pin,"TOPRIGHT",-5,-8)
+            pin.idleIcon = pin:CreateTexture(nil, "ARTWORK")
+            pin.idleIcon:SetTexture("Interface\\AddOns\\KORD\\Media\\Icon.tga")
+            pin.idleIcon:SetSize(26, 26); pin.idleIcon:SetPoint("CENTER")
+            pin.count = label(pin, "", 0, 0, "GameFontNormalLarge")
+            pin.count:ClearAllPoints(); pin.count:SetPoint("CENTER")
+            pin.title = label(pin, "", 0, 0, "GameFontHighlightSmall")
+            pin.title:ClearAllPoints(); pin.title:SetPoint("TOP", pin, "BOTTOM", 0, -4)
+            pin.help = label(pin, "", 0, 0, "GameFontHighlightSmall")
+            pin.help:ClearAllPoints(); pin.help:SetPoint("BOTTOM", pin, "TOP", 0, 4)
+            pin.help:SetTextColor(unpack(colors.teal))
+            for _, key in ipairs({ "ring", "ring2" }) do
+                pin[key] = pin:CreateTexture(nil, "OVERLAY")
+                pin[key]:SetTexture("Interface\\Minimap\\UI-Minimap-Ping")
+                pin[key]:SetPoint("CENTER"); pin[key]:Hide()
+            end
+            pin.sweep = pin:CreateTexture(nil, "OVERLAY")
+            pin.sweep:SetColorTexture(0.35, 0.94, 0.57, 0.65)
+            pin.sweep:SetPoint("TOPLEFT"); pin.sweep:SetHeight(32); pin.sweep:Hide()
+            pin.check = pin:CreateTexture(nil, "OVERLAY")
+            pin.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+            pin.check:SetSize(26, 26); pin.check:SetPoint("CENTER"); pin.check:Hide()
+            pin:SetScript("OnHide", function(self)
+                self:SetScript("OnUpdate", nil)
+                self.ring:Hide(); self.ring2:Hide(); self.sweep:Hide(); self.check:Hide()
+            end)
+            pin.dragged=false
+            pin:RegisterForDrag("LeftButton")
+            pin:SetScript("OnMouseDown",function(self) self.dragged=false end)
+            pin:SetScript("OnDragStart",function(self)
+                if not K.editPositions then return end
+                self.dragged=true
+                self:SetScript("OnUpdate",function(marker)
+                    local c=WorldMapFrame:GetCanvas()
+                    local x,y=GetCursorPosition()
+                    local scale=c:GetEffectiveScale()
+                    local nx=math.max(0,math.min(1,(x/scale-c:GetLeft())/c:GetWidth()))
+                    local ny=math.max(0,math.min(1,(c:GetTop()-y/scale)/c:GetHeight()))
+                    K.db.positions[marker.mapID]=K.db.positions[marker.mapID] or {}
+                    K.db.positions[marker.mapID][marker.point.id]={x=nx,y=ny}
+                    marker:ClearAllPoints(); marker:SetPoint("CENTER",c,"TOPLEFT",nx*c:GetWidth(),-ny*c:GetHeight())
+                end)
+            end)
+            pin:SetScript("OnDragStop",function(self) self:SetScript("OnUpdate",nil) end)
+            pin:SetScript("OnClick",function(self) if not self.dragged then actionPanel(self) end end)
+            pin:SetScript("OnEnter", function(self)
+                if self.hasEnemyReport then self:SetBackdropColor(0.08, 0.16, 0.18, 1) end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine("KORD / " .. self.point.name)
+                GameTooltip:AddLine(K.BaseStatus(self.mapID,self.point.id),1,1,1)
+                GameTooltip:AddLine("Click to send a signal. The KORD icon means no recent enemy report.", 1, 1, 1)
+                GameTooltip:AddLine("Alpha: verify placement in game.", 1, 0.7, 0.2)
+                local row = K.State().reports[self.mapID .. ":" .. self.point.id]
+                for _, field in ipairs({ "enemies", "help", "defend", "target" }) do
+                    local value = row and row[field]
+                    if value then GameTooltip:AddLine(field .. ": " .. value.count .. " (" .. value.sender .. ")", 0.7, 0.8, 0.8) end
+                end
+                GameTooltip:Show()
+            end)
+            pin:SetScript("OnLeave", function(self)
+                if self.hasEnemyReport then self:SetBackdropColor(0.035, 0.052, 0.07, 0.97) end
+                GameTooltip:Hide()
+            end)
+            K.pins[i] = pin
+        end
+        pin.mapID, pin.point = mapID, point
+        K.RefreshTargetEffect(pin.targetEffect,mapID,point.id,K.db.markerSize)
+        pin:SetParent(canvas); pin:SetFrameLevel(canvas:GetFrameLevel() + 30)
+        local x,y = K.MarkerPosition(mapID,point)
+        pin:SetSize(K.db.markerSize,K.db.markerSize)
+        pin:ClearAllPoints()
+        if x and y then pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width,-y*height) end
+        local row = K.State().reports[mapID .. ":" .. point.id]
+        local enemies, help = row and row.enemies, row and row.help
+        local color = enemies and (enemies.count == 0 and colors.green or colors.red) or colors.muted
+        local border = row and row.target and colors.gold or color
+        pin.hasEnemyReport = enemies ~= nil
+        if pin.hasEnemyReport then
+            surface(pin, border)
+            pin:SetBackdropBorderColor(border[1], border[2], border[3], 0.9)
+        else
+            pin:SetBackdrop(nil)
+        end
+        pin.count:SetText(enemies and tostring(enemies.count) or "")
+        pin.idleIcon:Hide()
+        local track=mapID==K.DisplayMap() and K.captureTracks[point.id] or nil
+        K.PaintEmblem(pin.emblem,track,K.db.markerSize-6)
+        if enemies then pin.emblem:Hide() else pin.emblem:Show() end
+        if enemies and track and track.faction then
+            K.PaintEmblem(pin.ownershipBadge,track,16); pin.ownershipBadge:Show()
+        else pin.ownershipBadge:Hide() end
+        pin.count:SetTextColor(unpack(color))
+        pin.title:SetText((row and row.target and "|cffffcc66TARGET|r\n" or "") .. point.name)
+        local requests = {}
+        if help then requests[#requests + 1] = "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way" end
+        if row and row.defend then requests[#requests + 1] = "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way" end
+        if mapID == K.DisplayMap() then
+            local capture = K.CaptureLabel(point.id)
+            if capture then requests[#requests + 1] = "Capture: " .. capture end
+        end
+        pin.help:SetText(table.concat(requests, "\n"))
+        if x and y then pin:Show() else pin:Hide() end
+    end
+    for i = #data.points + 1, #K.pins do K.pins[i]:Hide() end
+end
+
+function K.PositionMinimapButton()
+    local angle = math.rad(K.db.minimapAngle)
+    local x, y = math.cos(angle), math.sin(angle)
+    if GetMinimapShape and GetMinimapShape() == "SQUARE" then
+        local edge = math.max(math.abs(x), math.abs(y))
+        x, y = x / edge, y / edge
+    end
+    local b = K.minimapButton
+    b:ClearAllPoints()
+    b:SetPoint("CENTER", Minimap, "CENTER",
+        x * (Minimap:GetWidth() / 2 + 8), y * (Minimap:GetHeight() / 2 + 8))
+end
+
+function K.BuildMinimapButton()
+    if K.minimapButton or not Minimap then return end
+    local b = CreateFrame("Button", "KORDMinimapButton", Minimap)
+    K.minimapButton = b
+    b:SetSize(32, 32)
+    local angle = K.db.minimapAngle
+    if type(angle) ~= "number" or angle ~= angle or angle == math.huge or angle == -math.huge then angle = 135 end
+    K.db.minimapAngle = angle % 360
+    K.PositionMinimapButton()
+    Minimap:HookScript("OnSizeChanged", K.PositionMinimapButton)
+    b:RegisterForDrag("LeftButton")
+    b.dragged = false
+    b:SetScript("OnMouseDown", function(self) self.dragged = false end)
+    local function drag(self)
+        local cx, cy = Minimap:GetCenter()
+        if not cx or not cy then return end
+        local x, y = GetCursorPosition()
+        local scale = Minimap:GetEffectiveScale()
+        x, y = x / scale - cx, y / scale - cy
+        if x == 0 and y == 0 then return end
+        K.db.minimapAngle = math.deg(math.atan2(y, x)) % 360
+        K.PositionMinimapButton()
+    end
+    b:SetScript("OnDragStart", function(self)
+        self.dragged = true
+        GameTooltip:Hide()
+        self:SetScript("OnUpdate", drag)
+        drag(self)
+    end)
+    b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    b:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    b:SetFrameLevel(Minimap:GetFrameLevel() + 10)
+    b:RegisterForClicks("LeftButtonUp")
+    local icon = b:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture("Interface\\AddOns\\KORD\\Media\\Icon.tga")
+    icon:SetAllPoints(b)
+    local highlight = b:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    highlight:SetAllPoints(b)
+    highlight:SetBlendMode("ADD")
+    b:SetScript("OnClick", function(self)
+        if self.dragged then return end
+        if K.settings:IsShown() then K.settings:Hide() else K.settings:Show() end
+    end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("KORD")
+        GameTooltip:AddLine("Click to open Settings.", 1, 1, 1)
+        GameTooltip:AddLine("Drag to move around the minimap.", 0.3, 0.85, 0.77)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:Show()
+end
+
+
+
+
+function K.OpenMapOptions()
+    if not K.mapOptions then
+        local f=window("KORDMapOptions","KORD / Map & alerts",360,270)
+        K.mapOptions=f
+        local edit=button(f,"",16,-60,328,function()
+            K.editPositions=not K.editPositions
+            K.StopEffects()
+        end)
+        local size=button(f,"",16,-98,328,function()
+            K.db.markerSize=K.db.markerSize==24 and 32 or (K.db.markerSize==32 and 40 or 24)
+        end)
+        local alert=button(f,"",16,-136,328,function() K.db.captureAlerts=not K.db.captureAlerts end)
+        local sound=button(f,"",16,-174,328,function() K.db.captureSound=not K.db.captureSound end)
+        label(f,"Drag markers on the world map while editing.",16,-218,"GameFontHighlightSmall")
+        f:SetScript("OnUpdate",function()
+            edit.caption:SetText(K.editPositions and "Edit positions: ON - click to lock" or "Edit positions: OFF")
+            size.caption:SetText("Marker size: " .. K.db.markerSize)
+            alert.caption:SetText("10-second capture alert: " .. (K.db.captureAlerts and "ON" or "OFF"))
+            sound.caption:SetText("Capture alert sound: " .. (K.db.captureSound and "ON" or "OFF"))
+        end)
+        -- The window fade uses OnUpdate too; these simple settings need no fade.
+        f:SetScript("OnShow",nil); f:SetScript("OnHide",nil)
+    end
+    K.mapOptions:Show()
+end
+function K.OpenObjectives()
+    local mapID=K.DisplayMap() or (WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID())
+    local data=K.maps[mapID]
+    if not data then K.Print("Enter a BG or use /kord test ab|wsg|av|di."); return end
+    if not K.objectives then
+        K.objectives=window("KORDObjectives","KORD / Objectives",310,450)
+        K.objectives.buttons={}
+    end
+    local f=K.objectives
+    for _,b in ipairs(f.buttons) do b:Hide() end
+    for i,point in ipairs(data.points) do
+        local b=f.buttons[i]
+        if not b then
+            b=button(f,"",16,-55-(i-1)*34,278,function(self) K.OpenAction(self) end)
+            f.buttons[i]=b
+        end
+        b.mapID,b.point=mapID,point; b.caption:SetText(point.name); b:Show()
+    end
+    f:SetHeight(70+#data.points*34); f:Show()
+end
+
+K.MakeWindow = window
+K.MakeButton = button
+K.MakeLabel = label

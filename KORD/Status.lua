@@ -1,0 +1,142 @@
+local _,K = ...
+-- Separate frame keeps target pulses independent of capture sweeps and pin dragging.
+function K.CreateTargetEffect(parent)
+    local f=CreateFrame("Frame",nil,parent)
+    f:SetAllPoints(parent)
+    f.rings={}
+    for i=1,2 do
+        local ring=f:CreateTexture(nil,"OVERLAY")
+        ring:SetTexture("Interface\\Minimap\\UI-Minimap-Ping")
+        ring:SetVertexColor(1,0.72,0.12)
+        ring:SetPoint("CENTER")
+        f.rings[i]=ring
+    end
+    f:Hide()
+    return f
+end
+local function pulseTarget(f)
+    if not K.db.animations or K.editPositions then f:Hide(); return end
+    for i,ring in ipairs(f.rings) do
+        local phase=(GetTime()/1.8+(i-1)*0.5)%1
+        local diameter=f.diameter*(1.1+phase*0.8)
+        ring:SetSize(diameter,diameter)
+        ring:SetAlpha((1-phase)*0.8)
+    end
+end
+function K.RefreshTargetEffect(f,mapID,pointID,size)
+    local row=K.State().reports[mapID .. ":" .. pointID]
+    local target=row and row.target
+    if target and target.expires>GetTime() and K.db.animations and not K.editPositions then
+        f.diameter=size
+        f:Show(); f:SetScript("OnUpdate",pulseTarget); pulseTarget(f)
+    else f:SetScript("OnUpdate",nil); f:Hide() end
+end
+-- A looping activity sweep, independent of estimated capture time.
+local function animateCapture(frame)
+    if not K.db or not K.db.animations then
+        frame.sweep:Hide(); frame:SetScript("OnUpdate",nil)
+        return
+    end
+    local size=frame.sweepSize
+    local width=size*0.32
+    local x=size-(GetTime()%1.4)/1.4*(size+width)
+    local left,right=math.max(0,x),math.min(size,x+width)
+    frame.sweep:ClearAllPoints()
+    frame.sweep:SetPoint("TOPLEFT",frame,"TOPLEFT",left,0)
+    frame.sweep:SetSize(math.max(0.01,right-left),size)
+    frame.sweep:Show()
+end
+function K.CreateEmblem(parent,size)
+    local f=CreateFrame("Frame",nil,parent)
+    f:SetSize(size,size)
+    f.gray=f:CreateTexture(nil,"ARTWORK")
+    f.gray:SetAllPoints(f)
+    f.color=f:CreateTexture(nil,"OVERLAY")
+    f.color:SetPoint("TOPLEFT",f,"TOPLEFT")
+    f.sweep=f:CreateTexture(nil,"OVERLAY",nil,2)
+    f.sweep:Hide()
+    return f
+end
+function K.PaintEmblem(frame,track,size)
+    local faction=track and track.faction
+    local texture = faction and ("Interface\\Icons\\PVPCurrency-Honor-" .. faction) or "Interface\\AddOns\\KORD\\Media\\Icon.tga"
+    frame:SetSize(size,size)
+    frame.gray:SetTexture(texture)
+    frame.gray:SetDesaturated(faction and track.contested or false)
+    frame.gray:SetVertexColor(1,1,1,1)
+    frame.color:SetTexture(texture)
+    frame.color:SetSize(size/2,size)
+    frame.color:SetTexCoord(0,0.5,0,1)
+    if faction and track.contested then frame.color:Show() else frame.color:Hide() end
+    if faction and track.contested and K.db and K.db.animations then
+        frame.sweepSize=size
+        if faction=="Horde" then frame.sweep:SetColorTexture(1,0.08,0.12,0.52)
+        else frame.sweep:SetColorTexture(0.10,0.45,1,0.52) end
+        frame:SetScript("OnUpdate",animateCapture)
+        animateCapture(frame)
+    else
+        frame:SetScript("OnUpdate",nil); frame.sweep:Hide()
+    end
+end
+function K.BaseStatus(mapID,pointID)
+    if mapID ~= K.DisplayMap() then return "Status unavailable" end
+    local track=K.captureTracks[pointID]
+    if not track then return K.maps[mapID].flags and "Flag objective" or "Status unavailable" end
+    if not track.faction then return "Neutral / uncontrolled" end
+    local playerFaction=K.demo and "Alliance" or ((GetPlayerFactionGroup and GetPlayerFactionGroup("player")) or (UnitFactionGroup and UnitFactionGroup("player")))
+    local relation=track.faction==playerFaction and "ours" or "enemy"
+    return track.faction .. (track.contested and " capturing" or " controlled") .. " (" .. relation .. ")"
+end
+function K.MarkerPosition(mapID,point)
+    local saved=K.db.positions[mapID] and K.db.positions[mapID][point.id]
+    if type(saved)=="table" and type(saved.x)=="number" and type(saved.y)=="number" and saved.x>=0 and saved.x<=1 and saved.y>=0 and saved.y<=1 then return saved.x,saved.y end
+    -- Keep user-calibrated AB defaults until explicitly edited.
+    return point.x or point.liveX,point.y or point.liveY
+end
+function K.RefreshMinimapBases()
+    if not K.db then return end
+    K.BuildHUD()
+    local mapID=K.DisplayMap()
+    local data=K.maps[mapID]
+    if not K.baseTray then
+        local f=CreateFrame("Frame","KORDBaseOverview",K.hud.content,"BackdropTemplate")
+        K.baseTray=f
+        f:SetPoint("TOPLEFT",0,0); f:SetWidth(270)
+        f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
+        f:SetBackdropColor(0.025,0.04,0.055,0.90)
+        local title=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        title:SetPoint("TOPLEFT",8,-7); title:SetText("BASES / Click to coordinate")
+        f.buttons={}
+    end
+    local f=K.baseTray
+    if not data then f:Hide(); return end
+    for _,b in ipairs(f.buttons) do b:Hide() end
+    for i,point in ipairs(data.points) do
+        local b=f.buttons[i]
+        if not b then
+            b=CreateFrame("Button",nil,f); b:SetSize(50,48)
+            b.emblem=K.CreateEmblem(b,26); b.emblem:SetPoint("TOP",0,0)
+            b.targetEffect=K.CreateTargetEffect(b.emblem)
+            b.title=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+            b.title:SetPoint("BOTTOM",0,0); b.title:SetWidth(50)
+            b:SetScript("OnClick",function(self) K.OpenAction(self) end)
+            b:SetScript("OnEnter",function(self)
+                GameTooltip:SetOwner(self,"ANCHOR_LEFT")
+                GameTooltip:AddLine(self.point.name)
+                GameTooltip:AddLine(K.BaseStatus(self.mapID,self.point.id),1,1,1)
+                GameTooltip:AddLine("Click to coordinate this objective.",0.3,0.85,0.77)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave",function() GameTooltip:Hide() end)
+            f.buttons[i]=b
+        end
+        b.mapID,b.point=mapID,point
+        b:SetPoint("TOPLEFT",4+((i-1)%5)*53,-25-math.floor((i-1)/5)*52)
+        b.title:SetText(point.short or point.name)
+        K.PaintEmblem(b.emblem,K.captureTracks[point.id],26)
+        K.RefreshTargetEffect(b.targetEffect,mapID,point.id,26)
+        b:Show()
+    end
+    f.layoutHeight=30+math.ceil(#data.points/5)*52
+    f:SetHeight(f.layoutHeight); f:Show()
+end

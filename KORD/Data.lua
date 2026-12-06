@@ -1,0 +1,70 @@
+local _, K = ...
+K.version = "0.2.1-alpha"
+K.prefix = "KORD1"
+K.maps = {
+    [1461] = { name = "Arathi Basin", instance = 529, points = {
+        -- Provisional normalized positions: validate against client 71309.
+        { id = "stables", name = "Stables", x = 0.385, y = 0.284 },
+        { id = "mine", name = "Mine", x = 0.59, y = 0.30 },
+        { id = "blacksmith", name = "Blacksmith", x = 0.46, y = 0.45 },
+        { id = "lumbermill", name = "Lumber Mill", x = 0.40, y = 0.57 },
+        { id = "farm", name = "Farm", x = 0.60, y = 0.60 },
+    } },
+    [1460] = { name = "Warsong Gulch", instance = 489, flags = true, points = {
+        -- Provisional callout positions; editable locally in Settings.
+        {id="allianceflag", name="Alliance Flag Room", x=0.50, y=0.15},
+        {id="midfield", name="Midfield", x=0.50, y=0.50},
+        {id="hordeflag", name="Horde Flag Room", x=0.50, y=0.85},
+    } },
+    [1459] = { name = "Alterac Valley", instance = 30, captureDuration = 301, points = {
+        -- Coordinates come from live POIs, not guessed map positions.
+        {id="stormpike",name="Stormpike Graveyard",area=3303},
+        {id="stonehearth",name="Stonehearth Graveyard",area=3302},
+        {id="snowfall",name="Snowfall Graveyard",area=3301},
+        {id="iceblood",name="Iceblood Graveyard",area=3300},
+        {id="frostwolf",name="Frostwolf Graveyard",area=3297},
+        {id="icewing",name="Icewing Bunker",area=3304},
+        {id="stonebunker",name="Stonehearth Bunker",area=3305},
+        {id="towerpoint",name="Tower Point",area=2962},
+        {id="irondeep",name="Irondeep Mine",area=2957, noCaptureTimer=true},
+        {id="coldtooth",name="Coldtooth Mine",area=2963, noCaptureTimer=true},
+    } },
+    [2524] = { name = "Darkspear Islands", instance = 2997, flags = true, captureDuration = 60, points = {
+        {id="camp",name="Camp",poi=8768},
+        {id="ruins",name="Ruins",poi=8771},
+        {id="tower",name="Abandoned Tower",poi=8772},
+        {id="cove",name="Shipwreck Cove",poi=8773},
+    } },
+}
+K.text = {
+    enemies = "[KORD] %s: %d enemies",
+    help = "[KORD] %s: need %d players",
+    clean = "[KORD] %s: clear",
+    target = "[KORD] Target: %s - move here!",
+    defend = "[KORD] %s: need %d players to defend",
+    incoming = "[KORD] %s: incoming enemies",
+    attack = "[KORD] %s: under attack",
+    flag = "[KORD] %s: flag carrier spotted",
+    onwayhelp = "[KORD] %s: on my way to help",
+    onwaydefend = "[KORD] %s: on my way to defend",
+    leavehelp = "[KORD] %s: no longer on my way to help",
+    leavedefend = "[KORD] %s: no longer on my way to defend",
+    cancelhelp = "[KORD] %s: help request cancelled",
+    canceldefend = "[KORD] %s: defense request cancelled",
+    wait = "Please wait %d seconds (10 announcements per 20 seconds).",
+    noBG = "Live announcements require a supported battleground and its map.",
+    demo = "SIMULATION - no messages are sent",
+}
+function K.Point(mapID, pointID)
+    local map = K.maps[mapID]
+    for _, point in ipairs(map and map.points or {}) do
+        if point.id == pointID then return point end
+    end
+end
+
+K.requestActions = {
+    onwayhelp={"help","join"}, onwaydefend={"defend","join"},
+    leavehelp={"help","leave"}, leavedefend={"defend","leave"},
+    cancelhelp={"help","cancel"}, canceldefend={"defend","cancel"},
+}
+function K.DisplayMap() return K.demo and (K.demoMap or 1461) or K.CurrentMap() end
