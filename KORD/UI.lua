@@ -317,6 +317,12 @@ function K.RefreshMap()
     if not canvas then hidePins(); return end
     local width, height = canvas:GetWidth(), canvas:GetHeight()
     if width <= 0 or height <= 0 then hidePins(); return end
+    local objectives={}
+    if mapID==2524 and map.EnumeratePinsByTemplate then
+        for native in map:EnumeratePinsByTemplate("AreaPOIPinTemplate") do
+            if native.areaPoiID and native:IsShown() then objectives[native.areaPoiID]=native end
+        end
+    end
     for i, point in ipairs(data.points) do
         local pin = K.pins[i]
         if not pin then
@@ -397,11 +403,16 @@ function K.RefreshMap()
         end
         pin.mapID, pin.point = mapID, point
         K.RefreshTargetEffect(pin.targetEffect,mapID,point.id,K.db.markerSize)
-        pin:SetParent(canvas); pin:SetFrameLevel(canvas:GetFrameLevel() + 30)
+        local native=objectives[point.poi]
+        pin:SetParent(canvas)
+        pin:SetFrameLevel(math.max(canvas:GetFrameLevel()+30,native and native:GetFrameLevel()+2 or 0))
         local x,y = K.MarkerPosition(mapID,point)
         pin:SetSize(K.db.markerSize,K.db.markerSize)
         pin:ClearAllPoints()
-        if x and y then pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width,-y*height) end
+        local edited=K.db.positions[mapID] and K.db.positions[mapID][point.id]
+        local follow=native and not edited and not K.editPositions
+        if follow then pin:SetPoint("CENTER",native,"CENTER")
+        elseif x and y then pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width,-y*height) end
         local row = K.State().reports[mapID .. ":" .. point.id]
         local enemies, help = row and row.enemies, row and row.help
         local color = enemies and (enemies.count == 0 and colors.green or colors.red) or colors.muted
@@ -432,7 +443,7 @@ function K.RefreshMap()
             if capture then requests[#requests + 1] = "Capture: " .. capture end
         end
         pin.help:SetText(table.concat(requests, "\n"))
-        if x and y then pin:Show() else pin:Hide() end
+        if follow or (x and y) then pin:Show() else pin:Hide() end
     end
     for i = #data.points + 1, #K.pins do K.pins[i]:Hide() end
 end
