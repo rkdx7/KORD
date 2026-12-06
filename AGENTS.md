@@ -63,3 +63,7 @@ Les réponses de volontaires sont uniques par joueur et liées au jeton de la de
 Les consignes privées passent par `Orders.lua` : sélection explicite du destinataire, de la base et de l’action, aperçu puis clic Send whisper. Revalider l’identité du joueur avant envoi ; partager le quota global et ne jamais envoyer en simulation. Les informations jointes doivent être fraîches, les captures estimées indiquées. Préserver le clic droit natif et proposer `/kord orders` en secours.
 
 Intégrer la grille Bases dans le contenu du HUD, au-dessus des demandes ; elle suit sa position, sa réduction et son réglage de visibilité. Ne pas recréer de panneau Bases séparé sous la mini-carte.
+
+## Feature commits
+
+Create one commit per independently revertible feature. Include its related interface, protocol and validation changes together. Keep unrelated work out of that commit.
