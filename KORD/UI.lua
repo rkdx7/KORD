@@ -172,6 +172,14 @@ function K.BuildSettings()
     toggle("Visual alerts", "visual", -114)
     toggle("Sound alerts", "sound", -148)
     toggle("Animations", "animations", -182)
+    button(f,"Introduce KORD to team",20,-290,400,function()
+        if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
+        local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
+        if not ok then K.Print(string.format(K.text.wait,delay)); return end
+        local send=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+        local sent,result=pcall(send,"[KORD] Coordinate attacks and defense for a better chance to win. github.com/rkdx7/KORD",IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) and "INSTANCE_CHAT" or "BATTLEGROUND")
+        if not sent or result==false then K.Print("Team message failed.") end
+    end)
     local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -230)
     button(f, "Change", 320, -220, 100, function()
         K.db.ttl = K.db.ttl == 30 and 60 or (K.db.ttl == 60 and 120 or 30)
