@@ -316,6 +316,8 @@ local function actionPanel(pin)
             local cancel = button(f,"Cancel request",174,y,108,function() K.Send(f.mapID,f.point.id,"cancel" .. category,0) end,colors.muted)
             f.responseButtons[category]={join=join,cancel=cancel}
         end
+        f.tank=button(f,"Need tank",16,0,128,function() K.Send(f.mapID,f.point.id,"tank",0) end)
+        f.heal=button(f,"Need healer",154,0,128,function() K.Send(f.mapID,f.point.id,"heal",0) end)
         f.incomingButton=button(f,"Incoming",16,-410,128,function() K.Send(f.mapID,f.point.id,"incoming",0) end,colors.red)
         f.attackButton=button(f,"Under attack",154,-410,128,function() K.Send(f.mapID,f.point.id,"attack",0) end,colors.red)
         f.flagButton=button(f,"Flag carrier spotted",16,-444,266,function() K.Send(f.mapID,f.point.id,"flag",0) end,colors.gold)
@@ -342,6 +344,9 @@ function K.RefreshAction()
         control:ClearAllPoints()
         control:SetPoint("TOPLEFT",x,y)
     end
+    if f.point.boss then
+        place(f.tank,16); place(f.heal,154); f.tank:Show(); f.heal:Show(); y=y-34
+    else f.tank:Hide(); f.heal:Hide() end
     for _,category in ipairs({"help","defend"}) do
         local buttons=f.responseButtons[category]
         local request=row and row[category]

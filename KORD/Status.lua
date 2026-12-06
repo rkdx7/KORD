@@ -61,6 +61,7 @@ function K.PaintEmblem(frame,track,size,point)
     if not track and point and point.tower then track={faction=point.tower} end
     local faction=track and track.faction
     local texture = faction and ("Interface\\Icons\\PVPCurrency-Honor-" .. faction) or "Interface\\AddOns\\KORD\\Media\\Icon.tga"
+    if point and point.boss then texture="Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"; faction=nil end
     frame:SetSize(size,size)
     frame.gray:SetTexture(texture)
     frame.gray:SetDesaturated(faction and track.contested or false)

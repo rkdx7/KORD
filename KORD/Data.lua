@@ -31,6 +31,8 @@ K.maps = {
         {id="icebloodtower",name="Iceblood Tower",tower="Horde",fallbackX=0.5,fallbackY=0.69},
         {id="eastfrostwolf",name="East Frostwolf Tower",tower="Horde",fallbackX=0.5,fallbackY=0.85},
         {id="westfrostwolf",name="West Frostwolf Tower",tower="Horde",fallbackX=0.47,fallbackY=0.85},
+        {id="vanndar",name="Vanndar Stormpike",short="Vanndar",boss=true,x=0.430,y=0.127},
+        {id="drekthar",name="Drek'Thar",short="Drek'Thar",boss=true,x=0.492,y=0.867},
         {id="irondeep",name="Irondeep Mine",area=2957, noCaptureTimer=true},
         {id="coldtooth",name="Coldtooth Mine",area=2963, noCaptureTimer=true},
     } },
@@ -42,6 +44,8 @@ K.maps = {
     } },
 }
 K.text = {
+    tank="[KORD] %s: need a tank.",
+    heal="[KORD] %s: need a healer.",
     rally = "[KORD] %s: regroup before attack.",
     avoid = "[KORD] %s: do not attack.",
     enemies = "[KORD] %s: %d enemies",
