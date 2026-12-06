@@ -540,3 +540,14 @@ K.pins[1].SetFrameLevel=function(_,level) raised=level end
 K.RefreshMap()
 assert(raised==502 and K.pins[1]:IsShown())
 C_AddOns=oldAddOns
+
+-- Darkspear icons must render even when outside the BG with neither pins nor POI data.
+WorldMapFrame.EnumeratePinsByTemplate=function() return function() end end
+C_AreaPoiInfo.GetAreaPOIInfo=function() return nil end
+for _,point in ipairs(K.maps[2524].points) do point.liveX=nil; point.liveY=nil end
+K.SetDemo(true,2524)
+for i,point in ipairs(K.maps[2524].points) do
+    assert(K.pins[i]:IsShown() and K.pins[i].emblem:IsShown(),point.name.." missing from Darkspear preview")
+    assert(K.MarkerPosition(2524,point)==point.fallbackX)
+end
+print('PASS Darkspear preview: four visible emblems without native pins or POI coordinates')

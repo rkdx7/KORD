@@ -490,6 +490,16 @@ function K.RefreshMap()
         pin:SetParent(canvas)
         local wanted=math.max(pinLevel,native and native:GetFrameLevel()+2 or 0)
         if pin:GetFrameLevel()~=wanted then pin:SetFrameLevel(wanted) end
+        -- A preview outside the instance can still query individual map POIs.
+        if mapID==2524 and not native and not point.liveX and C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIInfo then
+            local ok,info=pcall(C_AreaPoiInfo.GetAreaPOIInfo,mapID,point.poi)
+            if ok and info and info.position then
+                local px,py=info.position:GetXY()
+                if px and py and px>=0 and px<=1 and py>=0 and py<=1 then
+                    point.liveX,point.liveY=px,py
+                end
+            end
+        end
         local x,y = K.MarkerPosition(mapID,point)
         pin:SetSize(K.db.markerSize,K.db.markerSize)
         pin:ClearAllPoints()
