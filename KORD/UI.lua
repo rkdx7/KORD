@@ -133,36 +133,56 @@ function K.RefreshMuted()
     K.mutedContent:SetHeight(math.max(100, #names * 36))
 end
 function K.BuildSettings()
-    local f = window("KORDSettings", "KORD / Settings", 440, 590)
+    local f = window("KORDSettings", "KORD / Settings", 580, 420)
     K.settings = f
     local shell=f
-    local pages={}
+    local pages, tabs = {}, {}
+    local rail=shell:CreateTexture(nil,"BACKGROUND",nil,1)
+    rail:SetColorTexture(0.055,0.095,0.11,1)
+    rail:SetPoint("TOPLEFT",shell,"TOPLEFT",1,-42)
+    rail:SetPoint("BOTTOMLEFT",shell,"BOTTOMLEFT",1,1)
+    rail:SetWidth(135)
+    local function selectPage(index)
+        for i,panel in ipairs(pages) do
+            if i==index then panel:Show() else panel:Hide() end
+            tabs[i].caption:SetTextColor(unpack(i==index and colors.gold or colors.teal))
+            tabs[i].indicator:SetShown(i==index)
+        end
+    end
     local function page(name,index)
         local panel=CreateFrame("Frame",nil,shell)
-        panel:SetAllPoints(shell); pages[index]=panel
-        button(shell,name,20+(index-1)*101,-44,98,function()
-            for i,p in ipairs(pages) do if i==index then p:Show() else p:Hide() end end
-        end)
-        if index~=1 then panel:Hide() end
+        panel:SetPoint("TOPLEFT",shell,"TOPLEFT",138,-42)
+        panel:SetPoint("BOTTOMRIGHT",shell,"BOTTOMRIGHT",-1,1)
+        pages[index]=panel
+        local tab=button(shell,name,9,-56-(index-1)*38,120,function() selectPage(index) end)
+        tabs[index]=tab
+        tab.indicator=tab:CreateTexture(nil,"OVERLAY")
+        tab.indicator:SetColorTexture(0.94,0.76,0.37,1)
+        tab.indicator:SetPoint("TOPLEFT",2,-2); tab.indicator:SetPoint("BOTTOMLEFT",2,2)
+        tab.indicator:SetWidth(3)
+        label(panel,name,20,-14,"GameFontNormalLarge")
         return panel
     end
     f=page("General",1)
-    local players=page("Players",2)
-    local guide=page("Guide",3)
-    local bg=page("BG",4)
-    local sections={}
+    local bg=page("Battlegrounds",2)
+    local players=page("Players",3)
+    local guide=page("Guide",4)
+    selectPage(1)
+    local sections, sectionTabs={},{}
     local function section(title,index)
         local panel=CreateFrame("Frame",nil,bg)
         panel:SetAllPoints(bg)
         sections[index]=panel
         local x=20+((index-1)%2)*202
-        local y=-82-math.floor((index-1)/2)*33
-        button(bg,title,x,y,198,function()
+        local y=-46-math.floor((index-1)/2)*33
+        sectionTabs[index]=button(bg,title,x,y,198,function()
             for i,other in ipairs(sections) do
+                sectionTabs[i].caption:SetTextColor(unpack(i==index and colors.gold or colors.teal))
                 if i==index then other:Show() else other:Hide() end
             end
         end)
-        label(panel,title,20,-196,"GameFontNormalLarge")
+        sectionTabs[index].caption:SetTextColor(unpack(index==1 and colors.gold or colors.teal))
+        label(panel,title,20,-160,"GameFontNormalLarge")
         if index~=1 then panel:Hide() end
         return panel
     end
@@ -185,11 +205,11 @@ function K.BuildSettings()
         elseif mapID==2524 then option("Overlay native objective icons","overlay",-276)
         elseif mapID==1460 then option("Flag carrier report button","flag",-276)
         else option("10-second capture warnings","warnings",-276) end
-        button(panel,"Preview this battleground",20,-326,400,function()
+        button(panel,"Preview this battleground",20,-286,400,function()
             K.SetDemo(true,mapID); shell:Hide()
         end)
     end
-    local help=label(guide,"",20,-88,"GameFontHighlight")
+    local help=label(guide,"",20,-52,"GameFontHighlight")
     help:SetWidth(398); help:SetJustifyH("LEFT")
     help:SetText("Chat posts English reports to your team. Visual alerts and sounds notify you of incoming signals. Animations highlight activity. Enemy lifetime controls how long counts stay visible.\n\nBattlefield panel shows requests and capture timers. BG > Common holds shared battlefield controls. Select a battleground to customize its markers and features. Map options change marker size, marker positions and capture warnings. Objectives opens the base list. Simulation previews reports locally.\n\nPlayers lets you mute or unmute local alerts and send private orders. Target marks an attack, Do not attack marks a base to avoid, and Regroup asks teammates to gather before attacking.")
     local function toggle(text, key, y)
@@ -212,11 +232,11 @@ function K.BuildSettings()
         end)
         update()
     end
-    toggle("Battleground chat", "chat", -80)
-    toggle("Visual alerts", "visual", -114)
-    toggle("Sound alerts", "sound", -148)
-    toggle("Animations", "animations", -182)
-    button(f,"Introduce KORD to team",20,-290,400,function()
+    toggle("Battleground chat", "chat", -52)
+    toggle("Visual alerts", "visual", -88)
+    toggle("Sound alerts", "sound", -124)
+    toggle("Animations", "animations", -160)
+    button(f,"Introduce KORD to team",20,-284,400,function()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
         if not ok then K.Print(string.format(K.text.wait,delay)); return end
@@ -230,20 +250,18 @@ function K.BuildSettings()
         ttlLabel:SetText("Enemy report lifetime: " .. K.db.ttl .. "s")
     end)
     label(f, "Help / defense: 60s   |   Target: 120s", 20, -252, "GameFontHighlightSmall")
-    local general=f
     f=players
-    toggle("BG rank by honor", "showRanks", -90)
-    label(players,"Portrait and nameplate ranks use honor gained; ties share rank.",20,-134,"GameFontHighlightSmall")
-    f=players
-    label(f, "Muted Players", 20, -272, "GameFontNormalLarge")
-    label(f, "Mute KORD alerts locally. Use Player-Realm.", 20, -298, "GameFontHighlightSmall")
+    toggle("BG rank by honor", "showRanks", -48)
+    label(players,"Portrait and nameplate ranks use honor gained; ties share rank.",20,-89,"GameFontHighlightSmall")
+    label(f, "Muted Players", 20, -126, "GameFontNormalLarge")
+    label(f, "Mute KORD alerts locally. Use Player-Realm.", 20, -151, "GameFontHighlightSmall")
     local input = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-    input:SetSize(278, 26); input:SetPoint("TOPLEFT", 26, -320)
+    input:SetSize(278, 26); input:SetPoint("TOPLEFT", 26, -176)
     input:SetAutoFocus(false); input:SetMaxLetters(100)
     input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    button(f, "Mute", 320, -318, 100, function() K.SetMute(input:GetText(), true); input:ClearFocus() end, colors.red)
+    button(f, "Mute", 320, -174, 100, function() K.SetMute(input:GetText(), true); input:ClearFocus() end, colors.red)
     local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 20, -360); scroll:SetSize(380, 100)
+    scroll:SetPoint("TOPLEFT", 20, -213); scroll:SetSize(380, 100)
     K.mutedContent = CreateFrame("Frame", nil, scroll)
     K.mutedContent:SetSize(370, 100); scroll:SetScrollChild(K.mutedContent)
     K.mutedRows = {}
@@ -261,7 +279,7 @@ function K.BuildSettings()
     end
     button(f, "Map & capture options", 20, -278, 195, function() K.OpenMapOptions() end)
     button(f, "Objectives", 225, -278, 195, function() K.OpenObjectives() end)
-    button(players, "Private player orders", 20, -556, 400, function() K.OpenOrders() end)
+    button(players, "Private player orders", 20, -329, 400, function() K.OpenOrders() end)
     K.RefreshHUDSetting()
     K.RefreshMuted()
 end
