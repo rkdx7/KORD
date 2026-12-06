@@ -164,6 +164,10 @@ function K.BuildSettings()
         b:SetScript("OnClick", function()
             K.db[key] = not K.db[key]
             if key == "animations" and not K.db[key] then K.StopEffects() end
+            if key=="showRanks" then
+                K.RefreshRanks()
+                if K.db.showRanks and K.CurrentMap() and RequestBattlefieldScoreData then RequestBattlefieldScoreData() end
+            end
             update()
         end)
         update()
@@ -187,6 +191,9 @@ function K.BuildSettings()
     end)
     label(f, "Help / defense: 60s   |   Target: 120s", 20, -252, "GameFontHighlightSmall")
     local general=f
+    f=players
+    toggle("BG rank by honor", "showRanks", -90)
+    label(players,"Portrait and nameplate ranks use honor gained; ties share rank.",20,-134,"GameFontHighlightSmall")
     f=players
     label(f, "Muted Players", 20, -272, "GameFontNormalLarge")
     label(f, "Mute KORD alerts locally. Use Player-Realm.", 20, -298, "GameFontHighlightSmall")

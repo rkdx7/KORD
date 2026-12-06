@@ -13,4 +13,5 @@ Status.lua
 UI.lua
 Orders.lua
 HUD.lua
+Ranks.lua
 Core.lua
