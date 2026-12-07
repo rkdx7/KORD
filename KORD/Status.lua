@@ -62,8 +62,8 @@ function K.PaintEmblem(frame,track,size,point)
     local faction=track and track.faction
     local texture = faction and ("Interface\\Icons\\PVPCurrency-Honor-" .. faction) or "Interface\\AddOns\\KORD\\Media\\Icon.tga"
     local red, green, blue = 1, 1, 1
-    if point and point.graveyard then
-        texture = "Interface\\AddOns\\KORD\\Media\\Graveyard.tga"
+    if point and (point.graveyard or point.mine) then
+        texture = "Interface\\AddOns\\KORD\\Media\\" .. (point.mine and "Mine.tga" or "Graveyard.tga")
         if faction == "Alliance" then red, green, blue = 0.4, 0.68, 1
         elseif faction == "Horde" then red, green, blue = 1, 0.43, 0.43 end
     end
