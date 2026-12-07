@@ -212,6 +212,7 @@ frame:SetScript("OnUpdate", function(_, delta)
         end
     end
     K.CheckCaptureAlerts()
+    K.RequestRanks()
     K.InstallPlayerMapMenu()
     K.RefreshOrderPreview()
     K.RefreshHUD()

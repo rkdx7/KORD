@@ -1,5 +1,5 @@
 local K = {}
-for _, file in ipairs({ "Data", "Model", "Capture", "Status", "UI", "Orders", "HUD", "Core" }) do
+for _, file in ipairs({ "Data", "Model", "Capture", "Status", "UI", "Orders", "HUD", "Ranks", "Core" }) do
     assert(loadfile("KORD/" .. file .. ".lua")) -- all files must parse as Lua 5.1
 end
 assert(loadfile("KORD/Data.lua"))("KORD", K)

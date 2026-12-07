@@ -67,7 +67,7 @@ C_ChatInfo = {
 }
 SendChatMessage = function(...) sent[#sent + 1] = {...} end
 local K = {}
-for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
+for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Ranks', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
 local function event(name, ...)
     for _, f in ipairs(frames) do
         if f.scripts.OnEvent then f.scripts.OnEvent(f, name, ...) end
@@ -610,3 +610,26 @@ assert(cryMenu.tactics:IsShown() and not cryMenu.cries:IsShown())
 local beforeTactics=#sent
 cryMenu.tacticsButtons[1].scripts.OnClick()
 assert(#sent==beforeTactics and not next(K.sim.reports) and not cryMenu:IsShown())
+
+-- Match the scoreboard by GUID and display the result on a modern portrait and plate.
+K.demo=false; inBG=true; K.db.showRanks=true
+local portraitParent, portrait, plate = frame(), frame(), frame()
+portrait.GetParent=function() return portraitParent end
+PlayerFrame=frame()
+PlayerFrame.portrait=false
+PlayerFrame.PlayerFrameContainer={PlayerPortrait=portrait}
+plate.namePlateUnitToken="nameplate1"
+C_NamePlate={GetNamePlates=function() return {plate} end}
+UnitGUID=function(unit) return ({player="guid-a",nameplate1="guid-b"})[unit] end
+GetNumBattlefieldScores=function() return 2 end
+C_PvP={GetScoreInfo=function(index)
+    return ({ {name="Alias-Realm",guid="guid-a",honorGained=4},
+              {name="Opponent-Realm",guid="guid-b",honorGained=20} })[index]
+end}
+local firstBadge=#frames+1
+K.RefreshRanks()
+assert(frames[firstBadge]:IsShown() and frames[firstBadge].caption:GetText()=="2")
+assert(frames[firstBadge+2]:IsShown() and frames[firstBadge+2].caption:GetText()=="1")
+K.db.showRanks=false
+K.RefreshRanks()
+assert(not frames[firstBadge]:IsShown() and not frames[firstBadge+2]:IsShown())

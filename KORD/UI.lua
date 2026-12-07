@@ -233,7 +233,7 @@ function K.BuildSettings()
             if key == "warCries" then K.RefreshHUD() end
             if key=="showRanks" then
                 K.RefreshRanks()
-                if K.db.showRanks and K.CurrentMap() and RequestBattlefieldScoreData then RequestBattlefieldScoreData() end
+                K.RequestRanks()
             end
             update()
         end)
