@@ -257,6 +257,9 @@ function K.RefreshMinimapBases()
             local columns = group == "Neutral" and 1 or 2
             local left = group == "Alliance" and 4 or (group == "Horde" and 163 or 110)
             b:SetPoint("TOPLEFT",left+(slot%columns)*53,-42-math.floor(slot/columns)*68)
+        elseif mapID == 1460 then
+            local rowWidth = 50 + (#data.points-1)*53
+            b:SetPoint("TOPLEFT",(f:GetWidth()-rowWidth)/2+(i-1)*53,-25)
         else
             b:SetPoint("TOPLEFT",4+((i-1)%5)*53,-25-math.floor((i-1)/5)*68)
         end
