@@ -4,6 +4,7 @@ local rates={10/12,1,10/8,10/6,30}
 local timer=CreateFrame("Frame",nil,UIParent)
 local text=timer:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
 text:SetAllPoints(timer); timer:SetSize(125,18)
+timer:SetClampedToScreen(true)
 timer:Hide()
 local function update()
     timer:Hide()
@@ -27,7 +28,7 @@ local function update()
                 if remaining<=0 then return end
                 local seconds=rate and math.ceil(remaining/rate)
                 text:SetText(seconds and string.format("ETA ~%d:%02d",math.floor(seconds/60),seconds%60) or "ETA --")
-                timer:ClearAllPoints(); timer:SetPoint("TOP",container,"BOTTOM",left and -65 or 65,-1)
+                timer:ClearAllPoints(); timer:SetPoint("BOTTOM",container,"TOP",left and -65 or 65,3)
                 timer:Show(); return
             end
         end
