@@ -167,6 +167,7 @@ function K.BuildSettings()
     local bg=page("Battlegrounds",2)
     local players=page("Players",3)
     local guide=page("Guide",4)
+    local debugPanel=page("Debug",5)
     selectPage(1)
     local sections, sectionTabs={},{}
     local function section(title,index)
@@ -275,8 +276,11 @@ function K.BuildSettings()
     K.mutedContent:SetSize(370, 100); scroll:SetScrollChild(K.mutedContent)
     K.mutedRows = {}
     K.mutedEmpty = label(K.mutedContent, "", 4, -8, "GameFontHighlightSmall")
+    f=debugPanel
+    toggle("Hide Blizzard base icons", "hideNativeObjectives", -52)
+    local nativeHint = label(f,"Applies to all battlegrounds when matching KORD markers are visible.",20,-91,"GameFontHighlightSmall")
+    nativeHint:SetWidth(400); nativeHint:SetJustifyH("LEFT")
     f=common
-    toggle("Hide Blizzard base icons", "hideNativeObjectives", -320)
     button(f, "Try simulation", 20, -236, 160, function()
         local displayed=WorldMapFrame and WorldMapFrame:GetMapID()
         K.SetDemo(true,K.maps[displayed] and displayed or K.CurrentMap() or 1461)

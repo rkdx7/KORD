@@ -135,7 +135,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if ... ~= addon then return end
         KORDDB = type(KORDDB) == "table" and KORDDB or {}
         K.db = KORDDB
-        for key, value in pairs({ chat = true, visual = true, sound = false, animations = true, warCries = true, hudVisible = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
+        for key, value in pairs({ chat = true, visual = true, sound = false, animations = true, warCries = true, hideNativeObjectives = true, hudVisible = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
             if K.db[key] == nil then K.db[key] = value end
         end
         K.db.positions = type(K.db.positions) == "table" and K.db.positions or {}

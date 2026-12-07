@@ -36,6 +36,7 @@ function methods:GetWidth() return 1000 end
 function methods:GetHeight() return 700 end
 function methods:GetFrameLevel() return 1 end
 function methods:GetMapID() return 1461 end
+function methods:EnumeratePinsByTemplate() return function() end end
 function methods:GetCanvas() return self end
 CreateFrame = function(_, name) return frame(name) end
 UIParent, UIErrorsFrame, GameTooltip, WorldMapFrame = frame(), frame(), frame(), frame()
@@ -436,6 +437,7 @@ inBG=true; K.editPositions=false
 local nativePin=frame(); nativePin:Show()
 nativePin.GetMouseOverUnits=function() return 'raid2','raid3','player' end
 WorldMapFrame.EnumeratePinsByTemplate=function(_,template)
+    if template=="AreaPOIPinTemplate" then return function() end end
     assert(template=='GroupMembersPinTemplate')
     local done=false
     return function() if not done then done=true; return nativePin end end
