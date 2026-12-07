@@ -545,7 +545,8 @@ function K.RefreshMap()
             end
         end
         pin.title:ClearAllPoints()
-        if east then pin.title:SetPoint("LEFT",pin,"RIGHT",4,0)
+        if point.id == "northbunker" then pin.title:SetPoint("BOTTOM",pin,"TOP",0,4)
+        elseif east then pin.title:SetPoint("LEFT",pin,"RIGHT",4,0)
         elseif west then pin.title:SetPoint("RIGHT",pin,"LEFT",-4,0)
         else pin.title:SetPoint("TOP",pin,"BOTTOM",0,-4) end
         if follow then pin:SetPoint("CENTER",native,"CENTER")
@@ -553,6 +554,9 @@ function K.RefreshMap()
             local offsetY = mapID==2524 and point.poi and not overlay and not edited and K.db.markerSize or 0
             pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width+offsetX,-y*height+offsetY)
         end
+        pin.help:ClearAllPoints()
+        if point.id == "northbunker" then pin.help:SetPoint("BOTTOM",pin.title,"TOP",0,3)
+        else pin.help:SetPoint("BOTTOM",pin,"TOP",0,4) end
         local row = K.State().reports[mapID .. ":" .. point.id]
         local enemies, help = row and row.enemies, row and row.help
         local color = enemies and (enemies.count == 0 and colors.green or colors.red) or colors.muted
