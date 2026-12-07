@@ -584,6 +584,17 @@ for _, mapID in ipairs({1461,1460,1459,2524}) do
     button.scripts.OnClick(button)
     assert(#sent==before and not K.warCryMenu:IsShown())
 end
+-- The connected character controls the cry even when the BG faction differs.
+local oldFactionGroup = UnitFactionGroup
+local oldPlayerFactionGroup = GetPlayerFactionGroup
+GetPlayerFactionGroup = function() return "Alliance" end
+for faction, expected in pairs({Alliance="For the Alliance!", Horde="For the Horde!"}) do
+    UnitFactionGroup = function(unit) if unit=="player" then return faction end end
+    K.hud.warCryButton.scripts.OnClick()
+    assert(K.warCryMenu.buttons[1].cry==expected)
+    K.warCryMenu:Hide()
+end
+UnitFactionGroup, GetPlayerFactionGroup = oldFactionGroup, oldPlayerFactionGroup
 K.db.warCries=false
 K.RefreshHUD()
 assert(not K.hud.warCryButton:IsShown())

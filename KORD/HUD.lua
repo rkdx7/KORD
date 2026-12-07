@@ -64,8 +64,10 @@ local function openWarCries()
         end
         K.warCryMenu = menu
     end
-    local faction = (GetPlayerFactionGroup and GetPlayerFactionGroup("player"))
-        or (UnitFactionGroup and UnitFactionGroup("player"))
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    if not K.warCries[faction] and GetPlayerFactionGroup then
+        faction = GetPlayerFactionGroup("player")
+    end
     local menu = K.warCryMenu
     menu.channelLabel:SetText(K.demo and "Simulation only" or "Click a cry to yell nearby")
     local factionColor = faction == "Alliance" and warBlue or (faction == "Horde" and warRed or warGold)
