@@ -545,7 +545,7 @@ function K.RefreshMap()
             end
         end
         pin.title:ClearAllPoints()
-        if point.id == "northbunker" then pin.title:SetPoint("BOTTOM",pin,"TOP",0,4)
+        if point.id == "northbunker" then pin.title:SetPoint("BOTTOM",pin,"TOP",-8,4)
         elseif east then pin.title:SetPoint("LEFT",pin,"RIGHT",4,0)
         elseif west or point.id == "galvangar" then pin.title:SetPoint("RIGHT",pin,"LEFT",-4,0)
         else pin.title:SetPoint("TOP",pin,"BOTTOM",0,-4) end
@@ -578,7 +578,8 @@ function K.RefreshMap()
             K.PaintEmblem(pin.ownershipBadge,track,16,point.tower and point or nil); pin.ownershipBadge:Show()
         else pin.ownershipBadge:Hide() end
         pin.count:SetTextColor(unpack(color))
-        pin.title:SetText((row and row.target and "|cffffcc66TARGET|r\n" or "") .. (row and row.avoid and "|cffff4444DO NOT ATTACK|r\n" or "") .. (row and row.rally and "|cff55ddccREGROUP|r\n" or "") .. point.name)
+        local mapLabel = point.id == "northbunker" and "Dun Baldar\nNorth Bunker" or point.name
+        pin.title:SetText((row and row.target and "|cffffcc66TARGET|r\n" or "") .. (row and row.avoid and "|cffff4444DO NOT ATTACK|r\n" or "") .. (row and row.rally and "|cff55ddccREGROUP|r\n" or "") .. mapLabel)
         local requests = {}
         if help then requests[#requests + 1] = "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way" end
         if row and row.defend then requests[#requests + 1] = "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way" end
