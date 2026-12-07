@@ -138,6 +138,15 @@ frame:SetScript("OnEvent", function(_, event, ...)
         for key, value in pairs({ chat = true, visual = true, sound = false, animations = true, warCries = true, hideNativeObjectives = true, hudVisible = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
             if K.db[key] == nil then K.db[key] = value end
         end
+        -- Recover the saved Alterac configuration where native replacements
+        -- were enabled but all KORD map markers were disabled.
+        if not K.db.alteracMarkersRecovered then
+            local alterac = K.db.bgOptions and K.db.bgOptions[1459]
+            if K.db.hideNativeObjectives and alterac and alterac.markers == false then
+                alterac.markers = true
+            end
+            K.db.alteracMarkersRecovered = true
+        end
         K.db.positions = type(K.db.positions) == "table" and K.db.positions or {}
         if K.db.markerSize ~= 24 and K.db.markerSize ~= 32 and K.db.markerSize ~= 40 then K.db.markerSize = 32 end
         K.db.muted = type(K.db.muted) == "table" and K.db.muted or {}
