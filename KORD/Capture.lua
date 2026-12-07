@@ -17,7 +17,10 @@ function K.CaptureSnapshot(previous, snapshot, now)
         if observation.contested and not observation.noTimer then
             if observation.seconds and observation.seconds > 0 then
                 track.deadline = now + observation.seconds
-                track.estimated = false
+                track.estimated = observation.estimated == true
+                if track.estimated and old and old.contested and old.faction == track.faction and old.deadline then
+                    track.deadline = math.min(track.deadline,old.deadline)
+                end
                 track.duration = math.max(observation.seconds, old and old.faction == observation.faction and old.duration or 0)
             elseif old and old.contested and old.faction == observation.faction then
                 track.deadline, track.estimated, track.duration = old.deadline, old.estimated, old.duration
@@ -54,12 +57,17 @@ function K.CaptureLabel(id, bothFactions)
     return (track.estimated and "~" or "") .. string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
 end
 local function remaining(api, id)
-    local fn = api.GetAreaPOISecondsLeft or api.GetAreaPOITimeLeft
-    if not fn then return nil end
-    local ok, value = pcall(fn, id)
-    if not ok or type(value) ~= "number" or value ~= value then return nil end
-    if not api.GetAreaPOISecondsLeft then value = value * 60 end
-    if value > 0 and value <= 360 then return value end
+    local function read(fn, multiplier)
+        if not fn then return end
+        local ok, value = pcall(fn,id)
+        if not ok or (issecretvalue and issecretvalue(value)) or type(value) ~= "number" then return end
+        local seconds = value*multiplier
+        if seconds > 0 and seconds <= 360 then return seconds end
+    end
+    local seconds = read(api.GetAreaPOISecondsLeft,1)
+    if seconds then return seconds, false end
+    local minutes = read(api.GetAreaPOITimeLeft,60)
+    if minutes then return minutes, true end
 end
 local iconStates = {
     [4]={"Alliance",true},[15]={"Alliance",false},[14]={"Horde",true},[13]={"Horde",false},
@@ -229,8 +237,9 @@ function K.PollCaptures()
                     faction,contested = unpack(iconStates[info.textureIndex])
                 end
                 if mapID ~= 2524 and mapID ~= 1460 then
+                    local seconds, estimated = remaining(api,poiID)
                     snapshot[point.id] = {faction=faction, contested=contested or false,
-                        seconds=remaining(api,poiID), duration=K.maps[mapID].captureDuration or 61}
+                        seconds=seconds, estimated=estimated, duration=K.maps[mapID].captureDuration or 61}
                     if mapID == 1459 and point.tower and destroyedTowerPOI(info) then
                         snapshot[point.id] = {destroyed=true, contested=false}
                     elseif point.noCaptureTimer then

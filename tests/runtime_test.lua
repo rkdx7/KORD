@@ -715,3 +715,23 @@ C_AreaPoiInfo.GetAreaPOIInfo=function() return {name="Tour de test",textureIndex
     position={GetXY=function() return 0.502,0.653 end}} end
 now=10; K.PollCaptures()
 assert(K.captureTracks.towerpoint.destroyed and not K.captureTracks.towerpoint.contested)
+
+
+C_AreaPoiInfo.GetAreaPOIInfo=function() return {name="Tower Point",textureIndex=9,
+    position={GetXY=function() return 0.502,0.653 end}} end
+K.ResetCaptures()
+now=20; K.PollCaptures()
+K.RefreshMinimapBases()
+local towerButton
+for i, point in ipairs(K.maps[1459].points) do
+    if point.id=="towerpoint" then towerButton=K.baseTray.buttons[i] end
+end
+assert(towerButton.signal:GetText():find("--:--",1,true))
+C_AreaPoiInfo.GetAreaPOISecondsLeft=function() return nil end
+C_AreaPoiInfo.GetAreaPOITimeLeft=function() return 2 end
+now=21; K.PollCaptures()
+K.RefreshMinimapBases()
+assert(towerButton.signal:GetText():find("~2:00",1,true))
+now=22; K.PollCaptures()
+K.RefreshMinimapBases()
+assert(towerButton.signal:GetText():find("~1:59",1,true))

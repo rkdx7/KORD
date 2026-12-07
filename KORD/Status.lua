@@ -238,7 +238,8 @@ function K.RefreshMinimapBases()
         if destroyed then b.destroyed:SetSize(22,22); b.destroyed:Show()
         else b.destroyed:Hide() end
         local timer = split and track and track.contested and K.CaptureLabel(point.id,true)
-        if timer and timer:match("^~?%d+:%d%d$") then
+        if timer then
+            if not timer:match("^~?%d+:%d%d$") then timer="--:--" end
             local color = track.faction == "Horde" and "ffff8888" or "ff88bbff"
             badges = {"|c" .. color .. timer .. "|r",badges[1]}
         end
