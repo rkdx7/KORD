@@ -108,6 +108,20 @@ function K.MarkerPosition(mapID,point)
     -- Keep user-calibrated AB defaults until explicitly edited.
     return point.x or point.liveX or point.fallbackX,point.y or point.liveY or point.fallbackY
 end
+local signalBadges = {
+    {"target", "T", "Target", "ffffcc66"},
+    {"avoid", "X", "Do not attack", "ffff7777"},
+    {"rally", "R", "Regroup", "ff88eedd"},
+    {"help", "H", "Help needed", "ff88eedd", true},
+    {"defend", "D", "Defenders needed", "ff88bbff", true},
+    {"enemies", "E", "Enemies reported", "ffff8888", true},
+    {"incoming", "I", "Incoming", "ffff8888"},
+    {"attack", "!", "Under attack", "ffff8888"},
+    {"flag", "F", "Flag carrier spotted", "ffffcc66"},
+    {"tank", "T+", "Need tank", "ff88eedd"},
+    {"heal", "H+", "Need healer", "ff88eedd"},
+}
+
 function K.RefreshMinimapBases()
     if not K.db then return end
     K.BuildHUD()
@@ -125,20 +139,33 @@ function K.RefreshMinimapBases()
     end
     local f=K.baseTray
     if not data then f:Hide(); return end
-    for _,b in ipairs(f.buttons) do b:Hide() end
+    local now = GetTime()
+    local reports = K.State().reports
+    for i = #data.points+1, #f.buttons do f.buttons[i]:Hide() end
     for i,point in ipairs(data.points) do
         local b=f.buttons[i]
         if not b then
-            b=CreateFrame("Button",nil,f); b:SetSize(50,48)
+            b=CreateFrame("Button",nil,f); b:SetSize(50,64)
             b.emblem=K.CreateEmblem(b,26); b.emblem:SetPoint("TOP",0,0)
             b.targetEffect=K.CreateTargetEffect(b.emblem)
             b.title=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
             b.title:SetPoint("BOTTOM",0,0); b.title:SetWidth(50)
+            b.signal=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+            b.signal:SetPoint("TOP",b.emblem,"BOTTOM",0,-1)
             b:SetScript("OnClick",function(self) K.OpenAction(self) end)
             b:SetScript("OnEnter",function(self)
                 GameTooltip:SetOwner(self,"ANCHOR_LEFT")
                 GameTooltip:AddLine(self.point.name)
                 GameTooltip:AddLine(K.BaseStatus(self.mapID,self.point.id),1,1,1)
+                local row = K.State().reports[self.mapID .. ":" .. self.point.id]
+                for _, spec in ipairs(signalBadges) do
+                    local report = row and row[spec[1]]
+                    if report and report.expires > GetTime() then
+                        local detail = spec[5] and (spec[3] .. ": " .. report.count) or spec[3]
+                        if spec[1]=="enemies" and report.count==0 then detail="Reported clear" end
+                        GameTooltip:AddLine(detail)
+                    end
+                end
                 GameTooltip:AddLine("Click to coordinate this objective.",0.3,0.85,0.77)
                 GameTooltip:Show()
             end)
@@ -146,12 +173,25 @@ function K.RefreshMinimapBases()
             f.buttons[i]=b
         end
         b.mapID,b.point=mapID,point
-        b:SetPoint("TOPLEFT",4+((i-1)%5)*53,-25-math.floor((i-1)/5)*52)
+        b:SetPoint("TOPLEFT",4+((i-1)%5)*53,-25-math.floor((i-1)/5)*68)
         b.title:SetText(point.short or point.name)
+        local row = reports[mapID .. ":" .. point.id]
+        local badges = {}
+        for _, spec in ipairs(signalBadges) do
+            local report = row and row[spec[1]]
+            if report and report.expires > now then
+                local caption = spec[2] .. (spec[5] and tostring(report.count) or "")
+                local color = report.count==0 and spec[1]=="enemies" and "ff77ee99" or spec[4]
+                badges[#badges+1] = "|c" .. color .. caption .. "|r"
+            end
+        end
+        local remaining = #badges-2
+        if remaining>0 then badges = {badges[1],badges[2],"+" .. remaining} end
+        b.signal:SetText(table.concat(badges," "))
         K.PaintEmblem(b.emblem,K.captureTracks[point.id],26,point)
         K.RefreshTargetEffect(b.targetEffect,mapID,point.id,26)
         b:Show()
     end
-    f.layoutHeight=30+math.ceil(#data.points/5)*52
+    f.layoutHeight=30+math.ceil(#data.points/5)*68
     f:SetHeight(f.layoutHeight); f:Show()
 end

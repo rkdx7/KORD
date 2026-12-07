@@ -55,9 +55,6 @@ local function route()
 end
 function K.Send(mapID, pointID, kind, count)
     if not K.demo and K.CurrentMap() ~= mapID then K.Print(K.text.noBG); return end
-    if not K.demo and (not C_ChatInfo or not C_ChatInfo.SendAddonMessage or not K.registered) then
-        K.Print("Addon communication is unavailable on this client."); return
-    end
     K.serial = K.serial + 1
     local report = { serial = K.session .. "-" .. K.serial, map = mapID, point = pointID, kind = kind, count = count }
     local action = K.requestActions[kind]
@@ -75,7 +72,9 @@ function K.Send(mapID, pointID, kind, count)
     else
         local channel = route()
         local sent, result
-        if K.SyncRestricted() then
+        if not C_ChatInfo or not C_ChatInfo.SendAddonMessage or not K.registered then
+            sent,result=false,"unavailable"
+        elseif K.SyncRestricted() then
             sent,result=false,"restricted"
         else sent,result=pcall(C_ChatInfo.SendAddonMessage, K.prefix, M.Encode(report), channel) end
         if not sent or result == false or (type(result) == "number" and result ~= 0) then
