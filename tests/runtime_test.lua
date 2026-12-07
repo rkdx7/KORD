@@ -653,3 +653,14 @@ issecretvalue=nil
 C_PvP.GetScoreInfo=publicScores
 K.RefreshRanks()
 assert(K.RankStatus():find("Scoreboard players: 2",1,true))
+
+-- The capture band samples the icon's own transparent texture as it moves.
+local mineEmblem=K.CreateEmblem(UIParent,26)
+K.db.animations=true
+now=0.35
+K.PaintEmblem(mineEmblem,{faction="Alliance",contested=true},26,K.Point(1461,"mine"))
+assert(mineEmblem.sweep:IsShown() and mineEmblem.sweep.texture==mineEmblem.gray.texture)
+local startU=mineEmblem.sweep.texCoords[1]
+now=0.7
+mineEmblem.scripts.OnUpdate(mineEmblem)
+assert(mineEmblem.sweep.texCoords[1]<startU and mineEmblem.sweep.texCoords[2]<1)

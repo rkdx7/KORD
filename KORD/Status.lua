@@ -37,13 +37,18 @@ local function animateCapture(frame)
         frame.sweep:Hide(); frame:SetScript("OnUpdate",nil)
         return
     end
-    local size=frame.sweepSize
-    local width=size*0.32
-    local x=size-(GetTime()%1.4)/1.4*(size+width)
-    local left,right=math.max(0,x),math.min(size,x+width)
+    local size = frame.sweepSize
+    local band = 0.26
+    local phase = (GetTime() % 1.4) / 1.4
+    local x = 1 - phase * (1 + band)
+    local left, right = math.max(0,x), math.min(1,x+band)
+    if right <= left then frame.sweep:Hide(); return end
     frame.sweep:ClearAllPoints()
-    frame.sweep:SetPoint("TOPLEFT",frame,"TOPLEFT",left,0)
-    frame.sweep:SetSize(math.max(0.01,right-left),size)
+    frame.sweep:SetPoint("TOPLEFT",frame,"TOPLEFT",left*size,0)
+    frame.sweep:SetSize((right-left)*size,size)
+    -- Sample the same slice of the emblem, including its transparent outline.
+    frame.sweep:SetTexCoord(left,right,0,1)
+    frame.sweep:SetAlpha(0.65 + 0.35*math.sin(phase*math.pi))
     frame.sweep:Show()
 end
 function K.CreateEmblem(parent,size)
@@ -82,8 +87,9 @@ function K.PaintEmblem(frame,track,size,point)
     if faction and track.contested then frame.color:Show() else frame.color:Hide() end
     if faction and track.contested and K.db and K.db.animations then
         frame.sweepSize=size
-        if faction=="Horde" then frame.sweep:SetColorTexture(1,0.08,0.12,0.52)
-        else frame.sweep:SetColorTexture(0.10,0.45,1,0.52) end
+        frame.sweep:SetTexture(texture)
+        if faction=="Horde" then frame.sweep:SetVertexColor(1,0.46,0.4)
+        else frame.sweep:SetVertexColor(0.48,0.73,1) end
         frame:SetScript("OnUpdate",animateCapture)
         animateCapture(frame)
     else
