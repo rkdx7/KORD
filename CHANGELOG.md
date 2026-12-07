@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- Rework Settings → Guide into a scrollable reference with eight sections and no action buttons. Learn how to report enemies, coordinate objectives, read capture states and customize the addon.
+- Add a step-by-step walk-through for sending a private order by left-clicking a teammate on the battleground map.
+- Center the Warsong Gulch objectives in the battlefield panel and brighten the flag icons while they are carried.
+- Show a Warsong Gulch carrier row with available player information and quick calls to request an escort, protect a friendly carrier or stop the enemy carrier.
+
 ## 1.0.2
 
 - Warsong Gulch has faction-colored flag icons that pulse when taken or dropped, with a brief effect after a score is announced.

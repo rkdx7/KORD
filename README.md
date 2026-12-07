@@ -6,7 +6,9 @@
 
 KORD helps teams win more WoW Forever battlegrounds through better coordination. Send enemy counts, call for reinforcements, and mark areas **Clear** from the map without typing mid-fight.
 
-## Version 1.0.2
+## Version 1.0.3
+
+Settings → Guide is a scrollable reference for all four battlegrounds, including how to send a private order by clicking a teammate on the map. In Warsong Gulch, the centered objective row highlights taken flags and shows available carrier details and quick calls.
 
 Manual coordination now has an initial set of objectives on all four battlegrounds: five Arathi Basin bases, three Warsong Gulch callouts, eight Alterac towers and bunkers, seven graveyards, two mines, four bosses and captains, and four Darkspear bases plus the center flag.
 
@@ -43,7 +45,7 @@ Target: client **1.60.1 (71309)**, interface `16001`. Automated model and simula
 
 ## Private player orders
 
-Left-click a teammate's native world-map dot to open **Private orders**. If several players overlap, select the recipient. Choose an objective and **Move to**, **Attack** or **Defend**, review the English message, then click **Send whisper**. Access the same menu through `/kord orders` or **Settings → Private player orders**.
+Left-click a teammate's native world-map dot to open **Private orders**. If several players overlap, select the recipient. Choose an objective and **Move to**, **Attack** or **Defend**, review the English message, then click **Send whisper**. Access the same menu through `/kord orders` or **Settings → Players → Private player orders**.
 
 **Include current intel** adds fresh manual enemy/attack reports and known faction/capture information. Turn it off for a simple instruction. Estimated times retain `~`; unknown times are stated explicitly. Example: `[KORD] Please defend Farm. Under attack. 4 enemies reported. Horde capturing in ~12s.`
 
@@ -89,7 +91,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.2.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.3.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.
