@@ -20,7 +20,7 @@ K.maps = {
         -- Live POIs take priority over reference coordinates from the Forever map.
         {id="stormpike",homeFaction="Alliance",name="Stormpike Graveyard",area=3303,fallbackX=0.492,fallbackY=0.148,graveyard=true},
         {id="stonehearth",homeFaction="Alliance",name="Stonehearth Graveyard",area=3302,fallbackX=0.518,fallbackY=0.361,graveyard=true},
-        {id="snowfall",name="Snowfall Graveyard",area=3301,fallbackX=0.447,fallbackY=0.456,graveyard=true},
+        {id="snowfall",neutralColumn=true,name="Snowfall Graveyard",area=3301,fallbackX=0.447,fallbackY=0.456,graveyard=true},
         {id="iceblood",homeFaction="Horde",name="Iceblood Graveyard",area=3300,fallbackX=0.516,fallbackY=0.572,graveyard=true},
         {id="frostwolf",homeFaction="Horde",name="Frostwolf Graveyard",area=3297,fallbackX=0.493,fallbackY=0.768,graveyard=true},
         {id="icewing",name="Icewing Bunker",area=3304,tower="Alliance",fallbackX=0.507,fallbackY=0.31},
@@ -37,8 +37,8 @@ K.maps = {
         {id="galvangar",homeFaction="Horde",name="Captain Galvangar",short="Galvangar",boss=true,captain=true,x=0.460,y=0.577},
         {id="vanndar",homeFaction="Alliance",name="Vanndar Stormpike",short="Vanndar",boss=true,x=0.423,y=0.129},
         {id="drekthar",homeFaction="Horde",name="Drek'Thar",short="Drek'Thar",boss=true,x=0.472,y=0.870},
-        {id="irondeep",name="Irondeep Mine",fallbackX=0.498,fallbackY=0.103,area=2957, mine=true, noCaptureTimer=true},
-        {id="coldtooth",name="Coldtooth Mine",fallbackX=0.466,fallbackY=0.720,area=2963, mine=true, noCaptureTimer=true},
+        {id="irondeep",neutralColumn=true,name="Irondeep Mine",fallbackX=0.498,fallbackY=0.103,area=2957, mine=true, noCaptureTimer=true},
+        {id="coldtooth",neutralColumn=true,name="Coldtooth Mine",fallbackX=0.466,fallbackY=0.720,area=2963, mine=true, noCaptureTimer=true},
     } },
     [2524] = { name = "Darkspear Islands", instance = 2997, flags = true, captureDuration = 60, points = {
         {id="camp",icon="Tent.tga",name="Camp",poi=8768,fallbackX=0.59,fallbackY=0.635},
