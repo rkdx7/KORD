@@ -166,6 +166,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
                 argument = argument:lower()
                 if argument == "on" or argument == "off" then K.SetRankBadges(argument == "on")
                 else K.Print(K.RankStatus()) end
+            elseif command == "bases" and K.CurrentMap()==2524 then K.DarkspearStatus()
             elseif command == "status" then status()
             elseif command == "mute" then K.SetMute(argument, true)
             elseif command == "unmute" then K.SetMute(argument, false)

@@ -115,6 +115,53 @@ function K.RefreshAlteracPreviewPositions()
     end
 end
 
+local function publicValue(value)
+    return not issecretvalue or not issecretvalue(value)
+end
+
+local function objectiveText(value)
+    if not publicValue(value) or type(value) ~= "string" then return "" end
+    return value:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("[%s%p]+", " "):lower()
+end
+
+local function darkspearWidget()
+    local read = C_UIWidgetManager and C_UIWidgetManager.GetDoubleStateIconRowVisualizationInfo
+    if not read then return nil, "widget API unavailable" end
+    local ok, widget = pcall(read, 7860)
+    if not ok then return nil, "widget error" end
+    if not publicValue(widget) then return nil, "widget is protected" end
+    if type(widget) ~= "table" then return nil, "widget unavailable" end
+    return widget
+end
+
+function K.DarkspearStatus()
+    local widget, reason = darkspearWidget()
+    if not widget then K.Print("Darkspear bases: " .. reason); return end
+    for _, key in ipairs({"leftIcons", "rightIcons"}) do
+        local icons = widget[key]
+        if publicValue(icons) and type(icons) == "table" then
+            local entries = {}
+            for i, icon in ipairs(icons) do
+                local state = publicValue(icon.iconState) and tostring(icon.iconState) or "protected"
+                local tooltip = objectiveText(icon.state2Tooltip)
+                if tooltip == "" then tooltip = objectiveText(icon.state1Tooltip) end
+                entries[#entries+1] = i .. "=" .. state .. " [" .. (tooltip ~= "" and tooltip or "-") .. "]"
+            end
+            K.Print(key .. ": " .. table.concat(entries, " / "))
+        else
+            K.Print(key .. ": " .. (publicValue(icons) and "unavailable" or "protected"))
+        end
+    end
+    local entries = {}
+    for _, point in ipairs(K.maps[2524].points) do
+        if point.poi then
+            local track = K.captureTracks[point.id]
+            entries[#entries+1] = point.name .. "=" .. (track and track.faction or "?")
+        end
+    end
+    K.Print(table.concat(entries, " / "))
+end
+
 function K.PollCaptures()
     if K.demo then
         -- Simulate the server confirmation one second after the demo timer.
@@ -175,24 +222,23 @@ function K.PollCaptures()
             end
         end
     end
-    if mapID == 2524 and C_UIWidgetManager and C_UIWidgetManager.GetDoubleStateIconRowVisualizationInfo then
-        local valid, widget = pcall(C_UIWidgetManager.GetDoubleStateIconRowVisualizationInfo,7860)
-        if valid and type(widget)=="table" then
+    if mapID == 2524 then
+        local widget = darkspearWidget()
+        if widget then
             for id in pairs(names) do snapshot[id] = {contested=false} end
             for _,side in ipairs({{"leftIcons","Alliance"},{"rightIcons","Horde"}}) do
-                for _,icon in ipairs(widget[side[1]] or {}) do
-                    if icon.iconState==1 or icon.iconState==2 then
-                        local tooltip = icon.state2Tooltip
-                        local currentTooltip = icon.state1Tooltip
-                        for id,name in pairs(names) do
-                            local point = K.Point(mapID,id)
-                            local function mentionsBase(value)
-                                return type(value)=="string" and
-                                    ((name and name~="" and value:find(name,1,true)) or value:find(point.name,1,true))
-                            end
-                            if mentionsBase(tooltip) or mentionsBase(currentTooltip) then
-                                if not snapshot[id].contested or icon.iconState==1 then
-                                    snapshot[id]={faction=side[2],contested=icon.iconState==1,duration=60}
+                local icons = widget[side[1]]
+                if publicValue(icons) and type(icons) == "table" then
+                    for _,icon in ipairs(icons) do
+                        local state = icon.iconState
+                        if publicValue(state) and (state == 1 or state == 2) then
+                            local tooltip = objectiveText(icon.state2Tooltip) .. " " .. objectiveText(icon.state1Tooltip)
+                            for id,name in pairs(names) do
+                                local localized = objectiveText(name)
+                                local english = objectiveText(K.Point(mapID,id).name)
+                                local matched = (localized ~= "" and tooltip:find(localized,1,true)) or tooltip:find(english,1,true)
+                                if matched and (not snapshot[id].contested or state==1) then
+                                    snapshot[id]={faction=side[2],contested=state==1,duration=60}
                                 end
                             end
                         end

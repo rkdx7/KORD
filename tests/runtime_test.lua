@@ -380,7 +380,7 @@ C_AreaPoiInfo.GetAreaPOIInfo=function(_,id)
     return {name=({[8768]='Campement',[8771]='Ruines',[8772]='Tour',[8773]='Crique'})[id],position={GetXY=function() return 0.3,0.4 end}}
 end
 C_UIWidgetManager={GetDoubleStateIconRowVisualizationInfo=function() return {
-    leftIcons={{iconState=2,state2Tooltip='Alliance a capturé Campement'}},
+    leftIcons={{iconState=2,state2Tooltip='Alliance a capturé |cff00aaffCAMPEMENT|r'}},
     rightIcons={{iconState=1,state1Tooltip='Horde attaque Ruines',state2Tooltip=''}}} end}
 K.PollCaptures()
 assert(K.captureTracks.camp.faction=='Alliance' and not K.captureTracks.camp.contested)
