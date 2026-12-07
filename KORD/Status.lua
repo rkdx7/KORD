@@ -51,6 +51,19 @@ local function animateCapture(frame)
     frame.sweep:SetAlpha(0.65 + 0.35*math.sin(phase*math.pi))
     frame.sweep:Show()
 end
+local function animateFlag(frame)
+    animateCapture(frame)
+    if not K.db.animations then
+        frame.flagHalo:SetSize(frame.sweepSize*1.12,frame.sweepSize*1.12)
+        frame.flagHalo:SetAlpha(0.35)
+        return
+    end
+    local phase = (GetTime() % 1.15)/1.15
+    local diameter = frame.sweepSize*(1.12+phase*0.52)
+    frame.flagHalo:SetSize(diameter,diameter)
+    frame.flagHalo:SetAlpha(0.27+0.68*(1-phase))
+end
+
 function K.CreateEmblem(parent,size)
     local f=CreateFrame("Frame",nil,parent)
     f:SetSize(size,size)
@@ -60,6 +73,7 @@ function K.CreateEmblem(parent,size)
     f.color:SetPoint("TOPLEFT",f,"TOPLEFT")
     f.sweep=f:CreateTexture(nil,"OVERLAY",nil,2)
     f.sweep:Hide()
+    f.flagHalo = false
     return f
 end
 function K.PaintEmblem(frame,track,size,point)
@@ -93,14 +107,29 @@ function K.PaintEmblem(frame,track,size,point)
     frame.color:SetSize(size/2,size)
     frame.color:SetTexCoord(0,0.5,0,1)
     if contested then frame.color:Show() else frame.color:Hide() end
+    if flagFaction then
+        if not frame.flagHalo then
+            frame.flagHalo = frame:CreateTexture(nil,"BACKGROUND")
+            frame.flagHalo:SetTexture("Interface\\Minimap\\UI-Minimap-Ping")
+            frame.flagHalo:SetBlendMode("ADD")
+            frame.flagHalo:SetPoint("CENTER")
+        end
+        frame.flagHalo:SetVertexColor(red,green,blue)
+        frame.flagHalo:SetSize(size*1.12,size*1.12)
+        frame.flagHalo:SetAlpha(0.35)
+        frame.flagHalo:Show()
+    elseif frame.flagHalo then
+        frame.flagHalo:Hide()
+    end
     if (contested or flagState=="Taken" or flagState=="Dropped" or flagState=="Scored") and K.db and K.db.animations then
         frame.sweepSize=size
         frame.sweep:SetTexture(texture)
         frame.sweep:SetDesaturated(flagFaction ~= nil)
         if faction=="Horde" then frame.sweep:SetVertexColor(1,0.46,0.4)
         else frame.sweep:SetVertexColor(0.48,0.73,1) end
-        frame:SetScript("OnUpdate",animateCapture)
-        animateCapture(frame)
+        local animation = flagFaction and animateFlag or animateCapture
+        frame:SetScript("OnUpdate",animation)
+        animation(frame)
     else
         frame:SetScript("OnUpdate",nil); frame.sweep:Hide()
     end
