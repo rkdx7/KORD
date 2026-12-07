@@ -54,14 +54,14 @@ end
 local function animateFlag(frame)
     animateCapture(frame)
     if not K.db.animations then
-        frame.flagHalo:SetSize(frame.sweepSize*1.12,frame.sweepSize*1.12)
-        frame.flagHalo:SetAlpha(0.35)
+        frame.flagHalo:SetSize(frame.sweepSize*frame.flagGlowScale,frame.sweepSize*frame.flagGlowScale)
+        frame.flagHalo:SetAlpha(frame.flagGlowAlpha)
         return
     end
-    local phase = (GetTime() % 1.15)/1.15
-    local diameter = frame.sweepSize*(1.12+phase*0.52)
+    local wave = (1+math.sin(GetTime()*math.pi*2/1.15))/2
+    local diameter = frame.sweepSize*(frame.flagGlowScale+wave*0.25)
     frame.flagHalo:SetSize(diameter,diameter)
-    frame.flagHalo:SetAlpha(0.27+0.68*(1-phase))
+    frame.flagHalo:SetAlpha(frame.flagGlowAlpha*(0.78+0.22*wave))
 end
 
 function K.CreateEmblem(parent,size)
@@ -80,6 +80,7 @@ function K.PaintEmblem(frame,track,size,point)
     if not track and point and point.tower then track={faction=point.tower} end
     local flagFaction = point and point.flagFaction
     local flagState = flagFaction and K.DisplayMap()==1460 and K.WarsongFlagStatus(flagFaction)
+    local flagLit = flagState=="Taken" or flagState=="Scored"
     local faction=flagFaction or (track and track.faction)
     local contested = not flagFaction and faction and track.contested or false
     local texture = faction and ("Interface\\Icons\\PVPCurrency-Honor-" .. faction) or "Interface\\AddOns\\KORD\\Media\\Icon.tga"
@@ -98,6 +99,7 @@ function K.PaintEmblem(frame,track,size,point)
     if point and point.flagMarker then texture="Interface\\AddOns\\KORD\\Media\\CenterFlag.tga"; faction=nil end
     if point and point.boss then texture="Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"; faction=nil end
     frame:SetSize(size,size)
+    frame.gray:SetBlendMode(flagLit and "ADD" or "BLEND")
     frame.gray:SetTexture(texture)
     frame.gray:SetDesaturated(flagFaction ~= nil or contested)
     if contested then frame.gray:SetVertexColor(1,1,1,1)
@@ -110,13 +112,15 @@ function K.PaintEmblem(frame,track,size,point)
     if flagFaction then
         if not frame.flagHalo then
             frame.flagHalo = frame:CreateTexture(nil,"BACKGROUND")
-            frame.flagHalo:SetTexture("Interface\\Minimap\\UI-Minimap-Ping")
+            frame.flagHalo:SetTexture("Interface\\AddOns\\KORD\\Media\\FlagGlow.tga")
             frame.flagHalo:SetBlendMode("ADD")
             frame.flagHalo:SetPoint("CENTER")
         end
         frame.flagHalo:SetVertexColor(red,green,blue)
-        frame.flagHalo:SetSize(size*1.12,size*1.12)
-        frame.flagHalo:SetAlpha(0.35)
+        frame.flagGlowScale = flagLit and 1.65 or 1.12
+        frame.flagGlowAlpha = flagLit and 1 or 0.20
+        frame.flagHalo:SetSize(size*frame.flagGlowScale,size*frame.flagGlowScale)
+        frame.flagHalo:SetAlpha(frame.flagGlowAlpha)
         frame.flagHalo:Show()
     elseif frame.flagHalo then
         frame.flagHalo:Hide()
