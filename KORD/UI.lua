@@ -231,6 +231,7 @@ function K.BuildSettings()
             K.db[key] = not K.db[key]
             if key == "animations" and not K.db[key] then K.StopEffects() end
             if key == "warCries" then K.RefreshHUD() end
+            if key == "hideNativeObjectives" then K.RefreshMap() end
             if key=="showRanks" then
                 K.SetRankBadges(K.db[key])
             end
@@ -275,6 +276,7 @@ function K.BuildSettings()
     K.mutedRows = {}
     K.mutedEmpty = label(K.mutedContent, "", 4, -8, "GameFontHighlightSmall")
     f=common
+    toggle("Hide Blizzard base icons", "hideNativeObjectives", -320)
     button(f, "Try simulation", 20, -236, 160, function()
         local displayed=WorldMapFrame and WorldMapFrame:GetMapID()
         K.SetDemo(true,K.maps[displayed] and displayed or K.CurrentMap() or 1461)
@@ -375,7 +377,22 @@ function K.RefreshAction()
     place(f.cleanButton,16); place(f.settingsButton,154)
     f:SetHeight(-y+44)
 end
+local hiddenObjectiveArt = {}
+local function updateNativeObjectiveArt(wanted)
+    for texture, alpha in pairs(hiddenObjectiveArt) do
+        if not wanted or not wanted[texture] then
+            texture:SetAlpha(alpha)
+            hiddenObjectiveArt[texture]=nil
+        end
+    end
+    for texture in pairs(wanted or {}) do
+        if hiddenObjectiveArt[texture]==nil then hiddenObjectiveArt[texture]=texture:GetAlpha() end
+        texture:SetAlpha(0)
+    end
+end
+
 local function hidePins()
+    updateNativeObjectiveArt()
     for _, pin in ipairs(K.pins) do pin:Hide() end
     if K.action and K.action.mapAnchored then K.action:Hide() end
 end
@@ -423,10 +440,30 @@ function K.RefreshMap()
         local ok,level=pcall(levels.GetValidFrameLevel,levels,key)
         if ok and type(level)=="number" then pinLevel=math.max(pinLevel,level+2) end
     end
-    local objectives={}
-    if mapID==2524 and map.EnumeratePinsByTemplate then
+    local objectives, nativeByPoint, hideArt = {}, {}, {}
+    local hideNative = K.db.hideNativeObjectives and not K.editPositions and K.BGEnabled(mapID,"markers")
+    if (mapID==2524 or hideNative) and map.EnumeratePinsByTemplate then
         for native in map:EnumeratePinsByTemplate("AreaPOIPinTemplate") do
-            if native.areaPoiID and native:IsShown() then objectives[native.areaPoiID]=native end
+            if native:IsShown() then
+                local info = native.poiInfo
+                local id = (info and info.areaPoiID) or native.areaPoiID
+                    or (native.GetAreaPOIID and native:GetAreaPOIID())
+                if id then
+                    objectives[id]=native
+                    if hideNative then
+                        if not info and C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIInfo then
+                            local ok, result = pcall(C_AreaPoiInfo.GetAreaPOIInfo,mapID,id)
+                            if ok then info=result end
+                        end
+                        if info then
+                            local point = K.MatchObjectivePOI(mapID,id,info)
+                            if point and not point.boss and not point.flagMarker then
+                                nativeByPoint[point.id]=native
+                            end
+                        end
+                    end
+                end
+            end
         end
     end
     for i, point in ipairs(data.points) do
@@ -609,9 +646,16 @@ function K.RefreshMap()
             end
         end
         pin.help:SetText(table.concat(requests, "\n"))
-        if follow or (x and y) then pin:Show() else pin:Hide() end
+        if follow or (x and y) then
+            pin:Show()
+            local base = nativeByPoint[point.id]
+            if base and base.Texture then hideArt[base.Texture]=true end
+        else
+            pin:Hide()
+        end
     end
     for i = #data.points + 1, #K.pins do K.pins[i]:Hide() end
+    updateNativeObjectiveArt(hideArt)
 end
 
 function K.PositionMinimapButton()

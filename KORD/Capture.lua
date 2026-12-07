@@ -63,7 +63,7 @@ local iconStates = {
     [9]={"Alliance",true},[11]={"Alliance",false},[12]={"Horde",true},[10]={"Horde",false},
     [17]={"Alliance",true},[18]={"Alliance",false},[19]={"Horde",true},[20]={"Horde",false},
 }
-local function locate(mapID, poiID, info)
+function K.MatchObjectivePOI(mapID, poiID, info)
     if mapID == 1461 and type(info.textureIndex) == "number" then
         for base,id in pairs(families) do
             if info.textureIndex >= base and info.textureIndex <= base+4 then return K.Point(mapID,id), info.textureIndex-base end
@@ -109,7 +109,7 @@ function K.RefreshAlteracPreviewPositions()
     for _, poiID in ipairs(ids) do
         local valid, info = pcall(api.GetAreaPOIInfo, 1459, poiID)
         if valid and type(info) == "table" then
-            local point = locate(1459, poiID, info)
+            local point = K.MatchObjectivePOI(1459, poiID, info)
             if point then updatePosition(point, info) end
         end
     end
@@ -143,7 +143,7 @@ function K.PollCaptures()
     for _,poiID in ipairs(ids) do
         local valid,info = pcall(api.GetAreaPOIInfo,mapID,poiID)
         if valid and type(info) == "table" then
-            local point,status = locate(mapID,poiID,info)
+            local point,status = K.MatchObjectivePOI(mapID,poiID,info)
             if point then
                 names[point.id] = info.name
                 updatePosition(point, info)

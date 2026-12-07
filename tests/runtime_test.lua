@@ -664,3 +664,24 @@ local startU=mineEmblem.sweep.texCoords[1]
 now=0.7
 mineEmblem.scripts.OnUpdate(mineEmblem)
 assert(mineEmblem.sweep.texCoords[1]<startU and mineEmblem.sweep.texCoords[2]<1)
+
+-- Only the art of recognized base pins is hidden and the original alpha is restored.
+K.SetDemo(true,1461)
+local basePin, unrelatedPin = frame(), frame()
+local baseAlpha, unrelatedAlpha = 0.8, 1
+basePin.poiInfo={areaPoiID=123,textureIndex=18}
+basePin.Texture={GetAlpha=function() return baseAlpha end, SetAlpha=function(_,a) baseAlpha=a end}
+unrelatedPin.poiInfo={areaPoiID=124,textureIndex=99}
+unrelatedPin.Texture={GetAlpha=function() return unrelatedAlpha end, SetAlpha=function(_,a) unrelatedAlpha=a end}
+basePin:Show(); unrelatedPin:Show()
+WorldMapFrame.EnumeratePinsByTemplate=function(_,template)
+    local pins=template=="AreaPOIPinTemplate" and {basePin,unrelatedPin} or {}
+    local i=0
+    return function() i=i+1; return pins[i] end
+end
+K.db.hideNativeObjectives=true
+K.RefreshMap()
+assert(baseAlpha==0 and unrelatedAlpha==1 and K.pins[2]:IsShown())
+K.db.hideNativeObjectives=false
+K.RefreshMap()
+assert(baseAlpha==0.8 and unrelatedAlpha==1)
