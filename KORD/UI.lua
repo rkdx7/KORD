@@ -575,7 +575,7 @@ function K.RefreshMap()
         K.PaintEmblem(pin.emblem,track,K.db.markerSize-6,point)
         if enemies then pin.emblem:Hide() else pin.emblem:Show() end
         if enemies and track and track.faction then
-            K.PaintEmblem(pin.ownershipBadge,track,16,point.tower and point or nil); pin.ownershipBadge:Show()
+            K.PaintEmblem(pin.ownershipBadge,track,16,(point.icon or point.tower) and point or nil); pin.ownershipBadge:Show()
         else pin.ownershipBadge:Hide() end
         pin.count:SetTextColor(unpack(color))
         local mapLabel = point.id == "northbunker" and "Dun Baldar\nNorth Bunker" or point.name

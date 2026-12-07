@@ -4,11 +4,11 @@ K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
         -- Provisional normalized positions: validate against client 71309.
-        { id = "stables", name = "Stables", x = 0.385, y = 0.284 },
-        { id = "mine", name = "Mine", x = 0.59, y = 0.30 },
-        { id = "blacksmith", name = "Blacksmith", x = 0.46, y = 0.45 },
-        { id = "lumbermill", name = "Lumber Mill", x = 0.40, y = 0.57 },
-        { id = "farm", name = "Farm", x = 0.60, y = 0.60 },
+        { id = "stables", icon = "Horseshoe.tga", name = "Stables", x = 0.385, y = 0.284 },
+        { id = "mine", icon = "Mine.tga", name = "Mine", x = 0.59, y = 0.30 },
+        { id = "blacksmith", icon = "Anvil.tga", name = "Blacksmith", x = 0.46, y = 0.45 },
+        { id = "lumbermill", icon = "Logs.tga", name = "Lumber Mill", x = 0.40, y = 0.57 },
+        { id = "farm", icon = "Wheat.tga", name = "Farm", x = 0.60, y = 0.60 },
     } },
     [1460] = { name = "Warsong Gulch", instance = 489, flags = true, points = {
         -- Provisional callout positions; editable locally in Settings.

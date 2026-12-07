@@ -326,7 +326,7 @@ assert(K.baseTray:IsShown() and #K.baseTray.buttons>=5)
 local emblem=K.baseTray.buttons[1].emblem
 assert(emblem.gray.desaturated and emblem.color:IsShown())
 assert(emblem.color.texCoords[2]==0.5)
-assert(emblem.gray.texture:find('Alliance',1,true))
+assert(emblem.gray.texture:find('Horseshoe.tga',1,true))
 K.PaintEmblem(emblem,{faction='Horde',contested=false},26)
 assert(not emblem.gray.desaturated and not emblem.color:IsShown())
 assert(emblem.gray.texture:find('Horde',1,true))
