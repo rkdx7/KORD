@@ -127,6 +127,7 @@ local function status()
     K.Print("Mode: " .. (K.demo and "SIMULATION" or "LIVE") .. "; BG map: " .. tostring(K.CurrentMap()) .. "; communication: " .. tostring(K.registered))
     K.Print("Sync: " .. route() .. "; submitted=" .. K.sync.submitted .. "; received=" .. K.sync.received .. "; failed=" .. K.sync.failures .. "; client blocked=" .. tostring(K.SyncRestricted()))
     if K.sync.lastSender then K.Print("Last shared report: " .. K.sync.lastSender .. " (" .. math.floor(GetTime()-K.sync.lastReceived) .. "s ago).") end
+    K.Print(K.RankStatus())
     K.Print("Map canvas: " .. tostring(WorldMapFrame and WorldMapFrame.GetCanvas ~= nil))
 end
 frame:SetScript("OnEvent", function(_, event, ...)
@@ -161,6 +162,10 @@ frame:SetScript("OnEvent", function(_, event, ...)
             elseif command == "objectives" then K.OpenObjectives()
             elseif command == "edit" then K.editPositions = not K.editPositions; K.Print(K.editPositions and "Drag map markers to reposition. /kord edit to lock." or "Map positions locked.")
             elseif command == "hud" then K.db.hudVisible = K.db.hudVisible == false; K.RefreshHUD()
+            elseif command == "ranks" then
+                argument = argument:lower()
+                if argument == "on" or argument == "off" then K.SetRankBadges(argument == "on")
+                else K.Print(K.RankStatus()) end
             elseif command == "status" then status()
             elseif command == "mute" then K.SetMute(argument, true)
             elseif command == "unmute" then K.SetMute(argument, false)

@@ -2,6 +2,7 @@ local _, K = ...
 local badges, plateUnits = {}, {}
 local ranksByName, ranksByGUID = {}, {}
 local nextScoreRequest = 0
+local rankedPlayers = 0
 
 local function enabled()
     return K.db and K.db.showRanks and not K.demo and K.CurrentMap()
@@ -39,7 +40,7 @@ local function drawBadge(parent, anchor, side, value)
     badge:ClearAllPoints()
     if side then badge:SetPoint("LEFT", anchor, "RIGHT", 3, 0)
     else badge:SetPoint("BOTTOM", anchor, "BOTTOM", 0, 2) end
-    badge.caption:SetText(tostring(value))
+    badge.caption:SetText("#" .. value)
     badge:Show()
 end
 
@@ -80,6 +81,7 @@ end
 
 function K.RefreshRanks()
     ranksByName, ranksByGUID = {}, {}
+    rankedPlayers = 0
     local count = enabled() and GetNumBattlefieldScores and GetNumBattlefieldScores()
     if readable(count) and type(count) == "number" then
         local list = {}
@@ -89,6 +91,7 @@ function K.RefreshRanks()
                 list[#list+1] = {id=K.Identity(name), honor=honor, guid=readable(guid) and guid or nil}
             end
         end
+        rankedPlayers = #list
         table.sort(list, function(a,b) return a.honor>b.honor end)
         local place
         for i, row in ipairs(list) do
@@ -104,6 +107,21 @@ function K.RequestRanks()
     if not enabled() or not RequestBattlefieldScoreData or GetTime()<nextScoreRequest then return end
     nextScoreRequest=GetTime()+10
     pcall(RequestBattlefieldScoreData)
+end
+
+function K.RankStatus()
+    if not K.db.showRanks then return "Rank badges: OFF. Use /kord ranks on." end
+    if not enabled() then return "Rank badges: ON. Enter a supported battleground." end
+    if rankedPlayers == 0 then return "Rank badges: ON. No readable honor scores yet." end
+    return string.format("Rank badges: ON. Ranked scoreboard players: %d.",rankedPlayers)
+end
+
+function K.SetRankBadges(enable)
+    K.db.showRanks=enable
+    K.RefreshRanks()
+    K.RequestRanks()
+    if K.RefreshRankSetting then K.RefreshRankSetting() end
+    K.Print(K.RankStatus())
 end
 
 local f=CreateFrame("Frame")

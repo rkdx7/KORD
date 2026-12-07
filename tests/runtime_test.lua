@@ -628,8 +628,13 @@ C_PvP={GetScoreInfo=function(index)
 end}
 local firstBadge=#frames+1
 K.RefreshRanks()
-assert(frames[firstBadge]:IsShown() and frames[firstBadge].caption:GetText()=="2")
-assert(frames[firstBadge+2]:IsShown() and frames[firstBadge+2].caption:GetText()=="1")
+assert(frames[firstBadge]:IsShown() and frames[firstBadge].caption:GetText()=="#2")
+assert(frames[firstBadge+2]:IsShown() and frames[firstBadge+2].caption:GetText()=="#1")
 K.db.showRanks=false
 K.RefreshRanks()
 assert(not frames[firstBadge]:IsShown() and not frames[firstBadge+2]:IsShown())
+
+SlashCmdList.KORD("ranks on")
+assert(K.db.showRanks and K.RankStatus():find("players: 2",1,true))
+SlashCmdList.KORD("ranks off")
+assert(not K.db.showRanks)

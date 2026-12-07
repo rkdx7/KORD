@@ -232,11 +232,11 @@ function K.BuildSettings()
             if key == "animations" and not K.db[key] then K.StopEffects() end
             if key == "warCries" then K.RefreshHUD() end
             if key=="showRanks" then
-                K.RefreshRanks()
-                K.RequestRanks()
+                K.SetRankBadges(K.db[key])
             end
             update()
         end)
+        if key == "showRanks" then K.RefreshRankSetting = update end
         update()
     end
     toggle("Battleground chat", "chat", -52)
