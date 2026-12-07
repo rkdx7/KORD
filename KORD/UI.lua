@@ -620,7 +620,7 @@ function K.RefreshMap()
             K.PaintEmblem(pin.ownershipBadge,track,16,(point.icon or point.tower) and point or nil); pin.ownershipBadge:Show()
         else pin.ownershipBadge:Hide() end
         pin.count:SetTextColor(unpack(color))
-        local mapLabel = point.id == "northbunker" and "Dun Baldar\nNorth Bunker" or point.name
+        local mapLabel = point.short or point.name
         if mapID == 1459 and not point.tower then mapLabel = point.captain and point.short or "" end
         pin.title:SetText(mapLabel)
         local requests = {}
