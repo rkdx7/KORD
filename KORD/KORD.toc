@@ -2,7 +2,7 @@
 ## Title: KORD
 ## Notes: Coordinate battlegrounds without typing.
 ## Author: rkdx7
-## Version: 1.0.0
+## Version: 1.0.1
 ## IconTexture: Interface\AddOns\KORD\Media\Icon.tga
 ## SavedVariables: KORDDB
 
