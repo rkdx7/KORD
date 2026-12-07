@@ -310,8 +310,15 @@ local function actionPanel(pin)
             button(f, tostring(count), 16 + (i - 1) * 45, -256, 40, function() K.Send(f.mapID, f.point.id, "defend", count) end)
         end
         button(f, "Set priority target", 16, -298, 266, function() K.Send(f.mapID, f.point.id, "target", 0) end, colors.gold)
-        f.avoidButton=button(f,"Do not attack",16,0,266,function() K.Send(f.mapID,f.point.id,"avoid",0) end,colors.red)
-        f.rallyButton=button(f,"Regroup before attack",16,0,266,function() K.Send(f.mapID,f.point.id,"rally",0) end,colors.teal)
+        f.avoidButton=button(f,"Do not attack",16,0,128,function() K.Send(f.mapID,f.point.id,"avoid",0) end,colors.red)
+        f.rallyButton=button(f,"Regroup before attack",16,0,128,function() K.Send(f.mapID,f.point.id,"rally",0) end,colors.teal)
+        f.tacticalButtons = {}
+        for i, spec in ipairs(K.tacticalSignals) do
+            local kind = spec[1]
+            f.tacticalButtons[i] = button(f,spec[2],16,0,i==3 and 266 or 128,function()
+                K.Send(f.mapID,f.point.id,kind,0)
+            end,i==3 and colors.red or colors.gold)
+        end
         f.responseButtons = {}
         for i, category in ipairs({"help","defend"}) do
             local y = -338 - (i-1)*34
@@ -365,8 +372,9 @@ function K.RefreshAction()
             if request.sender==K.Self() then buttons.cancel:Show() else buttons.cancel:Hide() end
         else buttons.join:Hide(); buttons.cancel:Hide() end
     end
-    place(f.avoidButton,16); y=y-34
-    place(f.rallyButton,16); y=y-34
+    place(f.avoidButton,16); place(f.rallyButton,154); y=y-34
+    place(f.tacticalButtons[1],16); place(f.tacticalButtons[2],154); y=y-34
+    place(f.tacticalButtons[3],16); y=y-34
     place(f.incomingButton,16); place(f.attackButton,154)
     y=y-34
     if K.maps[f.mapID].flags and K.BGEnabled(f.mapID,"flag") then
@@ -587,6 +595,9 @@ function K.RefreshMap()
         local function signal(kind, label)
             local report = row and row[kind]
             if report and report.expires > GetTime() then requests[#requests + 1] = label end
+        end
+        for _, spec in ipairs(K.tacticalSignals) do
+            signal(spec[1], "|c" .. spec[4] .. spec[2] .. "|r")
         end
         signal("target", "|cffffcc66TARGET|r")
         signal("avoid", "|cffff4444DO NOT ATTACK|r")

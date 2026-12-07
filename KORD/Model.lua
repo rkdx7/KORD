@@ -29,6 +29,9 @@ function M.Valid(mapID, pointID, kind, count)
     if kind == "enemies" or kind == "help" or kind == "defend" then return count >= 1 and count <= 40 end
     if kind=="tank" or kind=="heal" then return count==0 and K.Point(mapID,pointID).boss==true end
     if kind == "flag" then return K.maps[mapID].flags and count == 0 end
+    for _, spec in ipairs(K.tacticalSignals) do
+        if kind == spec[1] then return count == 0 end
+    end
     return count == 0 and (kind == "clean" or kind == "target" or kind == "avoid" or kind == "rally" or kind == "incoming" or kind == "attack" or K.requestActions[kind] ~= nil)
 end
 function M.Decode(message)
@@ -99,6 +102,11 @@ function M.Apply(state, report, sender, now, muted, ttl)
         end
     end
     if report.kind == "avoid" then row.target=nil elseif report.kind == "target" then row.avoid=nil end
+    if report.kind == "retreat" then
+        row.target, row.focushere, row.focushealers, row.rally = nil, nil, nil, nil
+    elseif report.kind == "target" or report.kind == "focushere" or report.kind == "focushealers" or report.kind == "rally" then
+        row.retreat = nil
+    end
     local field = report.kind == "clean" and "enemies" or report.kind
     local lifetime = report.kind == "target" and 120
         or ((report.kind == "help" or report.kind == "defend" or report.kind=="tank" or report.kind=="heal") and 60 or ttl)

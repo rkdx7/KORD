@@ -159,6 +159,12 @@ function K.RefreshHUD()
     for _, point in ipairs(map and map.points or {}) do
         local report = K.State().reports[mapID .. ":" .. point.id]
         local details = {}
+        for _, spec in ipairs(K.tacticalSignals) do
+            local report = report and report[spec[1]]
+            if report and report.expires > now then
+                details[#details+1] = "|c" .. spec[4] .. spec[2] .. "|r  " .. secondsLeft(report, now)
+            end
+        end
         for _, spec in ipairs({{"tank","Need tank","ff52d9cb"},{"heal","Need healer","ff52d9cb"},{"rally","REGROUP","ff55ddcc"},{"avoid","DO NOT ATTACK","ffff4444"},{"target", "TARGET", "ffffcc66"}, {"help", "Help", "ff52d9cb"}, {"defend", "Defend", "ff52d9cb"}, {"enemies", "Enemies", "ffff7b7b"}, {"incoming", "Incoming", "ffff7b7b"}, {"attack", "Under attack", "ffff7b7b"}, {"flag", "Flag carrier spotted", "ffffcc66"}}) do
             local value = report and report[spec[1]]
             if value and value.expires > now then

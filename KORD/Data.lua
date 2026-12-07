@@ -54,7 +54,16 @@ K.warCries = {
     shared = {"To battle!", "Hold the line!", "Victory or death!"},
 }
 
+K.tacticalSignals = {
+    {"focushealers", "Focus healers", "FH", "ffffcc66"},
+    {"focushere", "Focus here", "FO", "ffffcc66"},
+    {"retreat", "Fall back & regroup", "FB", "ffff8888"},
+}
+
 K.text = {
+    focushealers = "[KORD] %s: focus enemy healers.",
+    focushere = "[KORD] %s: focus this objective.",
+    retreat = "[KORD] %s: fall back and regroup.",
     tank="[KORD] %s: need a tank.",
     heal="[KORD] %s: need a healer.",
     rally = "[KORD] %s: regroup before attack.",

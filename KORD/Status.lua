@@ -122,6 +122,10 @@ local signalBadges = {
     {"heal", "H+", "Need healer", "ff88eedd"},
 }
 
+for i, spec in ipairs(K.tacticalSignals) do
+    table.insert(signalBadges, i, {spec[1], spec[3], spec[2], spec[4]})
+end
+
 function K.RefreshMinimapBases()
     if not K.db then return end
     K.BuildHUD()
