@@ -175,7 +175,7 @@ assert(not next(K.live.reports) and K.pins[5].help:GetText() == '')
 assert(#sent == sentBeforeExpiry, 'expiration must not send Clean or any message')
 event('CHAT_MSG_ADDON', 'KORD1', '1;objective;1461;mine;target;0', 'INSTANCE_CHAT', 'Friend-Realm')
 assert(K.live.reports['1461:mine'].target)
-assert(K.pins[2].title:GetText():find('TARGET', 1, true))
+assert(K.pins[2].help:GetText():find('TARGET', 1, true))
 event('CHAT_MSG_ADDON', 'KORD1', '1;defense;1461;farm;defend;3', 'INSTANCE_CHAT', 'Friend-Realm')
 assert(K.pins[5].help:GetText() == 'Defend: 3 / 0 on way')
 K.SetMute('Friend-Realm', true)
@@ -558,3 +558,15 @@ flag.scripts.OnClick(flag)
 assert(K.action:IsShown() and K.action.point.id=="centerflag")
 K.Send(2524,"centerflag","help",3)
 assert(K.sim.reports["2524:centerflag"].help.count==3)
+
+K.SetDemo(true,1459)
+K.Send(1459,"icewing","help",3)
+K.Send(1459,"icewing","defend",2)
+K.Send(1459,"icewing","target",0)
+for i,point in ipairs(K.maps[1459].points) do
+    if point.id=="icewing" then
+        local text=K.pins[i].help:GetText()
+        assert(text:find("Help: 3",1,true) and text:find("Defend: 2",1,true) and text:find("TARGET",1,true))
+        assert(text:find("~5:01",1,true), "AV timer must coexist with shared reports")
+    end
+end

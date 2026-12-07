@@ -579,21 +579,32 @@ function K.RefreshMap()
         else pin.ownershipBadge:Hide() end
         pin.count:SetTextColor(unpack(color))
         local mapLabel = point.id == "northbunker" and "Dun Baldar\nNorth Bunker" or point.name
-        pin.title:SetText((row and row.target and "|cffffcc66TARGET|r\n" or "") .. (row and row.avoid and "|cffff4444DO NOT ATTACK|r\n" or "") .. (row and row.rally and "|cff55ddccREGROUP|r\n" or "") .. mapLabel)
+        if mapID == 1459 and not point.tower then mapLabel = point.captain and point.short or "" end
+        pin.title:SetText(mapLabel)
         local requests = {}
-        if help then requests[#requests + 1] = "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way" end
-        if row and row.defend then requests[#requests + 1] = "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way" end
+        local function signal(kind, label)
+            local report = row and row[kind]
+            if report and report.expires > GetTime() then requests[#requests + 1] = label end
+        end
+        signal("target", "|cffffcc66TARGET|r")
+        signal("avoid", "|cffff4444DO NOT ATTACK|r")
+        signal("rally", "|cff55ddccREGROUP|r")
+        signal("incoming", "Incoming")
+        signal("attack", "Under attack")
+        signal("flag", "Flag carrier spotted")
+        signal("tank", "Need tank")
+        signal("heal", "Need healer")
+        if help then signal("help", "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way") end
+        if row and row.defend then signal("defend", "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way") end
         if mapID == K.DisplayMap() then
-            local capture = K.CaptureLabel(point.id,point.tower~=nil)
-            if capture then requests[#requests + 1] = "Capture: " .. capture end
+            local capture = K.CaptureLabel(point.id, mapID == 1459)
+            if capture then
+                if mapID == 1459 then capture = capture:match("^~?%d+:%d%d$")
+                else capture = "Capture: " .. capture end
+                if capture then requests[#requests + 1] = capture end
+            end
         end
         pin.help:SetText(table.concat(requests, "\n"))
-        if mapID==1459 then
-            local capture=mapID==K.DisplayMap() and K.CaptureLabel(point.id,true)
-            if point.captain then pin.title:SetText(point.short)
-            elseif not point.tower then pin.title:SetText("") end
-            pin.help:SetText(capture and capture:match("^~?%d+:%d%d$") or "")
-        end
         if follow or (x and y) then pin:Show() else pin:Hide() end
     end
     for i = #data.points + 1, #K.pins do K.pins[i]:Hide() end
