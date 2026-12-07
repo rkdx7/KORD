@@ -12,9 +12,9 @@ K.maps = {
     } },
     [1460] = { name = "Warsong Gulch", instance = 489, flags = true, points = {
         -- Provisional callout positions; editable locally in Settings.
-        {id="allianceflag", name="Alliance Flag Room", x=0.50, y=0.15},
+        {id="allianceflag", name="Alliance Flag Room", short="Alliance Flag", flagFaction="Alliance", x=0.50, y=0.15},
         {id="midfield", name="Midfield", x=0.50, y=0.50},
-        {id="hordeflag", name="Horde Flag Room", x=0.50, y=0.85},
+        {id="hordeflag", name="Horde Flag Room", short="Horde Flag", flagFaction="Horde", x=0.50, y=0.85},
     } },
     [1459] = { name = "Alterac Valley", instance = 30, captureDuration = 301, points = {
         -- Live POIs take priority over reference coordinates from the Forever map.

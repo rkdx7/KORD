@@ -64,7 +64,10 @@ function K.CreateEmblem(parent,size)
 end
 function K.PaintEmblem(frame,track,size,point)
     if not track and point and point.tower then track={faction=point.tower} end
-    local faction=track and track.faction
+    local flagFaction = point and point.flagFaction
+    local flagState = flagFaction and K.DisplayMap()==1460 and K.WarsongFlagStatus(flagFaction)
+    local faction=flagFaction or (track and track.faction)
+    local contested = not flagFaction and faction and track.contested or false
     local texture = faction and ("Interface\\Icons\\PVPCurrency-Honor-" .. faction) or "Interface\\AddOns\\KORD\\Media\\Icon.tga"
     local red, green, blue = 1, 1, 1
     if point and (point.icon or point.tower or point.graveyard or point.mine) then
@@ -73,21 +76,27 @@ function K.PaintEmblem(frame,track,size,point)
         if faction == "Alliance" then red, green, blue = 0.4, 0.68, 1
         elseif faction == "Horde" then red, green, blue = 1, 0.43, 0.43 end
     end
+    if flagFaction then
+        texture="Interface\\AddOns\\KORD\\Media\\CenterFlag.tga"
+        if flagFaction == "Alliance" then red, green, blue = 0.45, 0.72, 1
+        else red, green, blue = 1, 0.45, 0.43 end
+    end
     if point and point.flagMarker then texture="Interface\\AddOns\\KORD\\Media\\CenterFlag.tga"; faction=nil end
     if point and point.boss then texture="Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"; faction=nil end
     frame:SetSize(size,size)
     frame.gray:SetTexture(texture)
-    frame.gray:SetDesaturated(faction and track.contested or false)
-    if faction and track.contested then frame.gray:SetVertexColor(1,1,1,1)
+    frame.gray:SetDesaturated(flagFaction ~= nil or contested)
+    if contested then frame.gray:SetVertexColor(1,1,1,1)
     else frame.gray:SetVertexColor(red,green,blue,1) end
     frame.color:SetTexture(texture)
     frame.color:SetVertexColor(red,green,blue,1)
     frame.color:SetSize(size/2,size)
     frame.color:SetTexCoord(0,0.5,0,1)
-    if faction and track.contested then frame.color:Show() else frame.color:Hide() end
-    if faction and track.contested and K.db and K.db.animations then
+    if contested then frame.color:Show() else frame.color:Hide() end
+    if (contested or flagState=="Taken" or flagState=="Dropped" or flagState=="Scored") and K.db and K.db.animations then
         frame.sweepSize=size
         frame.sweep:SetTexture(texture)
+        frame.sweep:SetDesaturated(flagFaction ~= nil)
         if faction=="Horde" then frame.sweep:SetVertexColor(1,0.46,0.4)
         else frame.sweep:SetVertexColor(0.48,0.73,1) end
         frame:SetScript("OnUpdate",animateCapture)
@@ -109,6 +118,8 @@ end
 
 function K.BaseStatus(mapID,pointID)
     if mapID ~= K.DisplayMap() then return "Status unavailable" end
+    local point = K.Point(mapID,pointID)
+    if point and point.flagFaction then return K.WarsongFlagStatus(point.flagFaction) or "Flag status unavailable" end
     local track=K.captureTracks[pointID]
     if not track then return K.maps[mapID].flags and "Flag objective" or "Status unavailable" end
     if track.destroyed then return "Destroyed" end
@@ -231,6 +242,8 @@ function K.RefreshMinimapBases()
                 badges[#badges+1] = "|c" .. color .. caption .. "|r"
             end
         end
+        local flagState = point.flagFaction and K.WarsongFlagStatus(point.flagFaction)
+        if flagState and flagState ~= "At base" then table.insert(badges,1,flagState) end
         local remaining = #badges-2
         if remaining>0 then badges = {badges[1],badges[2],"+" .. remaining} end
         local track = K.captureTracks[point.id]

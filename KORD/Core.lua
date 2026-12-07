@@ -192,6 +192,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if K.demo then K.SetDemo(false) end
         refreshRoster()
     elseif event == "GROUP_ROSTER_UPDATE" then refreshRoster()
+    elseif event == "CHAT_MSG_BG_SYSTEM_ALLIANCE" or event == "CHAT_MSG_BG_SYSTEM_HORDE"
+        or event == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then
+        K.ObserveWarsongFlag((...))
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, message, channel, sender = ...
         if prefix ~= K.prefix or (channel ~= "INSTANCE_CHAT" and channel ~= "BATTLEGROUND") then return end
@@ -210,7 +213,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         end
     end
 end)
-for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON" }) do frame:RegisterEvent(event) end
+for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON", "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE", "CHAT_MSG_BG_SYSTEM_NEUTRAL" }) do frame:RegisterEvent(event) end
 local elapsed = 0
 frame:SetScript("OnUpdate", function(_, delta)
     if not K.db then return end

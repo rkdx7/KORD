@@ -6,6 +6,7 @@ K.captureTracks = {}
 K.captureRetention = 4
 function K.ResetCaptures()
     K.captureTracks = {}
+    K.warsongFlags = {}
     K.captureMap = nil
     K.capturePollAt = 0
 end
@@ -156,6 +157,46 @@ local function darkspearWidget()
     return widget
 end
 
+-- Warsong uses battleground announcements for flag pickups, drops and scores.
+function K.ObserveWarsongFlag(message)
+    if K.demo or K.CurrentMap() ~= 1460 then return end
+    local text = objectiveText(message):gsub("’", " ")
+    local flag = text:find("flag",1,true) or text:find("drapeau",1,true)
+    if not flag then return end
+    local state
+    if text:find("picked up",1,true) or text:find("ramass",1,true) or text:find("a pris",1,true) then
+        state = "Taken"
+    elseif text:find("dropped",1,true) or text:find("lâch",1,true) or text:find("laiss",1,true) then
+        state = "Dropped"
+    elseif text:find("captur",1,true) then
+        state = "Scored"
+    elseif text:find("returned",1,true) or text:find("respawn",1,true) or text:find("retourn",1,true)
+        or text:find("replac",1,true) or text:find("réappar",1,true) or text:find("de retour",1,true) or text:find("placed at their bases",1,true) then
+        state = "At base"
+    end
+    if not state then return end
+    K.warsongFlags = K.warsongFlags or {}
+    -- Match the named flag, independent of the faction that sent the announcement.
+    for _, faction in ipairs({"Alliance","Horde"}) do
+        local name = faction:lower()
+        if text:find(name .. " flag",1,true) or text:find(name .. " s flag",1,true)
+            or text:find("drapeau de l " .. name,1,true) or text:find("drapeau de la " .. name,1,true) then
+            K.warsongFlags[faction] = {state=state,at=GetTime()}
+        elseif state == "At base" and (text:find("flags",1,true) or text:find("drapeaux",1,true)) then
+            K.warsongFlags[faction] = {state=state,at=GetTime()}
+        end
+    end
+    K.RefreshMap()
+    K.RefreshHUD()
+end
+
+function K.WarsongFlagStatus(faction)
+    local flag = K.warsongFlags and K.warsongFlags[faction]
+    if not flag then return end
+    if flag.state == "Scored" and GetTime()-flag.at >= 5 then return end
+    return flag.state
+end
+
 function K.DarkspearStatus()
     local widget, reason = darkspearWidget()
     if not widget then K.Print("Darkspear bases: " .. reason); return end
@@ -280,7 +321,10 @@ function K.DemoCaptures()
     K.captureMap = K.demoMap or 1461
     local points = K.maps[K.captureMap].points
     K.captureTracks = {}
-    if K.captureMap == 1460 then return end
+    if K.captureMap == 1460 then
+        K.warsongFlags = {Alliance={state="Taken",at=GetTime()},Horde={state="At base",at=GetTime()}}
+        return
+    end
     for i,point in ipairs(points) do
         local faction = i%2==0 and "Horde" or "Alliance"
         if K.captureMap==1459 then faction=point.homeFaction or point.tower end
