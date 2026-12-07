@@ -28,7 +28,7 @@ local function update()
                 if remaining<=0 then return end
                 local seconds=rate and math.ceil(remaining/rate)
                 text:SetText(seconds and string.format("ETA ~%d:%02d",math.floor(seconds/60),seconds%60) or "ETA --")
-                timer:ClearAllPoints(); timer:SetPoint("BOTTOM",container,"TOP",left and -65 or 65,3)
+                timer:ClearAllPoints(); timer:SetPoint("BOTTOM",container,"TOP",0,3)
                 timer:Show(); return
             end
         end
