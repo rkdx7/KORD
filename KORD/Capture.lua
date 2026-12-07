@@ -196,8 +196,9 @@ function K.DemoCaptures()
     K.captureTracks.centerflag=nil
     if K.captureMap==1459 then
         K.captureTracks.icewing={faction="Horde",contested=true,deadline=GetTime()+301,duration=301,estimated=true}
-        K.captureTracks.vanndar=nil
-        K.captureTracks.drekthar=nil
+        for _,point in ipairs(points) do
+            if point.boss then K.captureTracks[point.id]=nil end
+        end
     end
     -- Preserve the familiar Farm capture in the AB preview.
     if K.captureMap==1461 then

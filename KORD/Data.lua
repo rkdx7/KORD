@@ -33,6 +33,8 @@ K.maps = {
         {id="westfrostwolf",name="West Frostwolf Tower",tower="Horde",fallbackX=0.483,fallbackY=0.844},
         {id="aidstation",name="Stormpike Aid Station",graveyard=true,fallbackX=0.425,fallbackY=0.157},
         {id="reliefhut",name="Frostwolf Relief Hut",graveyard=true,fallbackX=0.493,fallbackY=0.885},
+        {id="balinda",name="Captain Balinda Stonehearth",short="Balinda",boss=true,captain=true,x=0.488,y=0.405},
+        {id="galvangar",name="Captain Galvangar",short="Galvangar",boss=true,captain=true,x=0.460,y=0.577},
         {id="vanndar",name="Vanndar Stormpike",short="Vanndar",boss=true,x=0.423,y=0.129},
         {id="drekthar",name="Drek'Thar",short="Drek'Thar",boss=true,x=0.472,y=0.870},
         {id="irondeep",name="Irondeep Mine",fallbackX=0.498,fallbackY=0.103,area=2957, mine=true, noCaptureTimer=true},
