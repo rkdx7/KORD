@@ -533,8 +533,26 @@ function K.RefreshMap()
         local edited=K.db.positions[mapID] and K.db.positions[mapID][point.id]
         local overlay=K.BGEnabled(mapID,"overlay")
         local follow=native and overlay and not edited and not K.editPositions
+        local east = point.id == "eastfrostwolf"
+        local west = point.id == "westfrostwolf"
+        local offsetX = 0
+        if mapID == 1459 and (east or west) and x and not edited and not K.editPositions then
+            local other = K.Point(mapID, east and "westfrostwolf" or "eastfrostwolf")
+            local otherX = K.MarkerPosition(mapID,other)
+            if otherX then
+                local overlap = math.max(0,K.db.markerSize+4-math.abs(x-otherX)*width)
+                offsetX = (east and 1 or -1)*overlap/2
+            end
+        end
+        pin.title:ClearAllPoints()
+        if east then pin.title:SetPoint("LEFT",pin,"RIGHT",4,0)
+        elseif west then pin.title:SetPoint("RIGHT",pin,"LEFT",-4,0)
+        else pin.title:SetPoint("TOP",pin,"BOTTOM",0,-4) end
         if follow then pin:SetPoint("CENTER",native,"CENTER")
-        elseif x and y then pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width,-y*height+(mapID==2524 and point.poi and not overlay and not edited and K.db.markerSize or 0)) end
+        elseif x and y then
+            local offsetY = mapID==2524 and point.poi and not overlay and not edited and K.db.markerSize or 0
+            pin:SetPoint("CENTER",canvas,"TOPLEFT",x*width+offsetX,-y*height+offsetY)
+        end
         local row = K.State().reports[mapID .. ":" .. point.id]
         local enemies, help = row and row.enemies, row and row.help
         local color = enemies and (enemies.count == 0 and colors.green or colors.red) or colors.muted
