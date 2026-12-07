@@ -110,12 +110,15 @@ local function buildWarCryMenu()
     return menu
 end
 
-local function openWarCries()
+local function openWarCries(tactics)
     local mapID = K.DisplayMap()
     local map = K.maps[mapID]
     if not K.db.warCries or not map then return end
     if not K.warCryMenu then K.warCryMenu = buildWarCryMenu() end
-    if K.warCryMenu:IsShown() then K.warCryMenu:Hide(); return end
+    if K.warCryMenu:IsShown() and K.warCryMenu.tacticsPage == tactics then
+        K.warCryMenu:Hide()
+        return
+    end
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     if not K.warCries[faction] and GetPlayerFactionGroup then
         faction = GetPlayerFactionGroup("player")
@@ -149,9 +152,16 @@ local function openWarCries()
     local action = K.action
     local last = action and action.mapID == mapID and action.point
     selectTacticalPoint(menu,menu.point or last or nil)
-    showWarCryPage(menu,menu.tacticsPage == true)
+    showWarCryPage(menu,tactics)
     menu:ClearAllPoints()
-    menu:SetPoint("BOTTOMRIGHT", K.hud.warCryButton, "TOPRIGHT", 0, 6)
+    local hudRight = K.hud:GetRight()
+    local width = UIParent:GetWidth()
+    local scale = K.hud:GetEffectiveScale()/UIParent:GetEffectiveScale()
+    if hudRight and width and hudRight*scale+274 > width then
+        menu:SetPoint("TOPRIGHT",K.hud,"TOPLEFT",-8,0)
+    else
+        menu:SetPoint("TOPLEFT",K.hud,"TOPRIGHT",8,0)
+    end
     menu:Show()
 end
 
@@ -202,10 +212,13 @@ function K.BuildHUD()
     f.footer = text(f, "Drag header to move", 12, 0)
     f.footer:ClearAllPoints(); f.footer:SetPoint("BOTTOMLEFT", 12, 9)
     f.footer:SetTextColor(0.46, 0.55, 0.62)
-    f.warCryButton = K.MakeButton(f, "War Cries", 0, 0, 102, openWarCries, warGold)
+    f.warCryButton = K.MakeButton(f, "Cries", 104, -6, 58, function() openWarCries(false) end)
+    f.warCryButton:SetHeight(22)
     styleWarButton(f.warCryButton, warGold)
-    f.warCryButton:ClearAllPoints(); f.warCryButton:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,4)
-    f.warCryButton:Hide()
+    f.tacticsButton = K.MakeButton(f, "Tactics", 168, -6, 64, function() openWarCries(true) end)
+    f.tacticsButton:SetHeight(22)
+    styleWarButton(f.tacticsButton, warBlue)
+    f.warCryButton:Hide(); f.tacticsButton:Hide()
     f.rows = {}
 end
 local function secondsLeft(report, now)
@@ -224,9 +237,10 @@ function K.RefreshHUD()
     end
     local mapID = K.DisplayMap()
     local map = K.maps[mapID]
-    if map and K.db.warCries and not K.db.hudCollapsed then f.warCryButton:Show()
+    if map and K.db.warCries then
+        f.warCryButton:Show(); f.tacticsButton:Show()
     else
-        f.warCryButton:Hide()
+        f.warCryButton:Hide(); f.tacticsButton:Hide()
         if K.warCryMenu then K.warCryMenu:Hide() end
     end
     local now, entries = GetTime(), {}
@@ -318,5 +332,5 @@ function K.RefreshHUD()
     else f.empty:Hide() end
     f.content:SetHeight(math.max(1, offset))
     local viewport = math.min(360, offset)
-    f.scroll:SetHeight(viewport); f:SetHeight(viewport + (f.warCryButton:IsShown() and 90 or 80)); f:Show()
+    f.scroll:SetHeight(viewport); f:SetHeight(viewport + 80); f:Show()
 end
