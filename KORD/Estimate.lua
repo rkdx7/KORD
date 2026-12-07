@@ -3,7 +3,7 @@ local _,K=...
 local rates={10/12,1,10/8,10/6,30}
 local timer=CreateFrame("Frame",nil,UIParent)
 local text=timer:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-text:SetAllPoints(timer); timer:SetSize(125,18)
+text:SetAllPoints(timer); text:SetJustifyH("CENTER"); timer:SetSize(125,18)
 timer:SetClampedToScreen(true)
 timer:Hide()
 local function update()
@@ -27,7 +27,7 @@ local function update()
                 local remaining=left and (info.leftBarMax-info.leftBarValue) or (info.rightBarMax-info.rightBarValue)
                 if remaining<=0 then return end
                 local seconds=rate and math.ceil(remaining/rate)
-                text:SetText(seconds and string.format("ETA ~%d:%02d",math.floor(seconds/60),seconds%60) or "ETA --")
+                text:SetText(seconds and string.format("~%d:%02d",math.floor(seconds/60),seconds%60) or "--")
                 timer:ClearAllPoints(); timer:SetPoint("BOTTOM",container,"TOP",0,3)
                 timer:Show(); return
             end
