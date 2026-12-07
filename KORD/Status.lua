@@ -61,13 +61,21 @@ function K.PaintEmblem(frame,track,size,point)
     if not track and point and point.tower then track={faction=point.tower} end
     local faction=track and track.faction
     local texture = faction and ("Interface\\Icons\\PVPCurrency-Honor-" .. faction) or "Interface\\AddOns\\KORD\\Media\\Icon.tga"
+    local red, green, blue = 1, 1, 1
+    if point and point.graveyard then
+        texture = "Interface\\AddOns\\KORD\\Media\\Graveyard.tga"
+        if faction == "Alliance" then red, green, blue = 0.4, 0.68, 1
+        elseif faction == "Horde" then red, green, blue = 1, 0.43, 0.43 end
+    end
     if point and point.flagMarker then texture="Interface\\AddOns\\KORD\\Media\\CenterFlag.tga"; faction=nil end
     if point and point.boss then texture="Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"; faction=nil end
     frame:SetSize(size,size)
     frame.gray:SetTexture(texture)
     frame.gray:SetDesaturated(faction and track.contested or false)
-    frame.gray:SetVertexColor(1,1,1,1)
+    if faction and track.contested then frame.gray:SetVertexColor(1,1,1,1)
+    else frame.gray:SetVertexColor(red,green,blue,1) end
     frame.color:SetTexture(texture)
+    frame.color:SetVertexColor(red,green,blue,1)
     frame.color:SetSize(size/2,size)
     frame.color:SetTexCoord(0,0.5,0,1)
     if faction and track.contested then frame.color:Show() else frame.color:Hide() end
