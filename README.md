@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/branding/kord-icon-v1.png" alt="KORD icon" width="128">
+</p>
+
 # KORD
 
 Coordinate battlegrounds without typing. KORD adds manual enemy counts, reinforcement requests and **Clean** reports to the existing World of Warcraft: Forever map.
