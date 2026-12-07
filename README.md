@@ -4,7 +4,7 @@
 
 # KORD
 
-Coordinate battlegrounds without typing. KORD adds manual enemy counts, reinforcement requests and **Clean** reports to the existing World of Warcraft: Forever map.
+KORD helps teams win more WoW Forever battlegrounds through better coordination. Send enemy counts, call for reinforcements, and mark areas **Clear** from the map without typing mid-fight.
 
 ## Version 1.0.1
 
