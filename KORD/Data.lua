@@ -14,7 +14,7 @@ K.maps = {
         -- Provisional callout positions; editable locally in Settings.
         {id="allianceflag", name="Alliance Flag Room", short="Alliance Flag", flagFaction="Alliance", x=0.50, y=0.15},
         {id="midfield", name="Midfield", x=0.50, y=0.50},
-        {id="hordeflag", name="Horde Flag Room", short="Horde Flag", flagFaction="Horde", x=0.50, y=0.85},
+        {id="hordeflag", name="Horde Flag Room", short="Horde Flag", flagFaction="Horde", x=0.525, y=0.88},
     } },
     [1459] = { name = "Alterac Valley", instance = 30, captureDuration = 301, points = {
         -- Live POIs take priority over reference coordinates from the Forever map.
