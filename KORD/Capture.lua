@@ -176,12 +176,19 @@ function K.ObserveWarsongFlag(message)
     end
     if not state then return end
     K.warsongFlags = K.warsongFlags or {}
+    local carrier
+    if state=="Taken" then
+        local plain = message:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")
+        carrier = plain:match("picked up by ([^%s!]+)") or plain:match("ramassé par ([^%s!]+)")
+            or plain:match("^([^%s!]+) a pris ") or plain:match("^([^%s!]+) picked up ")
+        if carrier and not K.Identity(carrier) then carrier=nil end
+    end
     -- Match the named flag, independent of the faction that sent the announcement.
     for _, faction in ipairs({"Alliance","Horde"}) do
         local name = faction:lower()
         if text:find(name .. " flag",1,true) or text:find(name .. " s flag",1,true)
             or text:find("drapeau de l " .. name,1,true) or text:find("drapeau de la " .. name,1,true) then
-            K.warsongFlags[faction] = {state=state,at=GetTime()}
+            K.warsongFlags[faction] = {state=state,at=GetTime(),carrier=carrier}
         elseif state == "At base" and (text:find("flags",1,true) or text:find("drapeaux",1,true)) then
             K.warsongFlags[faction] = {state=state,at=GetTime()}
         end
@@ -194,7 +201,7 @@ function K.WarsongFlagStatus(faction)
     local flag = K.warsongFlags and K.warsongFlags[faction]
     if not flag then return end
     if flag.state == "Scored" and GetTime()-flag.at >= 5 then return end
-    return flag.state
+    return flag.state, flag.carrier
 end
 
 function K.DarkspearStatus()

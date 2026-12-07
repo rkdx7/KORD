@@ -191,7 +191,53 @@ function K.BuildHUD()
         button:Hide()
     end
     f.rows = {}
+    f.flagRows = {}
 end
+local function refreshFlagCarriers(hud, mapID, offset)
+    for _, row in pairs(hud.flagRows) do row:Hide() end
+    if mapID ~= 1460 then return offset end
+    local faction = (GetPlayerFactionGroup and GetPlayerFactionGroup("player"))
+        or (UnitFactionGroup and UnitFactionGroup("player"))
+    for _, owner in ipairs({"Alliance","Horde"}) do
+        local state, carrier = K.WarsongFlagStatus(owner)
+        if state and state ~= "At base" then
+            local row = hud.flagRows[owner]
+            if not row then
+                row = CreateFrame("Frame",nil,hud.content,"BackdropTemplate")
+                row:SetWidth(270)
+                row:SetBackdrop(bg)
+                row:SetBackdropColor(0.055,0.075,0.095,0.95)
+                local color = owner == "Alliance" and warBlue or warRed
+                row:SetBackdropBorderColor(color[1]*0.55,color[2]*0.55,color[3]*0.55,1)
+                row.title = text(row,owner .. " Flag",10,-7,"GameFontNormal")
+                row.title:SetTextColor(color[1],color[2],color[3])
+                row.detail = text(row,"",10,-25)
+                row.detail:SetWidth(242)
+                row.action = K.MakeButton(row,"",9,-45,252,function() sendWarCry(row.cry) end)
+                hud.flagRows[owner] = row
+            end
+            row.detail:SetText(state == "Taken" and (carrier and "Carrier: " .. carrier or "Being carried") or state)
+            local showAction = state=="Taken" and K.db.warCries and (faction=="Alliance" or faction=="Horde")
+            if showAction then
+                local ownFlag = owner==faction
+                local isCarrier = carrier and K.Identity(carrier)==K.Self()
+                row.cry = ownFlag and "Stop the enemy flag carrier!" or (isCarrier and "Escort me!" or "Protect our flag carrier!")
+                row.action.caption:SetText(row.cry)
+                row.action:Show()
+            else
+                row.action:Hide()
+            end
+            local height = showAction and 80 or 46
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT",0,-offset)
+            row:SetHeight(height)
+            row:Show()
+            offset=offset+height+8
+        end
+    end
+    return offset
+end
+
 local function secondsLeft(report, now)
     return math.max(0, math.ceil(report.expires - now)) .. "s"
 end
@@ -249,7 +295,8 @@ function K.RefreshHUD()
     f.scroll:Show()
     if shortcutsVisible then f.footer:Hide() else f.footer:Show() end
     for _, row in ipairs(f.rows) do row:Hide() end
-    local offset = map and (K.baseTray.layoutHeight + 8) or 0
+    local gridEnd = map and (K.baseTray.layoutHeight + 8) or 0
+    local offset = refreshFlagCarriers(f,mapID,gridEnd)
     for i, entry in ipairs(entries) do
         local row = f.rows[i]
         if not row then
@@ -298,7 +345,7 @@ function K.RefreshHUD()
         else row.bar:Hide() end
         row:SetHeight(height); row:Show(); offset = offset + height + 8
     end
-    if #entries == 0 then
+    if #entries == 0 and offset == gridEnd then
         f.empty:SetText(map and "No active requests or captures." or "Join a battleground, or try /kord test.")
         f.empty:ClearAllPoints(); f.empty:SetPoint("TOPLEFT",8,-offset-14)
         f.empty:Show(); offset = offset + 60

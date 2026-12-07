@@ -755,3 +755,13 @@ assert(K.WarsongFlagStatus("Horde")=="At base")
 event("CHAT_MSG_BG_SYSTEM_ALLIANCE","The Horde flag was picked up by Test!")
 event("CHAT_MSG_BG_SYSTEM_HORDE","The Horde flag was returned to its base.")
 assert(K.WarsongFlagStatus("Horde")=="At base")
+
+K.db.hudVisible=true; K.db.hudCollapsed=false; K.db.warCries=true
+K.SetDemo(true,1460)
+local carrierRow=K.hud.flagRows.Alliance
+assert(carrierRow:IsShown() and carrierRow.detail:GetText()=="Being carried")
+local sentBeforeCarrier=#sent
+carrierRow.action.scripts.OnClick()
+assert(#sent==sentBeforeCarrier)
+K.SetDemo(true,1461)
+assert(not carrierRow:IsShown())
