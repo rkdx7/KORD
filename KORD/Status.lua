@@ -96,10 +96,22 @@ function K.PaintEmblem(frame,track,size,point)
         frame:SetScript("OnUpdate",nil); frame.sweep:Hide()
     end
 end
+function K.CreateDestroyedMark(parent, anchor)
+    local mark = CreateFrame("Frame",nil,parent)
+    mark:SetFrameLevel(parent:GetFrameLevel()+5)
+    mark:SetPoint("CENTER",anchor,"CENTER")
+    local cross = mark:CreateTexture(nil,"OVERLAY")
+    cross:SetAllPoints()
+    cross:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
+    mark:Hide()
+    return mark
+end
+
 function K.BaseStatus(mapID,pointID)
     if mapID ~= K.DisplayMap() then return "Status unavailable" end
     local track=K.captureTracks[pointID]
     if not track then return K.maps[mapID].flags and "Flag objective" or "Status unavailable" end
+    if track.destroyed then return "Destroyed" end
     if not track.faction then return "Neutral / uncontrolled" end
     local playerFaction=K.demo and "Alliance" or ((GetPlayerFactionGroup and GetPlayerFactionGroup("player")) or (UnitFactionGroup and UnitFactionGroup("player")))
     local relation=track.faction==playerFaction and "ours" or "enemy"
@@ -170,6 +182,7 @@ function K.RefreshMinimapBases()
             b=CreateFrame("Button",nil,f); b:SetSize(50,64)
             b.emblem=K.CreateEmblem(b,26); b.emblem:SetPoint("TOP",0,-13)
             b.targetEffect=K.CreateTargetEffect(b.emblem)
+            b.destroyed=K.CreateDestroyedMark(b,b.emblem)
             b.title=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
             b.title:SetPoint("BOTTOM",0,0); b.title:SetWidth(50)
             b.signal=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
@@ -220,8 +233,17 @@ function K.RefreshMinimapBases()
         end
         local remaining = #badges-2
         if remaining>0 then badges = {badges[1],badges[2],"+" .. remaining} end
+        local track = K.captureTracks[point.id]
+        local destroyed = split and point.tower and track and track.destroyed
+        if destroyed then b.destroyed:SetSize(22,22); b.destroyed:Show()
+        else b.destroyed:Hide() end
+        local timer = split and track and track.contested and K.CaptureLabel(point.id,true)
+        if timer and timer:match("^~?%d+:%d%d$") then
+            local color = track.faction == "Horde" and "ffff8888" or "ff88bbff"
+            badges = {"|c" .. color .. timer .. "|r",badges[1]}
+        end
         b.signal:SetText(table.concat(badges," "))
-        K.PaintEmblem(b.emblem,K.captureTracks[point.id],26,point)
+        K.PaintEmblem(b.emblem,track,26,point)
         K.RefreshTargetEffect(b.targetEffect,mapID,point.id,26)
         b:Show()
     end

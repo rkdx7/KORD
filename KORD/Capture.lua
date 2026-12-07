@@ -13,7 +13,7 @@ function K.CaptureSnapshot(previous, snapshot, now)
     local nextTracks = {}
     for id, observation in pairs(snapshot) do
         local old = previous[id]
-        local track = { faction = observation.faction, contested = observation.contested }
+        local track = { faction = observation.faction, contested = observation.contested, destroyed = observation.destroyed }
         if observation.contested and not observation.noTimer then
             if observation.seconds and observation.seconds > 0 then
                 track.deadline = now + observation.seconds
@@ -35,12 +35,15 @@ function K.CaptureSnapshot(previous, snapshot, now)
         if old and old.contested == track.contested and old.faction == track.faction then track.alerted = old.alerted end
         nextTracks[id] = track
     end
+    for id, track in pairs(previous) do
+        if track.destroyed and not nextTracks[id] then nextTracks[id] = track end
+    end
     return nextTracks
 end
 function K.CaptureLabel(id, bothFactions)
     local track = K.captureTracks[id]
     local faction = K.demo and "Alliance" or ((GetPlayerFactionGroup and GetPlayerFactionGroup("player")) or (UnitFactionGroup and UnitFactionGroup("player")))
-    if not track or (not bothFactions and track.faction ~= faction) then return nil end
+    if not track or track.destroyed or (not bothFactions and track.faction ~= faction) then return nil end
     if not track.contested then
         if bothFactions and track.completedAt and GetTime() - track.completedAt < K.captureRetention then return "Secured" end
         return nil
@@ -63,6 +66,17 @@ local iconStates = {
     [9]={"Alliance",true},[11]={"Alliance",false},[12]={"Horde",true},[10]={"Horde",false},
     [17]={"Alliance",true},[18]={"Alliance",false},[19]={"Horde",true},[20]={"Horde",false},
 }
+-- Explicit destroyed tower entries in the client's POI icon sheet.
+local function destroyedTowerPOI(info)
+    local icon = info.textureIndex
+    if icon == 51 or icon == 53 or icon == 55 then return true end
+    local atlas = info.atlasName
+    if type(atlas) ~= "string" then return false end
+    atlas = atlas:lower()
+    return atlas:find("destroyed",1,true) ~= nil
+        and (atlas:find("tower",1,true) ~= nil or atlas:find("bunker",1,true) ~= nil)
+end
+
 function K.MatchObjectivePOI(mapID, poiID, info)
     if mapID == 1461 and type(info.textureIndex) == "number" then
         for base,id in pairs(families) do
@@ -76,7 +90,7 @@ function K.MatchObjectivePOI(mapID, poiID, info)
     -- Match localized POIs without an area ID only within their objective family.
     local icon = info.textureIndex
     if mapID ~= 1459 or not info.position or not info.position.GetXY then return end
-    local tower = icon == 9 or icon == 10 or icon == 11 or icon == 12
+    local tower = icon == 9 or icon == 10 or icon == 11 or icon == 12 or destroyedTowerPOI(info)
     local graveyard = icon == 4 or icon == 13 or icon == 14 or icon == 15
     if not tower and not graveyard then return end
     local x, y = info.position:GetXY()
@@ -217,7 +231,11 @@ function K.PollCaptures()
                 if mapID ~= 2524 and mapID ~= 1460 then
                     snapshot[point.id] = {faction=faction, contested=contested or false,
                         seconds=remaining(api,poiID), duration=K.maps[mapID].captureDuration or 61}
-                    if point.noCaptureTimer then snapshot[point.id].noTimer = true end
+                    if mapID == 1459 and point.tower and destroyedTowerPOI(info) then
+                        snapshot[point.id] = {destroyed=true, contested=false}
+                    elseif point.noCaptureTimer then
+                        snapshot[point.id].noTimer = true
+                    end
                 end
             end
         end
@@ -262,6 +280,7 @@ function K.DemoCaptures()
     end
     K.captureTracks.centerflag=nil
     if K.captureMap==1459 then
+        K.captureTracks.towerpoint={destroyed=true,contested=false}
         K.captureTracks.icewing={faction="Horde",contested=true,deadline=GetTime()+301,duration=301,estimated=true}
         for _,point in ipairs(points) do
             if point.boss then K.captureTracks[point.id]=nil end

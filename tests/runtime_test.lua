@@ -698,3 +698,20 @@ K.RefreshMinimapBases()
 for i,anchor in ipairs(originalAnchors) do
     assert(table.concat(K.baseTray.buttons[i].anchor,",")==anchor)
 end
+
+K.SetDemo(true,1459)
+for i,point in ipairs(K.maps[1459].points) do
+    if point.id=="icewing" then
+        assert(K.baseTray.buttons[i].signal:GetText():find("~5:01",1,true))
+    elseif point.id=="towerpoint" then
+        assert(K.baseTray.buttons[i].destroyed:IsShown() and K.pins[i].destroyed:IsShown())
+        assert(not K.CaptureLabel("towerpoint",true))
+    end
+end
+K.demo=false; K.CurrentMap=function() return 1459 end
+K.ResetCaptures()
+C_AreaPoiInfo.GetAreaPOIForMap=function() return {110} end
+C_AreaPoiInfo.GetAreaPOIInfo=function() return {name="Tour de test",textureIndex=53,
+    position={GetXY=function() return 0.502,0.653 end}} end
+now=10; K.PollCaptures()
+assert(K.captureTracks.towerpoint.destroyed and not K.captureTracks.towerpoint.contested)

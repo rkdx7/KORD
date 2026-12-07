@@ -477,6 +477,7 @@ function K.RefreshMap()
             pin.avoid=pin:CreateTexture(nil,"OVERLAY",nil,7)
             pin.avoid:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
             pin.avoid:SetSize(20,20); pin.avoid:SetPoint("TOPRIGHT",5,5)
+            pin.destroyed=K.CreateDestroyedMark(pin,pin)
             pin.isMapPin=true
             pin.targetEffect=K.CreateTargetEffect(pin)
             pin:SetSize(32, 32); surface(pin, colors.muted)
@@ -614,6 +615,10 @@ function K.RefreshMap()
         pin.count:SetText(enemies and tostring(enemies.count) or "")
         pin.idleIcon:Hide()
         local track=mapID==K.DisplayMap() and K.captureTracks[point.id] or nil
+        if mapID == 1459 and point.tower and track and track.destroyed then
+            pin.destroyed:SetSize(K.db.markerSize-6,K.db.markerSize-6)
+            pin.destroyed:Show()
+        else pin.destroyed:Hide() end
         K.PaintEmblem(pin.emblem,track,K.db.markerSize-6,point)
         if enemies then pin.emblem:Hide() else pin.emblem:Show() end
         if enemies and track and track.faction then
