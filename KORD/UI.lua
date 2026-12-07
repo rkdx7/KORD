@@ -230,6 +230,7 @@ function K.BuildSettings()
         b:SetScript("OnClick", function()
             K.db[key] = not K.db[key]
             if key == "animations" and not K.db[key] then K.StopEffects() end
+            if key == "warCries" then K.RefreshHUD() end
             if key=="showRanks" then
                 K.RefreshRanks()
                 if K.db.showRanks and K.CurrentMap() and RequestBattlefieldScoreData then RequestBattlefieldScoreData() end
@@ -242,7 +243,8 @@ function K.BuildSettings()
     toggle("Visual alerts", "visual", -88)
     toggle("Sound alerts", "sound", -124)
     toggle("Animations", "animations", -160)
-    button(f,"Introduce KORD to team",20,-284,400,function()
+    toggle("War Cries button", "warCries", -194)
+    button(f,"Introduce KORD to team",20,-322,400,function()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
         if not ok then K.Print(string.format(K.text.wait,delay)); return end
@@ -250,12 +252,12 @@ function K.BuildSettings()
         local sent,result=pcall(send,"[KORD] Coordinate attacks and defense for a better chance to win. github.com/rkdx7/KORD",IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) and "INSTANCE_CHAT" or "BATTLEGROUND")
         if not sent or result==false then K.Print("Team message failed.") end
     end)
-    local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -230)
-    button(f, "Change", 320, -220, 100, function()
+    local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -264)
+    button(f, "Change", 320, -254, 100, function()
         K.db.ttl = K.db.ttl == 30 and 60 or (K.db.ttl == 60 and 120 or 30)
         ttlLabel:SetText("Enemy report lifetime: " .. K.db.ttl .. "s")
     end)
-    label(f, "Help / defense: 60s   |   Target: 120s", 20, -252, "GameFontHighlightSmall")
+    label(f, "Help / defense: 60s   |   Target: 120s", 20, -286, "GameFontHighlightSmall")
     f=players
     toggle("BG rank by honor", "showRanks", -48)
     label(players,"Portrait and nameplate ranks use honor gained; ties share rank.",20,-89,"GameFontHighlightSmall")

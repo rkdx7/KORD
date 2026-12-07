@@ -16,6 +16,45 @@ local function control(parent, caption, x, callback)
     b:SetScript("OnClick", callback)
     return b
 end
+local function sendWarCry(cry)
+    if not K.db.warCries or not K.DisplayMap() then return end
+    local message = "[KORD] " .. cry
+    if K.demo then K.Print("[SIMULATION] " .. message); return end
+    local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
+    if not allowed then K.Print(string.format(K.text.wait, delay)); return end
+    local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+    local ok, result = pcall(send, message, "YELL")
+    if not ok or result == false then K.Print("War cry could not be sent.") end
+end
+
+local function openWarCries()
+    if not K.db.warCries or not K.DisplayMap() then return end
+    if K.warCryMenu then
+        local menu = K.warCryMenu
+        if menu:IsShown() then menu:Hide(); return end
+    else
+        local menu = K.MakeWindow("KORDWarCries", "KORD / War Cries", 235, 196)
+        menu.buttons = {}
+        for i = 1, 4 do
+            menu.buttons[i] = K.MakeButton(menu, "", 12, -46-(i-1)*35, 211, function(self)
+                sendWarCry(self.cry)
+                menu:Hide()
+            end)
+        end
+        K.warCryMenu = menu
+    end
+    local faction = (GetPlayerFactionGroup and GetPlayerFactionGroup("player"))
+        or (UnitFactionGroup and UnitFactionGroup("player"))
+    local menu = K.warCryMenu
+    for i, button in ipairs(menu.buttons) do
+        button.cry = i == 1 and (K.warCries[faction] or "For our team!") or K.warCries.shared[i-1]
+        button.caption:SetText(button.cry)
+    end
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT", K.hud, "TOPRIGHT", 6, 0)
+    menu:Show()
+end
+
 local function validNumber(n) return type(n) == "number" and n == n and math.abs(n) < 10000 end
 function K.BuildHUD()
     if K.hud then return end
@@ -60,9 +99,12 @@ function K.BuildHUD()
     f.content:SetSize(270, 1); f.scroll:SetScrollChild(f.content)
     f.empty = text(f.content, "No active requests or captures.", 8, -14)
     f.empty:SetWidth(254)
-    f.footer = text(f, "Drag header to move  |  ... Settings", 12, 0)
+    f.footer = text(f, "Drag header to move", 12, 0)
     f.footer:ClearAllPoints(); f.footer:SetPoint("BOTTOMLEFT", 12, 9)
     f.footer:SetTextColor(0.46, 0.55, 0.62)
+    f.warCryButton = K.MakeButton(f, "War Cries", 0, 0, 85, openWarCries)
+    f.warCryButton:ClearAllPoints(); f.warCryButton:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,4)
+    f.warCryButton:Hide()
     f.rows = {}
 end
 local function secondsLeft(report, now)
@@ -75,9 +117,17 @@ function K.RefreshHUD()
     if K.RefreshHUDSetting then K.RefreshHUDSetting() end
     local f = K.hud
     local _, instanceType = IsInInstance()
-    if (instanceType ~= "pvp" and not K.demo) or K.db.hudVisible == false then f:Hide(); return end
+    if (instanceType ~= "pvp" and not K.demo) or K.db.hudVisible == false then
+        if K.warCryMenu then K.warCryMenu:Hide() end
+        f:Hide(); return
+    end
     local mapID = K.DisplayMap()
     local map = K.maps[mapID]
+    if map and K.db.warCries and not K.db.hudCollapsed then f.warCryButton:Show()
+    else
+        f.warCryButton:Hide()
+        if K.warCryMenu then K.warCryMenu:Hide() end
+    end
     local now, entries = GetTime(), {}
     for _, point in ipairs(map and map.points or {}) do
         local report = K.State().reports[mapID .. ":" .. point.id]

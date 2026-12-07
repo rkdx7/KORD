@@ -48,6 +48,12 @@ K.maps = {
         {id="centerflag",name="Center Flag",short="Flag",flagMarker=true,x=0.514,y=0.525},
     } },
 }
+K.warCries = {
+    Alliance = "For the Alliance!",
+    Horde = "For the Horde!",
+    shared = {"To battle!", "Hold the line!", "Victory or death!"},
+}
+
 K.text = {
     tank="[KORD] %s: need a tank.",
     heal="[KORD] %s: need a healer.",

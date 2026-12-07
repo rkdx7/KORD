@@ -570,3 +570,20 @@ for i,point in ipairs(K.maps[1459].points) do
         assert(text:find("~5:01",1,true), "AV timer must coexist with shared reports")
     end
 end
+
+K.db.warCries=true
+K.db.hudVisible=true
+K.db.hudCollapsed=false
+for _, mapID in ipairs({1461,1460,1459,2524}) do
+    K.SetDemo(true,mapID)
+    assert(K.hud.warCryButton:IsShown())
+    K.hud.warCryButton.scripts.OnClick()
+    assert(K.warCryMenu:IsShown() and #K.warCryMenu.buttons==4)
+    local before=#sent
+    local button=K.warCryMenu.buttons[1]
+    button.scripts.OnClick(button)
+    assert(#sent==before and not K.warCryMenu:IsShown())
+end
+K.db.warCries=false
+K.RefreshHUD()
+assert(not K.hud.warCryButton:IsShown())
