@@ -607,7 +607,6 @@ assert(K.hud.warCryButton:IsShown() and K.hud.tacticsButton:IsShown())
 K.hud.tacticsButton.scripts.OnClick()
 local cryMenu=K.warCryMenu
 assert(cryMenu.tactics:IsShown() and not cryMenu.cries:IsShown())
-local farmButton=cryMenu.objectiveButtons[5]
-farmButton.scripts.OnClick(farmButton)
+local beforeTactics=#sent
 cryMenu.tacticsButtons[1].scripts.OnClick()
-assert(K.sim.reports["1461:farm"].focushealers and not cryMenu:IsShown())
+assert(#sent==beforeTactics and not next(K.sim.reports) and not cryMenu:IsShown())

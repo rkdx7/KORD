@@ -45,24 +45,11 @@ local function sendWarCry(cry)
     if not ok or result == false then K.Print("War cry could not be sent.") end
 end
 
-local function selectTacticalPoint(menu, point)
-    menu.point = point
-    menu.objectiveLabel:SetText(point and point.name or "Select an objective")
-    for _, button in ipairs(menu.tacticsButtons) do
-        if point then button:Enable() else button:Disable() end
-        button.caption:SetAlpha(point and 1 or 0.45)
-    end
-    for _, button in ipairs(menu.objectiveButtons) do
-        local color = button.point == point and warGold or warBlue
-        styleWarButton(button,color)
-    end
-end
-
 local function showWarCryPage(menu, tactics)
     menu.tacticsPage = tactics
     if tactics then menu.cries:Hide(); menu.tactics:Show()
     else menu.tactics:Hide(); menu.cries:Show() end
-    menu:SetHeight(tactics and 352 or 250)
+    menu:SetHeight(tactics and 215 or 250)
     styleWarButton(menu.criesTab,tactics and warBlue or warGold)
     styleWarButton(menu.tacticsTab,tactics and warGold or warBlue)
 end
@@ -92,34 +79,23 @@ local function buildWarCryMenu()
         end)
     end
 
-    menu.objectiveLabel = text(menu.tactics,"",12,-81)
-    menu.objectiveLabel:SetWidth(242)
-    menu.objectiveLabel:SetTextColor(0.94,0.81,0.53)
-    local scroll = CreateFrame("ScrollFrame",nil,menu.tactics,"UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT",12,-113); scroll:SetSize(216,112)
-    menu.objectiveScroll = scroll
-    menu.objectiveList = CreateFrame("Frame",nil,scroll)
-    menu.objectiveList:SetSize(216,112); scroll:SetScrollChild(menu.objectiveList)
-    menu.objectiveButtons = {}
+    menu.tacticsChannelLabel = text(menu.tactics,"",12,-81)
+    menu.tacticsChannelLabel:SetTextColor(0.74,0.75,0.77)
     menu.tacticsButtons = {}
-    for i,spec in ipairs(K.tacticalSignals) do
-        local kind = spec[1]
-        local button = K.MakeButton(menu.tactics,spec[2],12,-238-(i-1)*34,242,function()
-            if K.db.warCries and menu.point and menu.mapID == K.DisplayMap() then
-                K.Send(menu.mapID,menu.point.id,kind,0)
-                menu:Hide()
-            end
+    local cries = {"Focus healers!", "Focus fire!", "Fall back and regroup!"}
+    for i, cry in ipairs(cries) do
+        local button = K.MakeButton(menu.tactics,cry,12,-100-(i-1)*35,242,function()
+            sendWarCry(cry)
+            menu:Hide()
         end)
-        styleWarButton(button,kind == "retreat" and warRed or warGold)
+        styleWarButton(button,i == 3 and warRed or warGold)
         menu.tacticsButtons[i] = button
     end
     return menu
 end
 
 local function openWarCries(tactics)
-    local mapID = K.DisplayMap()
-    local map = K.maps[mapID]
-    if not K.db.warCries or not map then return end
+    if not K.db.warCries or not K.DisplayMap() then return end
     if not K.warCryMenu then K.warCryMenu = buildWarCryMenu() end
     if K.warCryMenu:IsShown() and K.warCryMenu.tacticsPage == tactics then
         K.warCryMenu:Hide()
@@ -137,27 +113,7 @@ local function openWarCries(tactics)
         button.cry = i == 1 and (K.warCries[faction] or "For our team!") or K.warCries.shared[i-1]
         button.caption:SetText(button.cry)
     end
-    if menu.mapID ~= mapID then
-        menu.mapID, menu.point = mapID, false
-        for _,button in ipairs(menu.objectiveButtons) do button:Hide(); button.point=nil end
-        for i,point in ipairs(map.points) do
-            local button = menu.objectiveButtons[i]
-            if not button then
-                button = K.MakeButton(menu.objectiveList,"",0,-(i-1)*32,216,function(self)
-                    selectTacticalPoint(menu,self.point)
-                end)
-                menu.objectiveButtons[i] = button
-            end
-            button.point = point
-            button.caption:SetText(point.name)
-            button:Show()
-        end
-        menu.objectiveList:SetHeight(#map.points*32)
-        menu.objectiveScroll:SetVerticalScroll(0)
-    end
-    local action = K.action
-    local last = action and action.mapID == mapID and action.point
-    selectTacticalPoint(menu,menu.point or last or nil)
+    menu.tacticsChannelLabel:SetText(K.demo and "Simulation only" or "Click a tactic to yell nearby")
     showWarCryPage(menu,tactics)
     menu:ClearAllPoints()
     local hudRight = K.hud:GetRight()
