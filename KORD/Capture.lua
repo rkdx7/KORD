@@ -88,6 +88,31 @@ local function locate(mapID, poiID, info)
         return closest
     end
 end
+local function updatePosition(point, info)
+    if not info.position or not info.position.GetXY then return end
+    local x, y = info.position:GetXY()
+    if type(x) == "number" and type(y) == "number" and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+        point.liveX, point.liveY = x, y
+    end
+end
+
+function K.RefreshAlteracPreviewPositions()
+    local api = C_AreaPoiInfo
+    if not api or not api.GetAreaPOIForMap or not api.GetAreaPOIInfo then return end
+    local now = GetTime()
+    if now < (K.alteracPreviewPollAt or 0) then return end
+    K.alteracPreviewPollAt = now + 1
+    local ok, ids = pcall(api.GetAreaPOIForMap, 1459)
+    if not ok or type(ids) ~= "table" then return end
+    for _, poiID in ipairs(ids) do
+        local valid, info = pcall(api.GetAreaPOIInfo, 1459, poiID)
+        if valid and type(info) == "table" then
+            local point = locate(1459, poiID, info)
+            if point then updatePosition(point, info) end
+        end
+    end
+end
+
 function K.PollCaptures()
     if K.demo then
         -- Simulate the server confirmation one second after the demo timer.
@@ -119,12 +144,7 @@ function K.PollCaptures()
             local point,status = locate(mapID,poiID,info)
             if point then
                 names[point.id] = info.name
-                if info.position and info.position.GetXY then
-                    local x,y = info.position:GetXY()
-                    if type(x)=="number" and type(y)=="number" and x>=0 and x<=1 and y>=0 and y<=1 then
-                        point.liveX,point.liveY = x,y
-                    end
-                end
+                updatePosition(point, info)
                 local faction,contested
                 if status then
                     faction = (status==1 or status==2) and "Alliance" or ((status==3 or status==4) and "Horde" or nil)

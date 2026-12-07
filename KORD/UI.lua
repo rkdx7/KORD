@@ -378,6 +378,27 @@ local function hidePins()
     for _, pin in ipairs(K.pins) do pin:Hide() end
     if K.action and K.action.mapAnchored then K.action:Hide() end
 end
+local strataOrder = {
+    BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4,
+    DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8,
+}
+
+local function markerLayer(canvas)
+    local strata = canvas:GetFrameStrata()
+    local level = canvas:GetFrameLevel() + 30
+    for _, child in ipairs({canvas:GetChildren()}) do
+        if child.isMapPin ~= true and child:IsShown() then
+            local childStrata = child:GetFrameStrata()
+            if (strataOrder[childStrata] or 0) > (strataOrder[strata] or 0) then
+                strata, level = childStrata, child:GetFrameLevel() + 1
+            elseif childStrata == strata then
+                level = math.max(level, child:GetFrameLevel() + 1)
+            end
+        end
+    end
+    return strata, level
+end
+
 function K.RefreshMap()
     K.RefreshAction()
     local map = WorldMapFrame
@@ -390,7 +411,8 @@ function K.RefreshMap()
     if not canvas then hidePins(); return end
     local width, height = canvas:GetWidth(), canvas:GetHeight()
     if width <= 0 or height <= 0 then hidePins(); return end
-    local pinLevel=canvas:GetFrameLevel()+30
+    if mapID==1459 and (K.demo or K.CurrentMap()~=mapID) then K.RefreshAlteracPreviewPositions() end
+    local strata,pinLevel=markerLayer(canvas)
     local levels=map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
     if levels and levels.GetValidFrameLevel then
         local key="PIN_FRAME_LEVEL_AREA_POI"
@@ -469,6 +491,10 @@ function K.RefreshMap()
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:AddLine("KORD / " .. self.point.name)
                 GameTooltip:AddLine(K.BaseStatus(self.mapID,self.point.id),1,1,1)
+                if self.mapID == 1459 and self.mapID == K.DisplayMap() then
+                    local capture = K.CaptureLabel(self.point.id, true)
+                    if capture then GameTooltip:AddLine("Capture: " .. capture, unpack(colors.teal)) end
+                end
                 GameTooltip:AddLine("Click to send a signal. The KORD icon means no recent enemy report.", 1, 1, 1)
                 GameTooltip:AddLine("Alpha: verify placement in game.", 1, 0.7, 0.2)
                 local row = K.State().reports[self.mapID .. ":" .. self.point.id]
@@ -488,6 +514,7 @@ function K.RefreshMap()
         K.RefreshTargetEffect(pin.targetEffect,mapID,point.id,K.db.markerSize)
         local native=objectives[point.poi]
         pin:SetParent(canvas)
+        if strata and pin:GetFrameStrata()~=strata then pin:SetFrameStrata(strata) end
         local wanted=math.max(pinLevel,native and native:GetFrameLevel()+2 or 0)
         if pin:GetFrameLevel()~=wanted then pin:SetFrameLevel(wanted) end
         -- A preview outside the instance can still query individual map POIs.
@@ -538,6 +565,11 @@ function K.RefreshMap()
             if capture then requests[#requests + 1] = "Capture: " .. capture end
         end
         pin.help:SetText(table.concat(requests, "\n"))
+        if mapID==1459 then
+            local capture=mapID==K.DisplayMap() and K.CaptureLabel(point.id,true)
+            pin.title:SetText("")
+            pin.help:SetText(capture and capture:match("^~?%d+:%d%d$") or "")
+        end
         if follow or (x and y) then pin:Show() else pin:Hide() end
     end
     for i = #data.points + 1, #K.pins do K.pins[i]:Hide() end
