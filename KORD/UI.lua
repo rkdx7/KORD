@@ -547,7 +547,7 @@ function K.RefreshMap()
         pin.title:ClearAllPoints()
         if point.id == "northbunker" then pin.title:SetPoint("BOTTOM",pin,"TOP",0,4)
         elseif east then pin.title:SetPoint("LEFT",pin,"RIGHT",4,0)
-        elseif west then pin.title:SetPoint("RIGHT",pin,"LEFT",-4,0)
+        elseif west or point.id == "galvangar" then pin.title:SetPoint("RIGHT",pin,"LEFT",-4,0)
         else pin.title:SetPoint("TOP",pin,"BOTTOM",0,-4) end
         if follow then pin:SetPoint("CENTER",native,"CENTER")
         elseif x and y then
