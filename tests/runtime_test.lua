@@ -598,3 +598,14 @@ UnitFactionGroup, GetPlayerFactionGroup = oldFactionGroup, oldPlayerFactionGroup
 K.db.warCries=false
 K.RefreshHUD()
 assert(not K.hud.warCryButton:IsShown())
+
+K.db.warCries=true
+K.SetDemo(true,1461)
+K.hud.warCryButton.scripts.OnClick()
+local cryMenu=K.warCryMenu
+cryMenu.tacticsTab.scripts.OnClick()
+assert(cryMenu.tactics:IsShown() and not cryMenu.cries:IsShown())
+local farmButton=cryMenu.objectiveButtons[5]
+farmButton.scripts.OnClick(farmButton)
+cryMenu.tacticsButtons[1].scripts.OnClick()
+assert(K.sim.reports["1461:farm"].focushealers and not cryMenu:IsShown())

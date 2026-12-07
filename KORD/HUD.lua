@@ -45,25 +45,77 @@ local function sendWarCry(cry)
     if not ok or result == false then K.Print("War cry could not be sent.") end
 end
 
-local function openWarCries()
-    if not K.db.warCries or not K.DisplayMap() then return end
-    if K.warCryMenu then
-        local menu = K.warCryMenu
-        if menu:IsShown() then menu:Hide(); return end
-    else
-        local menu = K.MakeWindow("KORDWarCries", "War Cries", 230, 219)
-        menu:SetBackdropBorderColor(warGold[1], warGold[2], warGold[3], 0.85)
-        menu.channelLabel = text(menu, "", 12, -48)
-        menu.channelLabel:SetTextColor(0.74, 0.75, 0.77)
-        menu.buttons = {}
-        for i = 1, 4 do
-            menu.buttons[i] = K.MakeButton(menu, "", 12, -68-(i-1)*35, 206, function(self)
-                sendWarCry(self.cry)
-                menu:Hide()
-            end)
-        end
-        K.warCryMenu = menu
+local function selectTacticalPoint(menu, point)
+    menu.point = point
+    menu.objectiveLabel:SetText(point and point.name or "Select an objective")
+    for _, button in ipairs(menu.tacticsButtons) do
+        if point then button:Enable() else button:Disable() end
+        button.caption:SetAlpha(point and 1 or 0.45)
     end
+    for _, button in ipairs(menu.objectiveButtons) do
+        local color = button.point == point and warGold or warBlue
+        styleWarButton(button,color)
+    end
+end
+
+local function showWarCryPage(menu, tactics)
+    menu.tacticsPage = tactics
+    if tactics then menu.cries:Hide(); menu.tactics:Show()
+    else menu.tactics:Hide(); menu.cries:Show() end
+    menu:SetHeight(tactics and 352 or 250)
+    styleWarButton(menu.criesTab,tactics and warBlue or warGold)
+    styleWarButton(menu.tacticsTab,tactics and warGold or warBlue)
+end
+
+local function buildWarCryMenu()
+    local menu = K.MakeWindow("KORDWarCries", "War Cries", 266, 250)
+    menu:SetBackdropBorderColor(warGold[1], warGold[2], warGold[3], 0.85)
+    menu.cries = CreateFrame("Frame",nil,menu)
+    menu.cries:SetAllPoints(menu)
+    menu.tactics = CreateFrame("Frame",nil,menu)
+    menu.tactics:SetAllPoints(menu)
+    menu.criesTab = K.MakeButton(menu,"Cries",12,-44,116,function() showWarCryPage(menu,false) end)
+    menu.tacticsTab = K.MakeButton(menu,"Tactics",136,-44,118,function() showWarCryPage(menu,true) end)
+    menu.channelLabel = text(menu.cries,"",12,-81)
+    menu.channelLabel:SetTextColor(0.74,0.75,0.77)
+    menu.buttons = {}
+    for i = 1,4 do
+        menu.buttons[i] = K.MakeButton(menu.cries,"",12,-100-(i-1)*35,242,function(self)
+            sendWarCry(self.cry)
+            menu:Hide()
+        end)
+    end
+
+    menu.objectiveLabel = text(menu.tactics,"",12,-81)
+    menu.objectiveLabel:SetWidth(242)
+    menu.objectiveLabel:SetTextColor(0.94,0.81,0.53)
+    local scroll = CreateFrame("ScrollFrame",nil,menu.tactics,"UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT",12,-113); scroll:SetSize(216,112)
+    menu.objectiveScroll = scroll
+    menu.objectiveList = CreateFrame("Frame",nil,scroll)
+    menu.objectiveList:SetSize(216,112); scroll:SetScrollChild(menu.objectiveList)
+    menu.objectiveButtons = {}
+    menu.tacticsButtons = {}
+    for i,spec in ipairs(K.tacticalSignals) do
+        local kind = spec[1]
+        local button = K.MakeButton(menu.tactics,spec[2],12,-238-(i-1)*34,242,function()
+            if K.db.warCries and menu.point and menu.mapID == K.DisplayMap() then
+                K.Send(menu.mapID,menu.point.id,kind,0)
+                menu:Hide()
+            end
+        end)
+        styleWarButton(button,kind == "retreat" and warRed or warGold)
+        menu.tacticsButtons[i] = button
+    end
+    return menu
+end
+
+local function openWarCries()
+    local mapID = K.DisplayMap()
+    local map = K.maps[mapID]
+    if not K.db.warCries or not map then return end
+    if not K.warCryMenu then K.warCryMenu = buildWarCryMenu() end
+    if K.warCryMenu:IsShown() then K.warCryMenu:Hide(); return end
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     if not K.warCries[faction] and GetPlayerFactionGroup then
         faction = GetPlayerFactionGroup("player")
@@ -76,6 +128,28 @@ local function openWarCries()
         button.cry = i == 1 and (K.warCries[faction] or "For our team!") or K.warCries.shared[i-1]
         button.caption:SetText(button.cry)
     end
+    if menu.mapID ~= mapID then
+        menu.mapID, menu.point = mapID, false
+        for _,button in ipairs(menu.objectiveButtons) do button:Hide(); button.point=nil end
+        for i,point in ipairs(map.points) do
+            local button = menu.objectiveButtons[i]
+            if not button then
+                button = K.MakeButton(menu.objectiveList,"",0,-(i-1)*32,216,function(self)
+                    selectTacticalPoint(menu,self.point)
+                end)
+                menu.objectiveButtons[i] = button
+            end
+            button.point = point
+            button.caption:SetText(point.name)
+            button:Show()
+        end
+        menu.objectiveList:SetHeight(#map.points*32)
+        menu.objectiveScroll:SetVerticalScroll(0)
+    end
+    local action = K.action
+    local last = action and action.mapID == mapID and action.point
+    selectTacticalPoint(menu,menu.point or last or nil)
+    showWarCryPage(menu,menu.tacticsPage == true)
     menu:ClearAllPoints()
     menu:SetPoint("BOTTOMRIGHT", K.hud.warCryButton, "TOPRIGHT", 0, 6)
     menu:Show()
