@@ -36,7 +36,7 @@ K.maps = {
         {id="vanndar",name="Vanndar Stormpike",short="Vanndar",boss=true,x=0.430,y=0.127},
         {id="drekthar",name="Drek'Thar",short="Drek'Thar",boss=true,x=0.492,y=0.867},
         {id="irondeep",name="Irondeep Mine",previewX=0.49,previewY=0.18,area=2957, noCaptureTimer=true},
-        {id="coldtooth",name="Coldtooth Mine",previewX=0.42,previewY=0.8,area=2963, noCaptureTimer=true},
+        {id="coldtooth",name="Coldtooth Mine",fallbackX=0.466,fallbackY=0.720,area=2963, noCaptureTimer=true},
     } },
     [2524] = { name = "Darkspear Islands", instance = 2997, flags = true, captureDuration = 60, points = {
         {id="camp",name="Camp",poi=8768,fallbackX=0.59,fallbackY=0.635},
