@@ -6,7 +6,7 @@
 
 KORD helps teams win more WoW Forever battlegrounds through better coordination. Send enemy counts, call for reinforcements, and mark areas **Clear** from the map without typing mid-fight.
 
-## Version 1.0.1
+## Version 1.0.2
 
 Manual coordination now has an initial set of objectives on all four battlegrounds: five Arathi Basin bases, three Warsong Gulch callouts, eight Alterac towers and bunkers, seven graveyards, two mines, four bosses and captains, and four Darkspear bases plus the center flag.
 
@@ -89,7 +89,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.1.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.2.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.

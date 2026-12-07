@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+- Warsong Gulch has faction-colored flag icons that pulse when taken or dropped, with a brief effect after a score is announced.
+- Alterac Valley objective icons stay in fixed grid positions as control changes. Capture timers appear above contested objectives when the client provides sufficient timing data.
+- Confirmed destroyed Alterac towers and bunkers receive a red cross on the map and in the battlefield panel.
+- Shorten the Dun Baldar bunker labels and restore Alterac map markers for the conflicting legacy visibility settings.
+- Improve how Darkspear Islands matches flag-independent base ownership to objective icons. Use `/kord bases` in the battleground to inspect client data.
+
 ## 1.0.1
 
 - Center the Arathi Basin time estimate above the scoreboard and keep the ETA label separate.
