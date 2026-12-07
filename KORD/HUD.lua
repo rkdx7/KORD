@@ -76,6 +76,12 @@ local function buildWarCryMenu()
     menu.tactics:SetAllPoints(menu)
     menu.criesTab = K.MakeButton(menu,"Cries",12,-44,116,function() showWarCryPage(menu,false) end)
     menu.tacticsTab = K.MakeButton(menu,"Tactics",136,-44,118,function() showWarCryPage(menu,true) end)
+    local tabLevel = math.max(menu.cries:GetFrameLevel(),menu.tactics:GetFrameLevel())+1
+    for _,tab in ipairs({menu.criesTab,menu.tacticsTab}) do
+        tab:SetFrameLevel(tabLevel)
+        tab:EnableMouse(true)
+        tab:RegisterForClicks("LeftButtonUp")
+    end
     menu.channelLabel = text(menu.cries,"",12,-81)
     menu.channelLabel:SetTextColor(0.74,0.75,0.77)
     menu.buttons = {}
@@ -178,7 +184,9 @@ function K.BuildHUD()
     if not validNumber(x) or not validNumber(y) then x, y = 300, 100 end
     f:SetPoint("TOPLEFT", UIParent, "CENTER", x, y)
     local header = CreateFrame("Frame", nil, f)
-    header:SetPoint("TOPLEFT"); header:SetPoint("TOPRIGHT", -76, 0); header:SetHeight(48)
+    -- Keep the mouse-enabled drag area clear of the header buttons.
+    header:SetPoint("TOPLEFT")
+    header:SetSize(100,48)
     header:EnableMouse(true); header:RegisterForDrag("LeftButton")
     f.header = header
     header:SetScript("OnDragStart", function() f:StartMoving() end)
@@ -218,7 +226,11 @@ function K.BuildHUD()
     f.tacticsButton = K.MakeButton(f, "Tactics", 168, -6, 64, function() openWarCries(true) end)
     f.tacticsButton:SetHeight(22)
     styleWarButton(f.tacticsButton, warBlue)
-    f.warCryButton:Hide(); f.tacticsButton:Hide()
+    for _,button in ipairs({f.warCryButton,f.tacticsButton}) do
+        button:EnableMouse(true)
+        button:RegisterForClicks("LeftButtonUp")
+        button:Hide()
+    end
     f.rows = {}
 end
 local function secondsLeft(report, now)
