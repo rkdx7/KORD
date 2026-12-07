@@ -375,13 +375,13 @@ K.demo=false
 local currentMap=K.CurrentMap
 K.CurrentMap=function() return 2524 end
 K.ResetCaptures()
-C_AreaPoiInfo.GetAreaPOIForMap=function() return {8768,8771,8772,8773} end
+C_AreaPoiInfo.GetAreaPOIForMap=function() return {} end
 C_AreaPoiInfo.GetAreaPOIInfo=function(_,id)
     return {name=({[8768]='Campement',[8771]='Ruines',[8772]='Tour',[8773]='Crique'})[id],position={GetXY=function() return 0.3,0.4 end}}
 end
 C_UIWidgetManager={GetDoubleStateIconRowVisualizationInfo=function() return {
     leftIcons={{iconState=2,state2Tooltip='Alliance a capturé Campement'}},
-    rightIcons={{iconState=1,state2Tooltip='Horde a capturé Ruines'}}} end}
+    rightIcons={{iconState=1,state1Tooltip='Horde attaque Ruines',state2Tooltip=''}}} end}
 K.PollCaptures()
 assert(K.captureTracks.camp.faction=='Alliance' and not K.captureTracks.camp.contested)
 assert(K.captureTracks.ruins.faction=='Horde' and K.captureTracks.ruins.contested)

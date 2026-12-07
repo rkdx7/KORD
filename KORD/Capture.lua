@@ -136,16 +136,29 @@ function K.PollCaptures()
     if now < (K.capturePollAt or 0) then return end
     K.capturePollAt = now + 1
     local api = C_AreaPoiInfo
-    if not api or not api.GetAreaPOIForMap or not api.GetAreaPOIInfo then return end
-    local ok,ids = pcall(api.GetAreaPOIForMap,mapID)
-    if not ok or type(ids) ~= "table" or #ids == 0 then return end
+    local ids = {}
+    if mapID == 2524 then
+        -- The widget can report ownership even when the map POI list is empty.
+        for _, point in ipairs(K.maps[mapID].points) do
+            if point.poi then ids[#ids+1] = point.poi end
+        end
+    elseif api and api.GetAreaPOIForMap then
+        local ok, listed = pcall(api.GetAreaPOIForMap,mapID)
+        if ok and type(listed) == "table" then ids = listed end
+    end
     local snapshot, names = {}, {}
+    if mapID == 2524 then
+        for _, point in ipairs(K.maps[mapID].points) do
+            if point.poi then names[point.id] = point.name end
+        end
+    end
     for _,poiID in ipairs(ids) do
-        local valid,info = pcall(api.GetAreaPOIInfo,mapID,poiID)
+        local valid,info
+        if api and api.GetAreaPOIInfo then valid,info = pcall(api.GetAreaPOIInfo,mapID,poiID) end
         if valid and type(info) == "table" then
             local point,status = K.MatchObjectivePOI(mapID,poiID,info)
             if point then
-                names[point.id] = info.name
+                names[point.id] = info.name or names[point.id]
                 updatePosition(point, info)
                 local faction,contested
                 if status then
@@ -168,9 +181,16 @@ function K.PollCaptures()
             for id in pairs(names) do snapshot[id] = {contested=false} end
             for _,side in ipairs({{"leftIcons","Alliance"},{"rightIcons","Horde"}}) do
                 for _,icon in ipairs(widget[side[1]] or {}) do
-                    if type(icon.state2Tooltip)=="string" and icon.state2Tooltip~="" then
+                    if icon.iconState==1 or icon.iconState==2 then
+                        local tooltip = icon.state2Tooltip
+                        local currentTooltip = icon.state1Tooltip
                         for id,name in pairs(names) do
-                            if type(name)=="string" and name~="" and icon.state2Tooltip:find(name,1,true) and (icon.iconState==1 or icon.iconState==2) then
+                            local point = K.Point(mapID,id)
+                            local function mentionsBase(value)
+                                return type(value)=="string" and
+                                    ((name and name~="" and value:find(name,1,true)) or value:find(point.name,1,true))
+                            end
+                            if mentionsBase(tooltip) or mentionsBase(currentTooltip) then
                                 if not snapshot[id].contested or icon.iconState==1 then
                                     snapshot[id]={faction=side[2],contested=icon.iconState==1,duration=60}
                                 end
