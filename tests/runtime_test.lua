@@ -638,3 +638,18 @@ SlashCmdList.KORD("ranks on")
 assert(K.db.showRanks and K.RankStatus():find("players: 2",1,true))
 SlashCmdList.KORD("ranks off")
 assert(not K.db.showRanks)
+
+-- A partially protected scoreboard must never produce a misleading ranking.
+local publicScores=C_PvP.GetScoreInfo
+C_PvP.GetScoreInfo=function(index)
+    if index==2 then return {name="Opponent-Realm",honorGained=999} end
+    return publicScores(index)
+end
+issecretvalue=function(value) return value==999 end
+SlashCmdList.KORD("ranks on")
+assert(K.RankStatus():find("restricting",1,true))
+assert(not frames[firstBadge]:IsShown() and not frames[firstBadge+2]:IsShown())
+issecretvalue=nil
+C_PvP.GetScoreInfo=publicScores
+K.RefreshRanks()
+assert(K.RankStatus():find("players: 2",1,true))

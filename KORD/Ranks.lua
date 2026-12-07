@@ -3,6 +3,7 @@ local badges, plateUnits = {}, {}
 local ranksByName, ranksByGUID = {}, {}
 local nextScoreRequest = 0
 local rankedPlayers = 0
+local scoresRestricted = false
 
 local function enabled()
     return K.db and K.db.showRanks and not K.demo and K.CurrentMap()
@@ -69,27 +70,44 @@ end
 local function readScore(index)
     if C_PvP and C_PvP.GetScoreInfo then
         local ok, info = pcall(C_PvP.GetScoreInfo, index)
-        if ok and readable(info) and info and readable(info.honorGained) and type(info.honorGained)=="number" then
-            return info.name, info.honorGained, info.guid
+        if ok and not readable(info) then
+            scoresRestricted = true
+            return
+        end
+        if ok and info then
+            if not readable(info.honorGained) then
+                scoresRestricted = true
+                return
+            end
+            if type(info.honorGained)=="number" then return info.name, info.honorGained, info.guid end
         end
     end
     if GetBattlefieldScore then
         local ok, name, _, _, _, honor = pcall(GetBattlefieldScore, index)
-        if ok and readable(honor) then return name, honor end
+        if ok then
+            if not readable(honor) then scoresRestricted = true
+            else return name, honor end
+        end
     end
 end
 
 function K.RefreshRanks()
     ranksByName, ranksByGUID = {}, {}
     rankedPlayers = 0
+    scoresRestricted = false
     local count = enabled() and GetNumBattlefieldScores and GetNumBattlefieldScores()
-    if readable(count) and type(count) == "number" then
+    if not readable(count) then scoresRestricted = true end
+    if not scoresRestricted and type(count) == "number" then
         local list = {}
         for i = 1, count do
             local name, honor, guid = readScore(i)
             if readable(name) and name and type(honor)=="number" then
                 list[#list+1] = {id=K.Identity(name), honor=honor, guid=readable(guid) and guid or nil}
             end
+        end
+        if scoresRestricted then
+            draw()
+            return
         end
         rankedPlayers = #list
         table.sort(list, function(a,b) return a.honor>b.honor end)
@@ -112,6 +130,7 @@ end
 function K.RankStatus()
     if not K.db.showRanks then return "Rank badges: OFF. Use /kord ranks on." end
     if not enabled() then return "Rank badges: ON. Enter a supported battleground." end
+    if scoresRestricted then return "Rank badges: ON. WoW is restricting battleground scores." end
     if rankedPlayers == 0 then return "Rank badges: ON. No readable honor scores yet." end
     return string.format("Rank badges: ON. Ranked scoreboard players: %d.",rankedPlayers)
 end
@@ -128,9 +147,15 @@ local f=CreateFrame("Frame")
 for _, event in ipairs({"UPDATE_BATTLEFIELD_SCORE","PLAYER_ENTERING_WORLD","NAME_PLATE_UNIT_ADDED","NAME_PLATE_UNIT_REMOVED","PLAYER_TARGET_CHANGED","PLAYER_FOCUS_CHANGED"}) do
     f:RegisterEvent(event)
 end
+-- Some clients expose the completion event separately from the scoreboard refresh.
+pcall(f.RegisterEvent,f,"PVP_MATCH_COMPLETE")
 f:SetScript("OnEvent",function(_,event,unit)
     if event=="PLAYER_ENTERING_WORLD" then
         plateUnits={}
+        nextScoreRequest=0
+        K.RequestRanks()
+        K.RefreshRanks()
+    elseif event=="PVP_MATCH_COMPLETE" then
         nextScoreRequest=0
         K.RequestRanks()
         K.RefreshRanks()
