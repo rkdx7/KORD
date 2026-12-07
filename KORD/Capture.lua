@@ -190,7 +190,8 @@ function K.DemoCaptures()
     if K.captureMap == 1460 then return end
     for i,point in ipairs(points) do
         local faction = i%2==0 and "Horde" or "Alliance"
-        K.captureTracks[point.id] = {faction=point.tower or faction,contested=i<=2,
+        if K.captureMap==1459 then faction=point.homeFaction or point.tower end
+        K.captureTracks[point.id] = {faction=faction,contested=i<=2,
             deadline=i<=2 and (GetTime()+ (i==1 and 61 or 45)) or nil, estimated=true,duration=61}
     end
     K.captureTracks.centerflag=nil

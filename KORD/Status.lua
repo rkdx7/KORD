@@ -135,12 +135,24 @@ function K.RefreshMinimapBases()
         f:SetBackdropColor(0.025,0.04,0.055,0.90)
         local title=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
         title:SetPoint("TOPLEFT",8,-7); title:SetText("BASES / Click to coordinate")
+        f.factions={}
+        for i,heading in ipairs({{"Alliance",57,0.48,0.72,1},{"Neutral",135,0.75,0.75,0.75},{"Horde",213,1,0.49,0.49}}) do
+            local caption=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+            caption:SetPoint("TOPLEFT",heading[2]-32,-25); caption:SetWidth(64)
+            caption:SetText(heading[1]); caption:SetTextColor(heading[3],heading[4],heading[5])
+            f.factions[i]=caption
+        end
         f.buttons={}
     end
     local f=K.baseTray
     if not data then f:Hide(); return end
     local now = GetTime()
     local reports = K.State().reports
+    local split = mapID == 1459
+    local groups = {Alliance=0,Horde=0,Neutral=0}
+    for _,caption in ipairs(f.factions) do
+        if split then caption:Show() else caption:Hide() end
+    end
     for i = #data.points+1, #f.buttons do f.buttons[i]:Hide() end
     for i,point in ipairs(data.points) do
         local b=f.buttons[i]
@@ -173,7 +185,19 @@ function K.RefreshMinimapBases()
             f.buttons[i]=b
         end
         b.mapID,b.point=mapID,point
-        b:SetPoint("TOPLEFT",4+((i-1)%5)*53,-25-math.floor((i-1)/5)*68)
+        b:ClearAllPoints()
+        if split then
+            local track = K.captureTracks[point.id]
+            local faction = (track and track.faction) or point.tower or point.homeFaction
+            local group = (faction == "Alliance" or faction == "Horde") and faction or "Neutral"
+            local slot = groups[group]
+            groups[group] = slot+1
+            local columns = group == "Neutral" and 1 or 2
+            local left = group == "Alliance" and 4 or (group == "Horde" and 163 or 110)
+            b:SetPoint("TOPLEFT",left+(slot%columns)*53,-42-math.floor(slot/columns)*68)
+        else
+            b:SetPoint("TOPLEFT",4+((i-1)%5)*53,-25-math.floor((i-1)/5)*68)
+        end
         b.title:SetText(point.short or point.name)
         local row = reports[mapID .. ":" .. point.id]
         local badges = {}
@@ -193,5 +217,9 @@ function K.RefreshMinimapBases()
         b:Show()
     end
     f.layoutHeight=30+math.ceil(#data.points/5)*68
+    if split then
+        local rows = math.max(math.ceil(groups.Alliance/2), math.ceil(groups.Horde/2), groups.Neutral)
+        f.layoutHeight=47+rows*68
+    end
     f:SetHeight(f.layoutHeight); f:Show()
 end
