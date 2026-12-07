@@ -16,6 +16,24 @@ local function control(parent, caption, x, callback)
     b:SetScript("OnClick", callback)
     return b
 end
+local warGold = {0.94, 0.73, 0.39}
+local warBlue = {0.43, 0.70, 1}
+local warRed = {1, 0.46, 0.41}
+
+local function styleWarButton(button, color)
+    button:SetBackdropColor(0.10, 0.08, 0.05, 0.98)
+    button:SetBackdropBorderColor(color[1], color[2], color[3], 0.7)
+    button.caption:SetTextColor(color[1], color[2], color[3])
+    button:SetScript("OnEnter", function(self)
+        self:SetBackdropColor(color[1]*0.26, color[2]*0.26, color[3]*0.26, 1)
+        self:SetBackdropBorderColor(color[1], color[2], color[3], 1)
+    end)
+    button:SetScript("OnLeave", function(self)
+        self:SetBackdropColor(0.10, 0.08, 0.05, 0.98)
+        self:SetBackdropBorderColor(color[1], color[2], color[3], 0.7)
+    end)
+end
+
 local function sendWarCry(cry)
     if not K.db.warCries or not K.DisplayMap() then return end
     local message = "[KORD] " .. cry
@@ -33,10 +51,13 @@ local function openWarCries()
         local menu = K.warCryMenu
         if menu:IsShown() then menu:Hide(); return end
     else
-        local menu = K.MakeWindow("KORDWarCries", "KORD / War Cries", 235, 196)
+        local menu = K.MakeWindow("KORDWarCries", "War Cries", 230, 219)
+        menu:SetBackdropBorderColor(warGold[1], warGold[2], warGold[3], 0.85)
+        menu.channelLabel = text(menu, "", 12, -48)
+        menu.channelLabel:SetTextColor(0.74, 0.75, 0.77)
         menu.buttons = {}
         for i = 1, 4 do
-            menu.buttons[i] = K.MakeButton(menu, "", 12, -46-(i-1)*35, 211, function(self)
+            menu.buttons[i] = K.MakeButton(menu, "", 12, -68-(i-1)*35, 206, function(self)
                 sendWarCry(self.cry)
                 menu:Hide()
             end)
@@ -46,12 +67,15 @@ local function openWarCries()
     local faction = (GetPlayerFactionGroup and GetPlayerFactionGroup("player"))
         or (UnitFactionGroup and UnitFactionGroup("player"))
     local menu = K.warCryMenu
+    menu.channelLabel:SetText(K.demo and "Simulation only" or "Click a cry to yell nearby")
+    local factionColor = faction == "Alliance" and warBlue or (faction == "Horde" and warRed or warGold)
     for i, button in ipairs(menu.buttons) do
+        styleWarButton(button, i == 1 and factionColor or warGold)
         button.cry = i == 1 and (K.warCries[faction] or "For our team!") or K.warCries.shared[i-1]
         button.caption:SetText(button.cry)
     end
     menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", K.hud, "TOPRIGHT", 6, 0)
+    menu:SetPoint("BOTTOMRIGHT", K.hud.warCryButton, "TOPRIGHT", 0, 6)
     menu:Show()
 end
 
@@ -102,7 +126,8 @@ function K.BuildHUD()
     f.footer = text(f, "Drag header to move", 12, 0)
     f.footer:ClearAllPoints(); f.footer:SetPoint("BOTTOMLEFT", 12, 9)
     f.footer:SetTextColor(0.46, 0.55, 0.62)
-    f.warCryButton = K.MakeButton(f, "War Cries", 0, 0, 85, openWarCries)
+    f.warCryButton = K.MakeButton(f, "War Cries", 0, 0, 102, openWarCries, warGold)
+    styleWarButton(f.warCryButton, warGold)
     f.warCryButton:ClearAllPoints(); f.warCryButton:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,4)
     f.warCryButton:Hide()
     f.rows = {}
@@ -211,5 +236,5 @@ function K.RefreshHUD()
     else f.empty:Hide() end
     f.content:SetHeight(math.max(1, offset))
     local viewport = math.min(360, offset)
-    f.scroll:SetHeight(viewport); f:SetHeight(viewport + 80); f:Show()
+    f.scroll:SetHeight(viewport); f:SetHeight(viewport + (f.warCryButton:IsShown() and 90 or 80)); f:Show()
 end
