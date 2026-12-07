@@ -687,3 +687,14 @@ assert(baseAlpha==0 and unrelatedAlpha==1 and K.pins[2]:IsShown())
 K.db.hideNativeObjectives=false
 K.RefreshMap()
 assert(baseAlpha==0.8 and unrelatedAlpha==1)
+
+K.SetDemo(true,1459)
+local originalAnchors={}
+for i,point in ipairs(K.maps[1459].points) do
+    originalAnchors[i]=table.concat(K.baseTray.buttons[i].anchor,",")
+    K.captureTracks[point.id]={faction=i%2==0 and "Horde" or "Alliance",contested=true}
+end
+K.RefreshMinimapBases()
+for i,anchor in ipairs(originalAnchors) do
+    assert(table.concat(K.baseTray.buttons[i].anchor,",")==anchor)
+end

@@ -197,12 +197,8 @@ function K.RefreshMinimapBases()
         b.mapID,b.point=mapID,point
         b:ClearAllPoints()
         if split then
-            local track = K.captureTracks[point.id]
-            local faction = point.tower or (track and track.faction) or point.homeFaction
-            local group = "Neutral"
-            if not point.neutralColumn and (faction == "Alliance" or faction == "Horde") then
-                group = faction
-            end
+            -- Grid positions follow starting allegiance. Only the emblem follows ownership.
+            local group = point.tower or point.homeFaction or "Neutral"
             local slot = groups[group]
             groups[group] = slot+1
             local columns = group == "Neutral" and 1 or 2
