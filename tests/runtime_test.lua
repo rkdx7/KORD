@@ -623,8 +623,8 @@ C_NamePlate={GetNamePlates=function() return {plate} end}
 UnitGUID=function(unit) return ({player="guid-a",nameplate1="guid-b"})[unit] end
 GetNumBattlefieldScores=function() return 2 end
 C_PvP={GetScoreInfo=function(index)
-    return ({ {name="Alias-Realm",guid="guid-a",honorGained=4},
-              {name="Opponent-Realm",guid="guid-b",honorGained=20} })[index]
+    return ({ {name="Alias-Realm",guid="guid-a",killingBlows=4,honorGained=200},
+              {name="Opponent-Realm",guid="guid-b",killingBlows=20,honorGained=100} })[index]
 end}
 local firstBadge=#frames+1
 K.RefreshRanks()
@@ -635,14 +635,14 @@ K.RefreshRanks()
 assert(not frames[firstBadge]:IsShown() and not frames[firstBadge+2]:IsShown())
 
 SlashCmdList.KORD("ranks on")
-assert(K.db.showRanks and K.RankStatus():find("players: 2",1,true))
+assert(K.db.showRanks and K.RankStatus():find("Scoreboard players: 2",1,true))
 SlashCmdList.KORD("ranks off")
 assert(not K.db.showRanks)
 
 -- A partially protected scoreboard must never produce a misleading ranking.
 local publicScores=C_PvP.GetScoreInfo
 C_PvP.GetScoreInfo=function(index)
-    if index==2 then return {name="Opponent-Realm",honorGained=999} end
+    if index==2 then return {name="Opponent-Realm",killingBlows=999} end
     return publicScores(index)
 end
 issecretvalue=function(value) return value==999 end
@@ -652,4 +652,4 @@ assert(not frames[firstBadge]:IsShown() and not frames[firstBadge+2]:IsShown())
 issecretvalue=nil
 C_PvP.GetScoreInfo=publicScores
 K.RefreshRanks()
-assert(K.RankStatus():find("players: 2",1,true))
+assert(K.RankStatus():find("Scoreboard players: 2",1,true))
