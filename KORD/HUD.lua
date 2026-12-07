@@ -220,11 +220,13 @@ function K.BuildHUD()
     f.footer = text(f, "Drag header to move", 12, 0)
     f.footer:ClearAllPoints(); f.footer:SetPoint("BOTTOMLEFT", 12, 9)
     f.footer:SetTextColor(0.46, 0.55, 0.62)
-    f.warCryButton = K.MakeButton(f, "Cries", 104, -6, 58, function() openWarCries(false) end)
-    f.warCryButton:SetHeight(22)
+    f.warCryButton = K.MakeButton(f, "Cries", 0, 0, 139, function() openWarCries(false) end)
+    f.warCryButton:ClearAllPoints()
+    f.warCryButton:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",12,8)
     styleWarButton(f.warCryButton, warGold)
-    f.tacticsButton = K.MakeButton(f, "Tactics", 168, -6, 64, function() openWarCries(true) end)
-    f.tacticsButton:SetHeight(22)
+    f.tacticsButton = K.MakeButton(f, "Tactics", 0, 0, 139, function() openWarCries(true) end)
+    f.tacticsButton:ClearAllPoints()
+    f.tacticsButton:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,8)
     styleWarButton(f.tacticsButton, warBlue)
     for _,button in ipairs({f.warCryButton,f.tacticsButton}) do
         button:EnableMouse(true)
@@ -283,10 +285,12 @@ function K.RefreshHUD()
     end
     f.subtitle:SetText((K.demo and "SIMULATION / " or (map and "LIVE / " or "READY / ")) .. #entries .. " ACTIVE BASES")
     f.minimize.caption:SetText(K.db.hudCollapsed and "+" or "-")
+    local shortcutsVisible = f.warCryButton:IsShown()
     if K.db.hudCollapsed then
-        f.scroll:Hide(); f.footer:Hide(); f:SetHeight(46); f:Show(); return
+        f.scroll:Hide(); f.footer:Hide(); f:SetHeight(shortcutsVisible and 84 or 46); f:Show(); return
     end
-    f.scroll:Show(); f.footer:Show()
+    f.scroll:Show()
+    if shortcutsVisible then f.footer:Hide() else f.footer:Show() end
     for _, row in ipairs(f.rows) do row:Hide() end
     local offset = map and (K.baseTray.layoutHeight + 8) or 0
     for i, entry in ipairs(entries) do
@@ -344,5 +348,5 @@ function K.RefreshHUD()
     else f.empty:Hide() end
     f.content:SetHeight(math.max(1, offset))
     local viewport = math.min(360, offset)
-    f.scroll:SetHeight(viewport); f:SetHeight(viewport + 80); f:Show()
+    f.scroll:SetHeight(viewport); f:SetHeight(viewport + (shortcutsVisible and 96 or 80)); f:Show()
 end
