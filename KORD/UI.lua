@@ -567,7 +567,7 @@ function K.RefreshMap()
         pin.help:SetText(table.concat(requests, "\n"))
         if mapID==1459 then
             local capture=mapID==K.DisplayMap() and K.CaptureLabel(point.id,true)
-            pin.title:SetText("")
+            if not point.tower then pin.title:SetText("") end
             pin.help:SetText(capture and capture:match("^~?%d+:%d%d$") or "")
         end
         if follow or (x and y) then pin:Show() else pin:Hide() end

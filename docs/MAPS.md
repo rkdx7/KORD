@@ -48,7 +48,7 @@ No third-party addon code or map textures have been copied into this repository.
 
 - Arathi: existing five calibrated/draft positions. World-map editor saves local overrides.
 - Warsong: three provisional callout positions (two flag rooms and midfield); no base-capture timer.
-- Alterac: ten named POIs, matched using English names or localized `GetAreaInfo` names from area IDs already found in QuestieDB. Runtime POI coordinates determine marker placement. Other towers/objectives remain outside this initial set.
+- Alterac: eight towers and bunkers and seven graveyards, including the Aid Station and Relief Hut. Live POI coordinates take priority. [WoW Forever map data](https://metabot.gg/en/wow-forever/zones/alterac-valley) supplies reference coordinates when the client has no POI. Personal marker positions override both. Verify the placement in the game client.
 - Darkspear: POIs 8768, 8771, 8772 and 8773 identify Camp, Ruins, Abandoned Tower and Shipwreck Cove. Widget 7860 supplies faction state. This mapping and a 60-second capture duration are documented by [DBM-PvP's Darkspear module](https://github.com/DeadlyBossMods/DBM-PvP/blob/master/DBM-PvP/Battlegrounds/DarkspearIslands.lua). Read client coordinates and match widget tooltips to localized POI names.
 - [DBM-PvP's general module](https://github.com/DeadlyBossMods/DBM-PvP/blob/master/DBM-PvP/PvPGeneral.lua) records an approximately 301-second Forever Alterac capture. Estimates are marked `~`.
 - Existing client honor-faction icon paths are used; no Blizzard texture files are redistributed.

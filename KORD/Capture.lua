@@ -73,20 +73,22 @@ local function locate(mapID, poiID, info)
         local localized = point.area and GetAreaInfo and GetAreaInfo(point.area)
         if point.poi == poiID or info.name == point.name or (localized and info.name == localized) then return point end
     end
-    -- Some localized tower names have no corresponding area ID.
-    if mapID==1459 and info.position and info.textureIndex and info.textureIndex>=8 and info.textureIndex<=12 then
-        local x,y=info.position:GetXY()
-        local closest,distance=nil,0.04^2
-        if x and y then
-            for _,point in ipairs(K.maps[mapID].points) do
-                if point.tower then
-                    local d=(x-point.fallbackX)^2+(y-point.fallbackY)^2
-                    if d<distance then closest,distance=point,d end
-                end
-            end
+    -- Match localized POIs without an area ID only within their objective family.
+    local icon = info.textureIndex
+    if mapID ~= 1459 or not info.position or not info.position.GetXY then return end
+    local tower = icon == 9 or icon == 10 or icon == 11 or icon == 12
+    local graveyard = icon == 4 or icon == 13 or icon == 14 or icon == 15
+    if not tower and not graveyard then return end
+    local x, y = info.position:GetXY()
+    if type(x) ~= "number" or type(y) ~= "number" then return end
+    local closest, distance = nil, 0.025^2
+    for _, point in ipairs(K.maps[mapID].points) do
+        if (tower and point.tower) or (graveyard and point.graveyard) then
+            local d = (x - point.fallbackX)^2 + (y - point.fallbackY)^2
+            if d < distance then closest, distance = point, d end
         end
-        return closest
     end
+    return closest
 end
 local function updatePosition(point, info)
     if not info.position or not info.position.GetXY then return end
