@@ -2,13 +2,13 @@
 
 Coordinate battlegrounds without typing. KORD adds manual enemy counts, reinforcement requests and **Clean** reports to the existing World of Warcraft: Forever map.
 
-## Status: 0.2.1-alpha
+## Version 1.0.0
 
-Manual coordination now has an initial set of objectives on all four battlegrounds: five Arathi Basin bases, three Warsong Gulch callouts, ten Alterac Valley objectives and four Darkspear Islands bases. This is not full coverage of every Alterac tower or graveyard.
+Manual coordination now has an initial set of objectives on all four battlegrounds: five Arathi Basin bases, three Warsong Gulch callouts, eight Alterac towers and bunkers, seven graveyards, two mines, four bosses and captains, and four Darkspear bases plus the center flag.
 
 Arathi Basin and Warsong Gulch use editable draft marker positions. Alterac and Darkspear markers use recognized client POIs; when coordinates are unavailable, objectives remain accessible through `/kord objectives` and the battlefield panel’s Bases section, without guessed map placement.
 
-Target: client **1.60.1 (71309)**, interface `16001`. Automated model and simulated-client tests pass. Actual multiplayer transport, map layout, POI recognition and capture timing require in-game validation. This is not a CurseForge-ready release.
+Target: client **1.60.1 (71309)**, interface `16001`. Automated model and simulated-client tests pass. Actual multiplayer transport, map layout, POI recognition and capture timing require in-game validation.
 
 ## Features
 
@@ -45,7 +45,7 @@ Left-click a teammate's native world-map dot to open **Private orders**. If seve
 
 Whispers require a current group member and the current supported battleground. They share the ten-announcement/20-second quota, are never queued, and require no KORD installation on the recipient. Simulation prints locally without sending. Native right-click behavior is preserved. Actual map hit detection, combat compatibility and whisper delivery still need client validation; `/kord orders` is the fallback if native dots are unavailable.
 
-## Capture countdowns (alpha)
+## Capture countdowns
 
 Friendly assaults display a countdown beside the objective on the world map and in the movable KORD HUD. This uses client POI state, independently of manual KORD reports. Client-provided remaining time takes priority; otherwise a newly observed assault uses an estimated 61 seconds in Arathi Basin, 301 seconds in Alterac Valley or 60 seconds in Darkspear Islands, prefixed with `~`.
 
@@ -85,7 +85,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-0.2.1-alpha.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.0.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.
