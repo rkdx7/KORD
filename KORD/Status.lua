@@ -188,7 +188,7 @@ function K.RefreshMinimapBases()
         b:ClearAllPoints()
         if split then
             local track = K.captureTracks[point.id]
-            local faction = (track and track.faction) or point.tower or point.homeFaction
+            local faction = point.tower or (track and track.faction) or point.homeFaction
             local group = (faction == "Alliance" or faction == "Horde") and faction or "Neutral"
             local slot = groups[group]
             groups[group] = slot+1
