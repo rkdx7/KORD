@@ -132,6 +132,109 @@ function K.RefreshMuted()
     end
     K.mutedContent:SetHeight(math.max(100, #names * 36))
 end
+local guideSections = {
+    { "Getting started",
+        "Open Settings with the KORD minimap icon or /kord. Drag the icon around the minimap to reposition it.",
+        "In a battleground, click an objective on the world map or in the Battlefield panel to open its signals. Drag the panel by its header. Use the minus or plus control to collapse or expand it. The dots in the header open Settings.",
+        "To practice, open Battlegrounds and preview any of the four maps. Simulation keeps every signal, whisper and cry local. Type /kord test to exit simulation." },
+    { "Send a private order to a teammate",
+        "|cff52d9cb1. Pick a player.|r Left-click a teammate's marker on the battleground map. If markers overlap, choose the player from the list.",
+        "|cff52d9cb2. Pick an objective and an action.|r Choose Move to, Attack or Defend. Include current intel to add an active enemy report, attack warning or capture timer when available.",
+        "|cff52d9cb3. Send the order.|r Read the preview and click Send whisper. For example, [KORD] Please defend Farm.",
+        "If you cannot select a map marker, open Private player orders in Settings > Players or type /kord orders." },
+    { "Share signals with your team",
+        "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
+        "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
+        "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
+        "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
+        "Current signals update for teammates using KORD. With Battleground chat enabled, public callouts also reach players without the addon. KORD allows up to 10 announcements per player in 20 seconds." },
+    { "Read the map and Battlefield panel",
+        "Alliance objectives are blue, Horde objectives are red and neutral objectives are gray. A partly colored icon shows a capture in progress. Enable Animations for the capture sweep and signal effects.",
+        "A timer with ~ is an estimate. Confirming means the timer ran out and KORD is waiting for the game to confirm the outcome. The Secured row stays visible for four seconds after confirmation.",
+        "The Battlefield panel groups active signals by objective and shows how long they have left. Capture timers also appear on the map and below the minimap where available. H3 asks for three helpers and D2 asks for two defenders. Hover over the markers for details." },
+    { "Cries and Tactics",
+        "|cff52d9cbCries|r lets you shout a faction rallying cry or a quick line such as Hold the line! The faction cry follows your character's faction.",
+        "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel. The War Cries button setting controls the nearby shout tools." },
+    { "Battleground-specific features",
+        "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. It updates as control of bases changes.",
+        "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. The flag carrier row shows the carrier when identified and offers an escort, protect or intercept cry. The map setting toggles the Flag carrier spotted report.",
+        "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Destroyed towers and bunkers get a red cross. Objectives stay in fixed positions as control changes.",
+        "|cff52d9cbDarkspear Islands.|r Faction-colored base markers can sit above Blizzard's objective icons when Overlay native objective icons is enabled. Click the central flag to open its signal menu. /kord bases shows available base information during the match." },
+    { "Customize KORD",
+        "|cff52d9cbGeneral.|r Choose battleground chat, visual alerts, sound, animations, cries and enemy report lifetime. Introduce KORD to team shares a short message and the project link in a live battleground.",
+        "|cff52d9cbBattlegrounds.|r Common has the Battlefield panel toggle and an objective list that opens each signal menu. Map & capture options controls marker size, position editing, 10-second warnings and capture sounds. Each map has its own preview, marker toggle and map-specific option.",
+        "|cff52d9cbPlayers.|r Mute a player's KORD alerts locally using Player-Realm. Unmute restores their alerts. The optional killing-blow rank shows on portraits and nameplates when WoW provides readable scores. Tied players share a rank.",
+        "|cff52d9cbDebug.|r Hide Blizzard base icons removes matching native objective art where a visible KORD marker can replace it. Turn it off to show the original icons." },
+    { "Command reference",
+        "|cff52d9cb/kord|r opens Settings. |cff52d9cb/kord hud|r toggles the Battlefield panel. |cff52d9cb/kord objectives|r opens the objective list. |cff52d9cb/kord orders|r opens private orders.",
+        "|cff52d9cb/kord test ab, wsg, av or di|r previews the named battleground. Enter one code, such as /kord test av. Use /kord test on its own to leave the preview.",
+        "|cff52d9cb/kord edit|r unlocks map markers so you can drag them. Run it again to lock them. |cff52d9cb/kord mute Player-Realm|r and |cff52d9cb/kord unmute Player-Realm|r manage muted players.",
+        "|cff52d9cb/kord status|r shows sharing diagnostics. |cff52d9cb/kord ranks|r checks rank availability. Add on or off to toggle rank badges." },
+}
+local function buildGuide(page)
+    local width, height = 388, 320
+    local hint = label(page, "Scroll to read", 0, 0, "GameFontHighlightSmall")
+    hint:ClearAllPoints()
+    hint:SetPoint("TOPRIGHT", -23, -18)
+    hint:SetTextColor(0.65, 0.74, 0.79)
+
+    local scroll = CreateFrame("ScrollFrame", nil, page)
+    scroll:SetPoint("TOPLEFT", 20, -48)
+    scroll:SetSize(width, height)
+    scroll:EnableMouseWheel(true)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(width, height)
+    scroll:SetScrollChild(content)
+
+    local track = page:CreateTexture(nil, "ARTWORK")
+    track:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 6, 0)
+    track:SetSize(3, height)
+    track:SetColorTexture(0.21, 0.30, 0.34, 0.7)
+    local thumb = page:CreateTexture(nil, "OVERLAY")
+    thumb:SetWidth(3)
+    thumb:SetColorTexture(unpack(colors.teal))
+
+    local cards = {}
+    for i, section in ipairs(guideSections) do
+        local card = CreateFrame("Frame", nil, content, "BackdropTemplate")
+        card:SetWidth(width)
+        card:SetBackdrop(backdrop)
+        card:SetBackdropColor(0.065, 0.085, 0.10, 1)
+        card:SetBackdropBorderColor(0.22, 0.30, 0.34, 0.8)
+        label(card, section[1], 12, -11, "GameFontNormalLarge"):SetTextColor(unpack(colors.gold))
+        local body = label(card, table.concat(section, "\n\n", 2), 12, -34, "GameFontHighlight")
+        body:SetWidth(width - 24)
+        body:SetJustifyH("LEFT")
+        body:SetJustifyV("TOP")
+        cards[i] = { frame = card, body = body }
+    end
+
+    local offset, maxOffset, thumbHeight = 0, 0, height
+    local function moveTo(value)
+        offset = math.max(0, math.min(value, maxOffset))
+        scroll:SetVerticalScroll(offset)
+        local progress = maxOffset > 0 and offset / maxOffset or 0
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOPLEFT", track, "TOPLEFT", 0, -(height - thumbHeight) * progress)
+    end
+    scroll:SetScript("OnShow", function()
+        local y = 0
+        for _, card in ipairs(cards) do
+            local cardHeight = math.ceil(card.body:GetStringHeight()) + 47
+            card.frame:SetPoint("TOPLEFT", 0, -y)
+            card.frame:SetHeight(cardHeight)
+            y = y + cardHeight + 10
+        end
+        local contentHeight = math.max(height, y - 10)
+        content:SetHeight(contentHeight)
+        scroll:UpdateScrollChildRect()
+        maxOffset = contentHeight - height
+        thumbHeight = math.max(18, height * height / contentHeight)
+        thumb:SetHeight(thumbHeight)
+        moveTo(offset)
+    end)
+    scroll:SetScript("OnMouseWheel", function(_, delta) moveTo(offset - delta * 56) end)
+end
 function K.BuildSettings()
     local f = window("KORDSettings", "KORD / Settings", 580, 420)
     K.settings = f
@@ -216,16 +319,7 @@ function K.BuildSettings()
             K.SetDemo(true,mapID); shell:Hide()
         end)
     end
-    label(guide,"Private orders",20,-52,"GameFontNormalLarge"):SetTextColor(unpack(colors.gold))
-    local ordersHelp = label(guide,"",20,-78,"GameFontHighlight")
-    ordersHelp:SetWidth(398); ordersHelp:SetJustifyH("LEFT")
-    ordersHelp:SetText("1. Left-click a teammate's marker on the battleground map.\n2. Choose an objective and Move to, Attack, or Defend.\n3. Preview the message and click Send whisper.\n\nExample: [KORD] Please defend Farm.")
-    button(guide,"Open Private Orders",20,-179,196,function() K.OpenOrders() end)
-    label(guide,"Shortcut: /kord orders",230,-188,"GameFontHighlightSmall")
-    label(guide,"Team signals",20,-225,"GameFontNormalLarge"):SetTextColor(unpack(colors.gold))
-    local help=label(guide,"",20,-250,"GameFontHighlight")
-    help:SetWidth(398); help:SetJustifyH("LEFT")
-    help:SetText("Click a base to report enemies, ask for help, or set a priority target. Use On my way to answer a request.\n\nBattlegrounds > Common contains map and capture options. Players contains the mute list. Use /kord test to try the controls in simulation.")
+    buildGuide(guide)
     local function toggle(text, key, y)
         local b = button(f, "", 20, y, 400, function()
             K.db[key] = not K.db[key]
