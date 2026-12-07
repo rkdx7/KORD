@@ -142,7 +142,8 @@ function K.BuildHUD()
     local header = CreateFrame("Frame", nil, f)
     -- Keep the mouse-enabled drag area clear of the header buttons.
     header:SetPoint("TOPLEFT")
-    header:SetSize(100,48)
+    header:SetPoint("TOPRIGHT",f,"TOPRIGHT",-76,0)
+    header:SetHeight(46)
     header:EnableMouse(true); header:RegisterForDrag("LeftButton")
     f.header = header
     header:SetScript("OnDragStart", function() f:StartMoving() end)
