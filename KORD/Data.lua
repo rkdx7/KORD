@@ -41,10 +41,10 @@ K.maps = {
         {id="coldtooth",name="Coldtooth Mine",fallbackX=0.466,fallbackY=0.720,area=2963, mine=true, noCaptureTimer=true},
     } },
     [2524] = { name = "Darkspear Islands", instance = 2997, flags = true, captureDuration = 60, points = {
-        {id="camp",name="Camp",poi=8768,fallbackX=0.59,fallbackY=0.635},
-        {id="ruins",name="Ruins",poi=8771,fallbackX=0.38,fallbackY=0.637},
-        {id="tower",name="Abandoned Tower",poi=8772,fallbackX=0.59,fallbackY=0.454},
-        {id="cove",name="Shipwreck Cove",poi=8773,fallbackX=0.38,fallbackY=0.435},
+        {id="camp",icon="Tent.tga",name="Camp",poi=8768,fallbackX=0.59,fallbackY=0.635},
+        {id="ruins",icon="Ruins.tga",name="Ruins",poi=8771,fallbackX=0.38,fallbackY=0.637},
+        {id="tower",icon="Tower.tga",name="Abandoned Tower",poi=8772,fallbackX=0.59,fallbackY=0.454},
+        {id="cove",icon="Anchor.tga",name="Shipwreck Cove",poi=8773,fallbackX=0.38,fallbackY=0.435},
         {id="centerflag",name="Center Flag",short="Flag",flagMarker=true,x=0.514,y=0.525},
     } },
 }
