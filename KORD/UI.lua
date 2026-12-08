@@ -465,7 +465,7 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
 end
 local function buildNearbySignal()
     local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
-    panel:SetSize(250, 58)
+    panel:SetSize(250, 73)
     local x = type(K.db.nearbyX) == "number" and K.db.nearbyX or 0
     local y = type(K.db.nearbyY) == "number" and K.db.nearbyY or -135
     panel:SetPoint("TOP", UIParent, "CENTER", x, y)
@@ -487,6 +487,8 @@ local function buildNearbySignal()
     panel.title:SetWidth(232)
     panel.title:SetJustifyH("CENTER")
     panel.title:SetTextColor(unpack(colors.gold))
+    local hint = label(panel, "Signal Enemies", 8, -23, "GameFontHighlightSmall")
+    hint:SetTextColor(unpack(colors.red))
     header:SetScript("OnDragStart", function()
         panel:StartMoving()
         panel.dragging = true
@@ -508,9 +510,9 @@ local function buildNearbySignal()
     panel:SetScript("OnHide", stopDrag)
 
     for i, count in ipairs({1, 2, 3, 4, 5, 10}) do
-        signalButton(panel, tostring(count), 7 + (i - 1) * 31, -25, 27, "enemies", count, colors.red)
+        signalButton(panel, tostring(count), 7 + (i - 1) * 31, -40, 27, "enemies", count, colors.red)
     end
-    signalButton(panel, "Clean", 196, -25, 47, "clean", 0, colors.green)
+    signalButton(panel, "Clean", 196, -40, 47, "clean", 0, colors.green)
     return panel
 end
 local function usableNumber(value)
