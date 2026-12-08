@@ -17,9 +17,9 @@ local function surface(frame, color)
     frame:SetBackdropColor(0.035, 0.052, 0.07, 0.97)
     frame:SetBackdropBorderColor(color[1], color[2], color[3], 0.65)
 end
-local function button(parent, text, x, y, width, callback, color)
+local function button(parent, text, x, y, width, callback, color, template)
     color = color or colors.teal
-    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local b = CreateFrame("Button", nil, parent, template or "BackdropTemplate")
     b:SetSize(width or 110, 28); b:SetPoint("TOPLEFT", x, y)
     surface(b, color)
     b.caption = label(b, text, 0, 0)
@@ -31,7 +31,7 @@ local function button(parent, text, x, y, width, callback, color)
     b:SetScript("OnLeave", function(self) surface(self, color) end)
     b:SetScript("OnMouseDown", function(self) self.caption:SetPoint("CENTER", 0, -1) end)
     b:SetScript("OnMouseUp", function(self) self.caption:SetPoint("CENTER", 0, 0) end)
-    b:SetScript("OnClick", callback)
+    if callback then b:SetScript("OnClick", callback) end
     return b
 end
 local function window(name, title, width, height)
@@ -154,7 +154,7 @@ local guideSections = {
         "The Battlefield panel groups active signals by objective and shows how long they have left. Capture timers also appear on the map and below the minimap where available. H3 asks for three helpers and D2 asks for two defenders. Hover over the markers for details." },
     { "Cries and Tactics",
         "|cff52d9cbCries|r lets you shout a faction rallying cry or a quick line such as Hold the line! The faction cry follows your character's faction.",
-        "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. The War Cries button setting controls both menus." },
+        "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. Outside combat, the button uses a localized yell macro. If WoW blocks the yell in combat, use the same yell on your action bar. The War Cries button setting controls both menus." },
     { "Battleground-specific features",
         "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. It updates as control of bases changes.",
         "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. The flag carrier row shows the carrier when identified and offers an escort, protect or intercept cry. The map setting toggles the Flag carrier spotted report.",

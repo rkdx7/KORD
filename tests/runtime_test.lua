@@ -610,6 +610,19 @@ end
 K.db.warCries=true
 K.db.hudVisible=true
 K.db.hudCollapsed=false
+local inCombat = false
+InCombatLockdown = function() return inCombat end
+local function clickYell(button)
+    local macro
+    button.SetAttribute = function(_, key, value)
+        if key == "macrotext1" then macro = value end
+    end
+    button.scripts.PreClick(button)
+    local action = macro
+    button.scripts.PostClick(button)
+    assert(macro == nil)
+    return action
+end
 for _, mapID in ipairs({1461,1460,1459,2524}) do
     K.SetDemo(true,mapID)
     assert(K.hud.warCryButton:IsShown())
@@ -617,7 +630,7 @@ for _, mapID in ipairs({1461,1460,1459,2524}) do
     assert(K.warCryMenu:IsShown() and #K.warCryMenu.buttons==4)
     local before=#sent
     local button=K.warCryMenu.buttons[1]
-    button.scripts.OnClick(button)
+    assert(clickYell(button)==nil)
     assert(#sent==before and not K.warCryMenu:IsShown())
 end
 -- The connected character controls the cry even when the BG faction differs.
@@ -644,7 +657,7 @@ K.hud.tacticsButton.scripts.OnClick()
 local cryMenu=K.warCryMenu
 assert(cryMenu.tactics:IsShown() and not cryMenu.cries:IsShown())
 local beforeTactics=#sent
-cryMenu.tacticsButtons[1].scripts.OnClick()
+assert(clickYell(cryMenu.tacticsButtons[1])==nil)
 assert(#sent==beforeTactics and not next(K.sim.reports) and not cryMenu:IsShown())
 
 -- Left-click submits a nearby yell immediately in either menu.
@@ -653,19 +666,23 @@ local previousLive=K.live
 K.live=K.Model.New()
 K.hud.warCryButton.scripts.OnClick()
 local cryButton=cryMenu.buttons[2]
-cryButton.scripts.OnClick(cryButton,"LeftButton")
-assert(#sent==beforeTactics+1 and sent[#sent][1]=="[KORD] To battle!" and sent[#sent][2]=="YELL")
+SLASH_YELL1="/crier"
+assert(clickYell(cryButton)=="/crier [KORD] To battle!")
+assert(#sent==beforeTactics)
 assert(not cryMenu:IsShown())
 K.hud.tacticsButton.scripts.OnClick()
-cryMenu.tacticsButtons[1].scripts.OnClick(cryMenu.tacticsButtons[1],"LeftButton")
-assert(#sent==beforeTactics+2 and sent[#sent][1]=="[KORD] Focus healers!" and sent[#sent][2]=="YELL")
+assert(clickYell(cryMenu.tacticsButtons[1])=="/crier [KORD] Focus healers!")
+assert(#sent==beforeTactics)
+inCombat=true
 C_ChatInfo.SendChatMessage=function() return false end
 K.hud.tacticsButton.scripts.OnClick()
-cryMenu.tacticsButtons[1].scripts.OnClick(cryMenu.tacticsButtons[1],"LeftButton")
-assert(cryMenu:IsShown() and #sent==beforeTactics+2 and K.lastChat=="YELL rejected")
+assert(clickYell(cryMenu.tacticsButtons[1])==nil)
+assert(cryMenu:IsShown() and #sent==beforeTactics and K.lastChat=="YELL rejected")
 assert(printed[#printed]:find('did not accept the yell',1,true))
 cryMenu:Hide()
 C_ChatInfo.SendChatMessage=nil
+inCombat=false
+SLASH_YELL1=nil
 K.live=previousLive
 
 -- Match the scoreboard by GUID and display the result on a modern portrait and plate.

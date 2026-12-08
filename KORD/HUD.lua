@@ -34,14 +34,18 @@ local function styleWarButton(button, color)
     end)
 end
 
-local function sendWarCry(cry)
+local function sendWarCry(cry, macroButton)
     if not K.db.warCries or not K.DisplayMap() then return end
     local message = "[KORD] " .. cry
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
     if not allowed then K.Print(string.format(K.text.wait, delay)); return end
+    if macroButton and not InCombatLockdown() then
+        macroButton:SetAttribute("macrotext1", (SLASH_YELL1 or "/yell") .. " " .. message)
+        return true
+    end
     if K.SubmitChat(message, "YELL") then return true end
-    K.Print("WoW did not accept the yell. Check /kord status.")
+    K.Print("WoW did not accept the yell. Use a yell macro on your action bar.")
 end
 
 local function showWarCryPage(menu, tactics)
@@ -51,6 +55,24 @@ local function showWarCryPage(menu, tactics)
     menu:SetHeight(tactics and 215 or 250)
     styleWarButton(menu.criesTab,tactics and warBlue or warGold)
     styleWarButton(menu.tacticsTab,tactics and warGold or warBlue)
+end
+
+local function makeYellButton(menu, page, cry, index)
+    local button = K.MakeButton(page, cry, 12, -100-(index-1)*35, 242, nil, nil,
+        "BackdropTemplate,InsecureActionButtonTemplate")
+    button.cry = cry
+    button:SetAttribute("type1", "macro")
+    button:SetAttribute("useOnKeyDown", false)
+    button:RegisterForClicks("LeftButtonUp")
+    button:SetScript("PreClick", function(self)
+        self:SetAttribute("macrotext1", nil)
+        self.closeAfterClick = sendWarCry(self.cry, self) == true
+    end)
+    button:SetScript("PostClick", function(self)
+        self:SetAttribute("macrotext1", nil)
+        if self.closeAfterClick then menu:Hide() end
+    end)
+    return button
 end
 
 local function buildWarCryMenu()
@@ -74,12 +96,7 @@ local function buildWarCryMenu()
     menu.channelLabel:SetTextColor(0.74,0.75,0.77)
     menu.buttons = {}
     for i = 1,4 do
-        local button = K.MakeButton(menu.cries,"",12,-100-(i-1)*35,242,function(self)
-            if sendWarCry(self.cry) then menu:Hide() end
-        end)
-        button:EnableMouse(true)
-        button:RegisterForClicks("LeftButtonUp")
-        menu.buttons[i] = button
+        menu.buttons[i] = makeYellButton(menu, menu.cries, "", i)
     end
 
     menu.tacticsChannelLabel = text(menu.tactics,"",12,-81)
@@ -87,11 +104,7 @@ local function buildWarCryMenu()
     menu.tacticsButtons = {}
     local cries = {"Focus healers!", "Focus fire!", "Fall back and regroup!"}
     for i, cry in ipairs(cries) do
-        local button = K.MakeButton(menu.tactics,cry,12,-100-(i-1)*35,242,function()
-            if sendWarCry(cry) then menu:Hide() end
-        end)
-        button:EnableMouse(true)
-        button:RegisterForClicks("LeftButtonUp")
+        local button = makeYellButton(menu, menu.tactics, cry, i)
         styleWarButton(button,i == 3 and warRed or warGold)
         menu.tacticsButtons[i] = button
     end
