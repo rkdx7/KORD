@@ -4,24 +4,28 @@
 
 # KORD
 
-KORD helps teams win more WoW Forever battlegrounds through better coordination. Send enemy counts, call for reinforcements, and mark areas **Clear** from the map without typing mid-fight.
+KORD helps your team communicate quickly, stay organized, and win more battlegrounds in **WoW Forever**. Click an objective on the world map or in the movable Battlefield panel to report what you see and tell teammates where help is needed.
 
-## Version 1.0.21
+KORD supports **Warsong Gulch, Arathi Basin, Alterac Valley, and Darkspear Islands** on **WoW Forever 1.60.1**. The interface, objective names, and announcements are in English.
 
-Settings → Guide is a scrollable reference for all four battlegrounds, including how to send a private order by clicking a teammate on the map. In Warsong Gulch, the centered objective row highlights taken flags and shows available carrier details and quick calls.
+## What you can do
 
-Manual coordination now has an initial set of objectives on all four battlegrounds: five Arathi Basin bases, three Warsong Gulch callouts, eight Alterac towers and bunkers, seven graveyards, two mines, four bosses and captains, and four Darkspear bases plus the center flag.
+- **Report enemies and call for backup.** Send an enemy count, request a specific number of defenders or reinforcements, or mark the area clear with **Clean**. Teammates can respond with **On my way**.
+- **Set the next move.** Mark a priority target, tell the team to avoid an objective, or pick a spot to regroup. Send a private move, attack, or defend order by clicking a teammate on the map or opening `/kord orders`.
+- **Act from the compact Nearby signal panel.** Report enemies as you approach an objective. Use faction-aware flag calls in Warsong Gulch and Darkspear Islands, or click **Hello team!** while waiting for the match to start.
+- **Track objectives at a glance.** See faction ownership and capture countdowns above objective icons when timing data is available. The list below the icons stays focused on active signals. In Alterac Valley, announce tower and bunker destruction timers by faction.
+- **Customize your interface.** Move or collapse the Battlefield panel, adjust map markers and alerts, mute individual KORD senders, and send nearby calls from **Cries** and **Tactics**.
 
-Arathi Basin and Warsong Gulch use editable draft marker positions. Alterac and Darkspear markers use recognized client POIs; when coordinates are unavailable, objectives remain accessible through `/kord objectives` and the battlefield panel’s Bases section, without guessed map placement.
+Battleground chat announcements can reach teammates without KORD. Outside combat, clicking a chat action invokes the corresponding chat command. WoW blocks KORD from sending chat messages during combat. Sharing reports between KORD users depends on whether the client allows addon communication.
 
-Target: client **1.60.1 (71309)**, interface `16001`. Automated model and simulated-client tests pass. Actual multiplayer transport, map layout, POI recognition and capture timing require in-game validation.
+Open `/kord` for Settings and the in-game Guide, or `/kord test` for a local preview.
 
-## Features
+Current version **1.0.21** · [Changelog](CHANGELOG.md)
 
-- Compact map markers and a nearby action panel, with dark surfaces and turquoise accents.
-- Click **Hello team!** in the Nearby signal panel while waiting for the battleground to start. The greeting goes to instance chat without the addon prefix.
-- Optional short enemy pulses, reinforcement rings and Clean confirmation effects; disable them in **Settings → Animations**.
-- English interface, location names and `[KORD]` announcements on every client language.
+## Signal settings
+
+- Optional short enemy pulses, reinforcement rings and Clean confirmation effects can be turned off in **Settings → General → Animations**.
+- Announcements use the `[KORD]` prefix. The pre-match greeting sends exactly `Hello team!`.
 - Click a map point, a Bases icon in the battlefield panel, or `/kord objectives` to report 1, 2, 3, 4, 5 or 10 enemies or requested reinforcements.
 - **Set priority target** marks one objective in gold for 120 seconds. Everyone can set it; the latest accepted target replaces the previous one.
 - **Defend this base** requests 1, 2, 3, 4, 5 or 10 defenders, independently of enemy counts and general help. Help and defense requests expire independently 60 seconds after the latest accepted request of the same kind at that base. Expiration removes the request without sending Clean.
@@ -86,6 +90,8 @@ Click the KORD minimap icon to open or close Settings. Hold the left mouse butto
 Click an objective on the map to open the report panel. Simulation stops on entering the world; `/kord test` also turns it off. Live transmission is permitted only while inside the supported battleground matching the report's map.
 
 ## Development and validation
+
+Target client **1.60.1 (71309)**, interface `16001`. Check [map research](docs/MAPS.md) for marker coverage and [in-game validation](docs/TESTING.md) for multiplayer delivery, POI recognition, and capture timing.
 
 ```sh
 python3 scripts/run_tests.py
