@@ -465,7 +465,7 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
 end
 local function buildNearbySignal()
     local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
-    panel:SetSize(250, 73)
+    panel:SetSize(228, 51)
     local x = type(K.db.nearbyX) == "number" and K.db.nearbyX or 0
     local y = type(K.db.nearbyY) == "number" and K.db.nearbyY or -135
     panel:SetPoint("TOP", UIParent, "CENTER", x, y)
@@ -480,15 +480,25 @@ local function buildNearbySignal()
     local header = CreateFrame("Frame", nil, panel)
     header:SetPoint("TOPLEFT", 5, -2)
     header:SetPoint("TOPRIGHT", -5, -2)
-    header:SetHeight(22)
+    header:SetHeight(18)
     header:EnableMouse(true)
     header:RegisterForDrag("LeftButton")
-    panel.title = label(header, "", 3, -4, "GameFontNormal")
-    panel.title:SetWidth(232)
-    panel.title:SetJustifyH("CENTER")
+    panel.title = label(header, "", 3, -3, "GameFontHighlightSmall")
+    panel.title:SetWidth(128)
+    panel.title:SetJustifyH("LEFT")
+    panel.title:SetWordWrap(false)
     panel.title:SetTextColor(unpack(colors.gold))
-    local hint = label(panel, "Signal Enemies", 8, -23, "GameFontHighlightSmall")
+    local hint = label(header, "Signal Enemies", 0, 0, "GameFontHighlightSmall")
+    hint:ClearAllPoints()
+    hint:SetPoint("TOPRIGHT", -3, -3)
     hint:SetTextColor(unpack(colors.red))
+    header:SetScript("OnEnter", function(self)
+        if not panel.point then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(panel.point.name)
+        GameTooltip:Show()
+    end)
+    header:SetScript("OnLeave", function() GameTooltip:Hide() end)
     header:SetScript("OnDragStart", function()
         panel:StartMoving()
         panel.dragging = true
@@ -510,9 +520,11 @@ local function buildNearbySignal()
     panel:SetScript("OnHide", stopDrag)
 
     for i, count in ipairs({1, 2, 3, 4, 5, 10}) do
-        signalButton(panel, tostring(count), 7 + (i - 1) * 31, -40, 27, "enemies", count, colors.red)
+        local b = signalButton(panel, tostring(count), 7 + (i - 1) * 27, -22, 23, "enemies", count, colors.red)
+        b:SetHeight(23)
     end
-    signalButton(panel, "Clean", 196, -40, 47, "clean", 0, colors.green)
+    local clean = signalButton(panel, "Clean", 173, -22, 48, "clean", 0, colors.green)
+    clean:SetHeight(23)
     return panel
 end
 local function usableNumber(value)
@@ -590,7 +602,7 @@ function K.RefreshNearbySignal()
         panel = buildNearbySignal()
         K.nearbySignal = panel
     end
-    if panel.point ~= point then panel.title:SetText(point.name) end
+    if panel.point ~= point then panel.title:SetText(point.short or point.name) end
     panel.mapID, panel.point = mapID, point
     panel:Show()
 end

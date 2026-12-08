@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.13
+
+- Make the Nearby Signals panel smaller by putting the objective name and label on one line and tightening the buttons.
+
 ## 1.0.12
 
 - Update the team introduction to invite players to search for KORD on CurseForge.
