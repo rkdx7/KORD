@@ -147,14 +147,14 @@ local guideSections = {
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
-        "Current signals update for teammates using KORD. With Battleground chat enabled, clicking a signal also sends an announcement to the team chat. If the chat call fails, KORD prepares a draft when the input is free. Press Enter to send it. KORD allows up to 10 announcements per player in 20 seconds." },
+        "Current signals update for teammates using KORD. With Battleground chat enabled, clicking a signal also sends an announcement directly to team chat. KORD allows up to 10 announcements per player in 20 seconds." },
     { "Read the map and Battlefield panel",
         "Alliance objectives are blue, Horde objectives are red and neutral objectives are gray. A partly colored icon shows a capture in progress. Enable Animations for the capture sweep and signal effects.",
         "A timer with ~ is an estimate. Confirming means the timer ran out and KORD is waiting for the game to confirm the outcome. The Secured row stays visible for four seconds after confirmation.",
         "The Battlefield panel groups active signals by objective and shows how long they have left. Capture timers also appear on the map and below the minimap where available. H3 asks for three helpers and D2 asks for two defenders. Hover over the markers for details." },
     { "Cries and Tactics",
         "|cff52d9cbCries|r lets you shout a faction rallying cry or a quick line such as Hold the line! The faction cry follows your character's faction.",
-        "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel. Click a line to prepare the yell, then press Enter to send it. The War Cries button setting controls both menus." },
+        "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. The War Cries button setting controls both menus." },
     { "Battleground-specific features",
         "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. It updates as control of bases changes.",
         "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. The flag carrier row shows the carrier when identified and offers an escort, protect or intercept cry. The map setting toggles the Flag carrier spotted report.",
@@ -351,9 +351,10 @@ function K.BuildSettings()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
         if not ok then K.Print(string.format(K.text.wait,delay)); return end
-        local send=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
-        local sent,result=pcall(send,"[KORD] Coordinate attacks and defense for a better chance to win. github.com/rkdx7/KORD",IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) and "INSTANCE_CHAT" or "BATTLEGROUND")
-        if not sent or result==false then K.Print("Team message failed.") end
+        local channel = IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) and "INSTANCE_CHAT" or "BATTLEGROUND"
+        if not K.SubmitChat("[KORD] Coordinate attacks and defense for a better chance to win. github.com/rkdx7/KORD", channel) then
+            K.Print("Team message failed. Check /kord status.")
+        end
     end)
     local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -264)
     button(f, "Change", 320, -254, 100, function()

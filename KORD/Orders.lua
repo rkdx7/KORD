@@ -70,8 +70,10 @@ function K.SendOrder(identity,mapID,pointID,verb,withIntel)
         return true
     end
     -- Explicit click only. No addon packets, broadcast, queue or automatic retry.
-    local ok,result=pcall(SendChatMessage,message,"WHISPER",nil,recipient.name)
-    if not ok or result==false then K.Print("Whisper could not be sent. Check the game chat error."); return false end
+    if not K.SubmitChat(message,"WHISPER",recipient.name) then
+        K.Print("Whisper could not be sent. Check /kord status.")
+        return false
+    end
     K.Print("Whisper submitted to " .. recipient.name .. ".")
     return true
 end

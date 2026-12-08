@@ -53,17 +53,14 @@ local function route()
     if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
     return "BATTLEGROUND"
 end
-function K.PrepareChatDraft(command, message)
-    local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
-    local activeWindow = ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow
-    if not open or not activeWindow or activeWindow() then return false end
-    local ok = pcall(open, command .. " " .. message, DEFAULT_CHAT_FRAME)
-    return ok
-end
-function K.SubmitChat(message, channel)
+function K.SubmitChat(message, channel, target)
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
-    if not send then return false end
-    local ok, accepted = pcall(send, message, channel)
+    if not send then
+        K.lastChat = channel .. " unavailable"
+        return false
+    end
+    local ok, accepted = pcall(send, message, channel, nil, target)
+    K.lastChat = channel .. (ok and accepted ~= false and " submitted" or " rejected")
     return ok and accepted ~= false
 end
 function K.Send(mapID, pointID, kind, count)
@@ -95,19 +92,10 @@ function K.Send(mapID, pointID, kind, count)
         else
             K.sync.failures = K.sync.failures + 1
         end
-        local chatSubmitted, draftReady = false, false
-        if K.db.chat then
-            local message = M.Announcement(report)
-            chatSubmitted = K.SubmitChat(message, channel)
-            if not chatSubmitted then
-                local command = channel == "INSTANCE_CHAT" and (SLASH_INSTANCE_CHAT1 or "/i") or (SLASH_BATTLEGROUND1 or "/bg")
-                draftReady = K.PrepareChatDraft(command, message)
-            end
-        end
-        if draftReady then
-            K.Print("Battleground chat draft ready. Press Enter to send.")
-        elseif not shared and not chatSubmitted then
+        local chatSubmitted = K.db.chat and K.SubmitChat(M.Announcement(report), channel)
+        if not shared and not chatSubmitted then
             local reason = restricted and "WoW restricts addon sharing here." or "Addon sharing failed."
+            if K.db.chat then reason = reason .. " Battleground chat failed." end
             K.Print(reason .. " Report kept locally.")
         elseif K.db.chat and not chatSubmitted then
             K.Print("Battleground chat unavailable. Report submitted to KORD.")
@@ -152,6 +140,7 @@ local function status()
     K.Print("Mode: " .. (K.demo and "SIMULATION" or "LIVE") .. "; BG map: " .. tostring(K.CurrentMap()) .. "; communication: " .. tostring(K.registered))
     K.Print("Sync: " .. route() .. "; submitted=" .. K.sync.submitted .. "; received=" .. K.sync.received .. "; failed=" .. K.sync.failures .. "; client blocked=" .. tostring(K.SyncRestricted()))
     if K.sync.lastSender then K.Print("Last shared report: " .. K.sync.lastSender .. " (" .. math.floor(GetTime()-K.sync.lastReceived) .. "s ago).") end
+    if K.lastChat then K.Print("Last chat call: " .. K.lastChat .. ".") end
     K.Print(K.RankStatus())
     K.Print("Map canvas: " .. tostring(WorldMapFrame and WorldMapFrame.GetCanvas ~= nil))
 end

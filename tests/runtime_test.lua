@@ -514,36 +514,26 @@ networkBefore=#sent
 K.Send(1461,'mine','enemies',3)
 assert(#sent==networkBefore and K.sync.failures==failures+1)
 assert(K.live.reports['1461:mine'].enemies.count==3, 'blocked sharing keeps the local report')
-local draft, activeChat
-ChatFrameUtil = {
-    OpenChat = function(text) draft = text end,
-    GetActiveWindow = function() return activeChat end,
-}
 C_ChatInfo.SendChatMessage = function(...) sent[#sent + 1] = {...} end
 K.db.chat=true
 K.Send(1461,'farm','enemies',4)
 assert(#sent==networkBefore+1 and sent[#sent][1]=='[KORD] Farm: 4 enemies' and sent[#sent][2]=='INSTANCE_CHAT',
     'send one regular chat message even when addon sharing is restricted')
-assert(draft==nil, 'a successful chat call must not open a draft')
+assert(K.lastChat=="INSTANCE_CHAT submitted")
 C_ChatInfo.SendChatMessage = function() error('chat denied') end
 K.Send(1461,'farm','enemies',2)
-assert(#sent==networkBefore+1 and draft=='/i [KORD] Farm: 2 enemies')
-assert(printed[#printed]:find('Press Enter',1,true))
-activeChat=true
-K.Send(1461,'farm','enemies',5)
-assert(draft=='/i [KORD] Farm: 2 enemies' and #sent==networkBefore+1, 'preserve an open chat draft')
+assert(#sent==networkBefore+1 and K.lastChat=="INSTANCE_CHAT rejected")
+assert(printed[#printed]:find('Battleground chat failed',1,true))
 C_ChatInfo.AreOutgoingAddonChatMessagesRestricted=nil
 C_ChatInfo.SendChatMessage = function(...) sent[#sent + 1] = {...} end
-activeChat=nil
 K.Send(1461,'farm','enemies',3)
 assert(#sent==networkBefore+3 and sent[#sent][1]=='[KORD] Farm: 3 enemies' and sent[#sent][2]=='INSTANCE_CHAT')
 C_ChatInfo.SendChatMessage=function() return false end
 K.Send(1461,'farm','enemies',6)
-assert(draft=='/i [KORD] Farm: 6 enemies' and #sent==networkBefore+4, 'rejected chat opens a draft without repeating addon sync')
+assert(K.lastChat=="INSTANCE_CHAT rejected" and #sent==networkBefore+4, 'rejected chat does not repeat addon sync')
 C_ChatInfo.SendChatMessage=nil
-ChatFrameUtil=nil
 K.db.chat=false
-print('PASS sharing: immediate HUD, mute, chat-independent sync, direct instance chat and rejected chat drafts')
+print('PASS sharing: immediate HUD, mute, chat-independent sync, direct instance chat and rejection diagnostics')
 
 -- Preview must select AV even when the map opens on another zone and live POIs are unavailable.
 local shownMap=1461
@@ -641,23 +631,25 @@ local beforeTactics=#sent
 cryMenu.tacticsButtons[1].scripts.OnClick()
 assert(#sent==beforeTactics and not next(K.sim.reports) and not cryMenu:IsShown())
 
--- Left-click opens a localized yell draft in either menu without sending automatically.
+-- Left-click submits a nearby yell immediately in either menu.
 K.SetDemo(false)
 local previousLive=K.live
 K.live=K.Model.New()
-local previousYellCommand=SLASH_YELL1
-local yellDraft
-SLASH_YELL1="/crier"
-ChatFrameUtil={OpenChat=function(text) yellDraft=text end, GetActiveWindow=function() end}
 K.hud.warCryButton.scripts.OnClick()
 local cryButton=cryMenu.buttons[2]
 cryButton.scripts.OnClick(cryButton,"LeftButton")
-assert(yellDraft=="/crier [KORD] To battle!" and not cryMenu:IsShown())
+assert(#sent==beforeTactics+1 and sent[#sent][1]=="[KORD] To battle!" and sent[#sent][2]=="YELL")
+assert(not cryMenu:IsShown())
 K.hud.tacticsButton.scripts.OnClick()
 cryMenu.tacticsButtons[1].scripts.OnClick(cryMenu.tacticsButtons[1],"LeftButton")
-assert(yellDraft=="/crier [KORD] Focus healers!" and not cryMenu:IsShown() and #sent==beforeTactics)
-SLASH_YELL1=previousYellCommand
-ChatFrameUtil=nil
+assert(#sent==beforeTactics+2 and sent[#sent][1]=="[KORD] Focus healers!" and sent[#sent][2]=="YELL")
+C_ChatInfo.SendChatMessage=function() return false end
+K.hud.tacticsButton.scripts.OnClick()
+cryMenu.tacticsButtons[1].scripts.OnClick(cryMenu.tacticsButtons[1],"LeftButton")
+assert(cryMenu:IsShown() and #sent==beforeTactics+2 and K.lastChat=="YELL rejected")
+assert(printed[#printed]:find('did not accept the yell',1,true))
+cryMenu:Hide()
+C_ChatInfo.SendChatMessage=nil
 K.live=previousLive
 
 -- Match the scoreboard by GUID and display the result on a modern portrait and plate.
