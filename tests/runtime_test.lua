@@ -520,11 +520,20 @@ K.Send(1461,'farm','enemies',4)
 assert(#sent==networkBefore+1 and sent[#sent][1]=='[KORD] Farm: 4 enemies' and sent[#sent][2]=='INSTANCE_CHAT',
     'send one regular chat message even when addon sharing is restricted')
 assert(K.lastChat=="INSTANCE_CHAT submitted")
+assert(K.db.verboseLogging == false)
 for _, blockedEvent in ipairs({"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN"}) do
+    local previousLines = #printed
     C_ChatInfo.SendChatMessage = function() event(blockedEvent,"KORD","UNKNOWN()") end
     assert(not K.SubmitChat("[KORD] To battle!", "YELL"))
     assert(K.lastChat=="YELL blocked by WoW (" .. blockedEvent .. ")")
+    if K.db.verboseLogging then
+        assert(#printed == previousLines + 1 and printed[#printed]:find("[Debug] " .. K.lastChat, 1, true))
+    else
+        assert(#printed == previousLines)
+    end
+    K.db.verboseLogging = true
 end
+K.db.verboseLogging = false
 C_ChatInfo.SendChatMessage = function() event("ADDON_ACTION_BLOCKED","OtherAddon","UNKNOWN()") end
 assert(K.SubmitChat("[KORD] To battle!", "YELL") and K.lastChat=="YELL submitted")
 C_ChatInfo.SendChatMessage = function() error('chat denied') end

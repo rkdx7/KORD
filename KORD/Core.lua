@@ -16,6 +16,15 @@ end
 function K.Print(message)
     DEFAULT_CHAT_FRAME:AddMessage("|cff52d9cb[KORD]|r " .. message)
 end
+local function logError(message, detail)
+    if not K.db or not K.db.verboseLogging then return end
+    if not (issecretvalue and issecretvalue(detail)) then
+        if type(detail) == "string" or type(detail) == "number" then
+            message = message .. " (" .. tostring(detail) .. ")"
+        end
+    end
+    K.Print("[Debug] " .. message)
+end
 function K.State() return K.demo and K.sim or K.live end
 function K.CurrentMap()
     local _, kind = IsInInstance()
@@ -58,6 +67,7 @@ function K.SubmitChat(message, channel, target)
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     if not send then
         K.lastChat = channel .. " unavailable"
+        logError(K.lastChat, "SendChatMessage unavailable")
         return false
     end
     -- A protected chat call can raise an event synchronously and still return nil.
@@ -66,9 +76,11 @@ function K.SubmitChat(message, channel, target)
     sendingChat = false
     if chatBlockEvent then
         K.lastChat = channel .. " blocked by WoW (" .. chatBlockEvent .. ")"
+        logError(K.lastChat)
         return false
     end
     K.lastChat = channel .. (ok and accepted ~= false and " submitted" or " rejected")
+    if not ok or accepted == false then logError(K.lastChat, accepted) end
     return ok and accepted ~= false
 end
 function K.Send(mapID, pointID, kind, count)
@@ -99,6 +111,11 @@ function K.Send(mapID, pointID, kind, count)
             K.sync.submitted = K.sync.submitted + 1
         else
             K.sync.failures = K.sync.failures + 1
+            local reason = result
+            if restricted then reason = "outgoing addon messages restricted"
+            elseif not K.registered then reason = "addon prefix unavailable"
+            elseif not sent and not result then reason = "SendAddonMessage unavailable" end
+            logError(channel .. " addon sync failed for " .. kind .. " at " .. pointID, reason)
         end
         local chatSubmitted = K.db.chat and K.SubmitChat(M.Announcement(report), channel)
         if not shared and not chatSubmitted then
@@ -163,7 +180,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if ... ~= addon then return end
         KORDDB = type(KORDDB) == "table" and KORDDB or {}
         K.db = KORDDB
-        for key, value in pairs({ chat = true, visual = true, sound = false, animations = true, warCries = true, hideNativeObjectives = true, hudVisible = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
+        for key, value in pairs({ chat = true, visual = true, sound = false, animations = true, warCries = true, hideNativeObjectives = true, verboseLogging = false, hudVisible = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
             if K.db[key] == nil then K.db[key] = value end
         end
         -- Recover the saved Alterac configuration where native replacements
@@ -249,11 +266,12 @@ frame:SetScript("OnUpdate", function(_, delta)
     if elapsed < 0.25 then return end
     elapsed = 0
     M.Prune(K.live, GetTime()); M.Prune(K.sim, GetTime())
-    local captureOK = pcall(K.PollCaptures)
+    local captureOK, captureError = pcall(K.PollCaptures)
     if not captureOK then
         K.captureTracks = {}
         if not K.captureErrorShown then
             K.captureErrorShown = true
+            logError("Capture data unavailable", captureError)
             K.Print("Capture data unavailable on this client. Manual coordination remains available.")
         end
     end
