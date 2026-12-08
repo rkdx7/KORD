@@ -51,7 +51,7 @@ function K.OrderMessage(mapID,pointID,verb,withIntel)
     end
     return table.concat(parts," ")
 end
-function K.SendOrder(identity,mapID,pointID,verb,withIntel)
+function K.SendOrder(identity,mapID,pointID,verb,withIntel,useWhisperMacro)
     if not K.demo and K.CurrentMap()~=mapID then K.Print("Private orders require the current battleground."); return false end
     local recipient
     for _,candidate in ipairs(K.GetOrderRecipients()) do
@@ -70,6 +70,9 @@ function K.SendOrder(identity,mapID,pointID,verb,withIntel)
         return true
     end
     -- Explicit click only. No addon packets, broadcast, queue or automatic retry.
+    if useWhisperMacro then
+        return true, (SLASH_WHISPER1 or "/w") .. " " .. recipient.name .. " " .. message
+    end
     if not K.SubmitChat(message,"WHISPER",recipient.name) then
         K.Print("Whisper could not be sent. Check /kord status.")
         return false
@@ -127,8 +130,26 @@ function K.OpenOrders(preselected, candidates)
         f.intel=K.MakeButton(f,"",18,-378,432,function() f.withIntel=not f.withIntel; K.RefreshOrderPreview() end)
         f.preview=K.MakeLabel(f,"",18,-422,"GameFontHighlightSmall")
         f.preview:SetWidth(432)
-        f.send=K.MakeButton(f,"Send whisper",18,-516,210,function()
-            if K.SendOrder(f.selectedIdentity,f.mapID,f.pointID,f.verb,f.withIntel) then f:Hide() end
+        f.send=K.MakeButton(f,"Send whisper",18,-516,210,nil,nil,"BackdropTemplate,InsecureActionButtonTemplate")
+        f.send:SetAttribute("type1", "macro")
+        f.send:SetAttribute("useOnKeyDown", false)
+        f.send:RegisterForClicks("LeftButtonUp")
+        f.send:SetScript("PreClick", function(self)
+            self:SetAttribute("macrotext1", nil)
+            local accepted, macro = K.SendOrder(f.selectedIdentity,f.mapID,f.pointID,f.verb,f.withIntel,not InCombatLockdown())
+            self.closeAfterClick = accepted == true
+            self.whisperMacro = macro ~= nil
+            if macro then
+                self:SetAttribute("macrotext1", macro)
+                K.BeginChatMacro()
+            end
+        end)
+        f.send:SetScript("PostClick", function(self)
+            local accepted = self.closeAfterClick
+            if self.whisperMacro then accepted = K.EndChatMacro("WHISPER") end
+            self:SetAttribute("macrotext1", nil)
+            self.whisperMacro = false
+            if accepted then f:Hide() end
         end)
         K.MakeButton(f,"Cancel",240,-516,210,function() f:Hide() end)
         K.MakeLabel(f,"Private message / English / 10 announcements per 20s",18,-555,"GameFontHighlightSmall")

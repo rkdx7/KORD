@@ -418,11 +418,11 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
         self.instanceMacro = macro ~= nil
         if macro then
             self:SetAttribute("macrotext1", macro)
-            K.BeginInstanceMacro()
+            K.BeginChatMacro()
         end
     end)
     b:SetScript("PostClick", function(self)
-        if self.instanceMacro then K.EndInstanceMacro() end
+        if self.instanceMacro then K.EndChatMacro("INSTANCE_CHAT") end
         self.instanceMacro = false
         self:SetAttribute("macrotext1", nil)
     end)

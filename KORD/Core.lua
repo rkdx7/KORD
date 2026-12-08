@@ -63,18 +63,19 @@ local function route()
     return "BATTLEGROUND"
 end
 local sendingChat, chatBlockEvent
-function K.BeginInstanceMacro()
+function K.BeginChatMacro()
     sendingChat, chatBlockEvent = true, nil
 end
-function K.EndInstanceMacro()
+function K.EndChatMacro(channel)
     sendingChat = false
     if chatBlockEvent then
-        K.lastChat = "INSTANCE_CHAT macro blocked by WoW (" .. chatBlockEvent .. ")"
+        K.lastChat = channel .. " macro blocked by WoW (" .. chatBlockEvent .. ")"
         logError(K.lastChat)
-        K.Print("WoW blocked the battleground chat macro.")
-    else
-        K.lastChat = "INSTANCE_CHAT macro invoked"
+        K.Print("WoW blocked the " .. channel .. " chat macro.")
+        return false
     end
+    K.lastChat = channel .. " macro invoked"
+    return true
 end
 function K.SubmitChat(message, channel, target)
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage

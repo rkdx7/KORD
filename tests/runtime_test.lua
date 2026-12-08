@@ -76,13 +76,14 @@ local function event(name, ...)
 end
 local inCombat = false
 InCombatLockdown = function() return inCombat end
-local function clickMacro(button)
+local function clickMacro(button, runMacro)
     local macro
     button.SetAttribute = function(_, key, value)
         if key == "macrotext1" then macro = value end
     end
     button.scripts.PreClick(button)
     local action = macro
+    if action and runMacro then runMacro() end
     button.scripts.PostClick(button)
     assert(macro == nil)
     return action
@@ -471,9 +472,22 @@ K.orderMap=nil
 WorldMapFrame.AddCanvasClickHandler=function(_,callback) callbacks=callbacks+1; assert(type(callback)=='function') end
 K.InstallPlayerMapMenu(); K.InstallPlayerMapMenu(); assert(callbacks==1)
 local oldUnitFullName=UnitFullName
+K.orders.placeButtons[5].scripts.OnClick(K.orders.placeButtons[5])
+K.orders.withIntel = false
+SLASH_WHISPER1 = "/chuchoter"
+before = #sent
+local expectedOrder = "/chuchoter Friend-Realm [KORD] Please defend Farm."
+assert(clickMacro(K.orders.send, function() event("ADDON_ACTION_BLOCKED", "KORD") end) == expectedOrder)
+assert(K.orders:IsShown() and K.lastChat == "WHISPER macro blocked by WoW (ADDON_ACTION_BLOCKED)")
+assert(clickMacro(K.orders.send) == expectedOrder)
+assert(not K.orders:IsShown() and K.lastChat == "WHISPER macro invoked" and #sent == before)
+SLASH_WHISPER1 = nil
+K.OpenOrders("friend-realm")
+K.orders.placeButtons[5].scripts.OnClick(K.orders.placeButtons[5])
 UnitFullName=function(unit) if unit=='raid2' then return 'Replacement','Realm' end; return oldUnitFullName(unit) end
 before=#sent
 assert(not K.SendOrder('friend-realm',1461,'farm','defend',true))
+assert(clickMacro(K.orders.send) == nil)
 assert(#sent==before, 'raid token reuse must not redirect a whisper')
 UnitFullName=oldUnitFullName
 print('PASS private orders: precise intel, plain messages, whisper-only transport, shared quota, simulation, overlapping dots and roster revalidation')
