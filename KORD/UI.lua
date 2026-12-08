@@ -437,17 +437,19 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
     b:SetScript("PreClick", function(self)
         self:SetAttribute("macrotext1", nil)
         local action = type(kind) == "function" and kind() or kind
-        local macro = K.Send(panel.mapID, panel.point.id, action, count, not InCombatLockdown())
-        self.instanceMacro = macro ~= nil
+        local macro, chatDraft = K.Send(panel.mapID, panel.point.id, action, count, not InCombatLockdown())
+        self.instanceMacro, self.chatDraft = macro, chatDraft
         if macro then
             self:SetAttribute("macrotext1", macro)
             K.BeginChatMacro()
         end
     end)
     b:SetScript("PostClick", function(self)
-        if self.instanceMacro then K.EndChatMacro("INSTANCE_CHAT") end
-        self.instanceMacro = false
+        local chatDraft = self.chatDraft
+        if self.instanceMacro and not K.EndChatMacro("INSTANCE_CHAT") then chatDraft = self.instanceMacro end
+        self.instanceMacro, self.chatDraft = nil, nil
         self:SetAttribute("macrotext1", nil)
+        if chatDraft then K.OpenSignalChatDraft(chatDraft) end
     end)
     return b
 end

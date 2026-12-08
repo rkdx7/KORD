@@ -591,6 +591,17 @@ do
     local before = #sent
     assert(clickMacro(K.action.cleanButton) == "/i [KORD] Mine: clear")
     assert(K.lastChat == "INSTANCE_CHAT macro invoked" and #sent == before)
+    local draft, chatOpen
+    ChatFrameUtil = {
+        OpenChat = function(text) draft = text end,
+        GetActiveWindow = function() return chatOpen end,
+    }
+    clickMacro(K.action.cleanButton, function() event("ADDON_ACTION_BLOCKED", "KORD") end)
+    assert(draft == "/i [KORD] Mine: clear" and #sent == before)
+    draft, chatOpen = nil, true
+    clickMacro(K.action.cleanButton, function() event("ADDON_ACTION_BLOCKED", "KORD") end)
+    assert(draft == nil, "a blocked signal must preserve an active chat input")
+    chatOpen = false
     assert(clickMacro(introduceButton):find("/i [KORD] Coordinate attacks", 1, true) == 1 and #sent == before)
     K.demo = true
     assert(clickMacro(introduceButton) == nil and #sent == before)
@@ -600,6 +611,9 @@ do
     K.db.chat = true
     inCombat = true
     assert(clickMacro(K.action.cleanButton) == nil and #sent == before + 1 and sent[#sent][2] == "INSTANCE_CHAT")
+    C_ChatInfo.SendChatMessage = function() return false end
+    assert(clickMacro(K.action.cleanButton) == nil and draft == "/i [KORD] Mine: clear")
+    C_ChatInfo.SendChatMessage, ChatFrameUtil = nil, nil
     inCombat = false
     K.db.chat = false
     C_ChatInfo.AreOutgoingAddonChatMessagesRestricted = nil

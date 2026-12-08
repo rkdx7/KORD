@@ -77,6 +77,14 @@ function K.EndChatMacro(channel)
     K.lastChat = channel .. " macro invoked"
     return true
 end
+function K.OpenSignalChatDraft(text)
+    local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
+    local activeWindow = ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow
+    if not open or not activeWindow or activeWindow() then return end
+    if pcall(open, text, DEFAULT_CHAT_FRAME) then
+        K.Print("Instanced chat draft ready. Press Enter to send.")
+    end
+end
 function K.SubmitChat(message, channel, target)
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     if not send then
@@ -98,7 +106,7 @@ function K.SubmitChat(message, channel, target)
     return ok and accepted ~= false
 end
 function K.Send(mapID, pointID, kind, count, useInstanceMacro)
-    local macroText
+    local macroText, chatDraft
     if not K.demo and K.CurrentMap() ~= mapID then K.Print(K.text.noBG); return end
     K.serial = K.serial + 1
     local report = { serial = K.session .. "-" .. K.serial, map = mapID, point = pointID, kind = kind, count = count }
@@ -139,6 +147,7 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
                 macroText = (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
             else
                 chatSubmitted = K.SubmitChat(message, "INSTANCE_CHAT")
+                if not chatSubmitted then chatDraft = (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message end
             end
         end
         if not shared and not chatSubmitted and not macroText then
@@ -152,7 +161,7 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
     K.RefreshMap()
     K.RefreshHUD()
     K.PlayEffect(report)
-    return macroText
+    return macroText, chatDraft
 end
 function K.SetDemo(enabled, mapID)
     K.StopEffects()
