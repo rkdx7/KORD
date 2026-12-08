@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- If WoW rejects an announcement from the Signal panel, KORD prepares it in instance chat. Press Enter to send it.
+- Preserve any text already being typed in chat when a signal is blocked.
+
 ## 1.0.5
 
 - Outside combat, **Send whisper** uses the client's localized whisper command. KORD still checks that the selected player is in the group before sending.
