@@ -63,6 +63,19 @@ local function route()
     return "BATTLEGROUND"
 end
 local sendingChat, chatBlockEvent
+function K.BeginInstanceMacro()
+    sendingChat, chatBlockEvent = true, nil
+end
+function K.EndInstanceMacro()
+    sendingChat = false
+    if chatBlockEvent then
+        K.lastChat = "INSTANCE_CHAT macro blocked by WoW (" .. chatBlockEvent .. ")"
+        logError(K.lastChat)
+        K.Print("WoW blocked the battleground chat macro.")
+    else
+        K.lastChat = "INSTANCE_CHAT macro invoked"
+    end
+end
 function K.SubmitChat(message, channel, target)
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     if not send then
@@ -83,7 +96,8 @@ function K.SubmitChat(message, channel, target)
     if not ok or accepted == false then logError(K.lastChat, accepted) end
     return ok and accepted ~= false
 end
-function K.Send(mapID, pointID, kind, count)
+function K.Send(mapID, pointID, kind, count, useInstanceMacro)
+    local macroText
     if not K.demo and K.CurrentMap() ~= mapID then K.Print(K.text.noBG); return end
     K.serial = K.serial + 1
     local report = { serial = K.session .. "-" .. K.serial, map = mapID, point = pointID, kind = kind, count = count }
@@ -117,18 +131,27 @@ function K.Send(mapID, pointID, kind, count)
             elseif not sent and not result then reason = "SendAddonMessage unavailable" end
             logError(channel .. " addon sync failed for " .. kind .. " at " .. pointID, reason)
         end
-        local chatSubmitted = K.db.chat and K.SubmitChat(M.Announcement(report), channel)
-        if not shared and not chatSubmitted then
+        local chatSubmitted = false
+        if K.db.chat then
+            local message = M.Announcement(report)
+            if useInstanceMacro then
+                macroText = (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
+            else
+                chatSubmitted = K.SubmitChat(message, "INSTANCE_CHAT")
+            end
+        end
+        if not shared and not chatSubmitted and not macroText then
             local reason = restricted and "WoW restricts addon sharing here." or "Addon sharing failed."
             if K.db.chat then reason = reason .. " Battleground chat failed." end
             K.Print(reason .. " Report kept locally.")
-        elseif K.db.chat and not chatSubmitted then
+        elseif K.db.chat and not chatSubmitted and not macroText then
             K.Print("Battleground chat unavailable. Report submitted to KORD.")
         end
     end
     K.RefreshMap()
     K.RefreshHUD()
     K.PlayEffect(report)
+    return macroText
 end
 function K.SetDemo(enabled, mapID)
     K.StopEffects()

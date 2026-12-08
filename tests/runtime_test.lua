@@ -74,6 +74,19 @@ local function event(name, ...)
         if f.scripts.OnEvent then f.scripts.OnEvent(f, name, ...) end
     end
 end
+local inCombat = false
+InCombatLockdown = function() return inCombat end
+local function clickMacro(button)
+    local macro
+    button.SetAttribute = function(_, key, value)
+        if key == "macrotext1" then macro = value end
+    end
+    button.scripts.PreClick(button)
+    local action = macro
+    button.scripts.PostClick(button)
+    assert(macro == nil)
+    return action
+end
 event('ADDON_LOADED', 'KORD')
 assert(K.db == saved and K.db.muted['muted-realm'])
 assert(K.minimapButton and K.minimapButton:IsShown())
@@ -339,9 +352,9 @@ K.Send(1461,'stables','defend',3)
 K.RefreshAction()
 assert(K.action.responseButtons.defend.join:IsShown())
 assert(K.action.responseButtons.defend.cancel:IsShown())
-K.action.responseButtons.defend.join.scripts.OnClick()
+assert(clickMacro(K.action.responseButtons.defend.join) == nil)
 assert(K.Model.Responders(K.sim,1461,'stables','defend',now,K.Self())==1)
-K.action.responseButtons.defend.cancel.scripts.OnClick()
+assert(clickMacro(K.action.responseButtons.defend.cancel) == nil)
 assert(not K.sim.reports['1461:stables'])
 K.OpenMapOptions()
 K.mapOptions.scripts.OnUpdate()
@@ -549,6 +562,25 @@ K.Send(1461,'farm','enemies',6)
 assert(K.lastChat=="INSTANCE_CHAT rejected" and #sent==networkBefore+4, 'rejected chat does not repeat addon sync')
 C_ChatInfo.SendChatMessage=nil
 K.db.chat=false
+do
+    local savedLive = K.live
+    K.live = K.Model.New()
+    K.OpenAction({mapID=1461, point=K.Point(1461, "mine")})
+    K.db.chat = true
+    C_ChatInfo.AreOutgoingAddonChatMessagesRestricted = function() return true end
+    local before = #sent
+    assert(clickMacro(K.action.cleanButton) == "/i [KORD] Mine: clear")
+    assert(K.lastChat == "INSTANCE_CHAT macro invoked" and #sent == before)
+    K.db.chat = false
+    assert(clickMacro(K.action.cleanButton) == nil and #sent == before)
+    K.db.chat = true
+    inCombat = true
+    assert(clickMacro(K.action.cleanButton) == nil and #sent == before + 1 and sent[#sent][2] == "INSTANCE_CHAT")
+    inCombat = false
+    K.db.chat = false
+    C_ChatInfo.AreOutgoingAddonChatMessagesRestricted = nil
+    K.live = savedLive
+end
 print('PASS sharing: immediate HUD, mute, chat-independent sync, direct instance chat and rejection diagnostics')
 
 -- Preview must select AV even when the map opens on another zone and live POIs are unavailable.
@@ -610,19 +642,6 @@ end
 K.db.warCries=true
 K.db.hudVisible=true
 K.db.hudCollapsed=false
-local inCombat = false
-InCombatLockdown = function() return inCombat end
-local function clickYell(button)
-    local macro
-    button.SetAttribute = function(_, key, value)
-        if key == "macrotext1" then macro = value end
-    end
-    button.scripts.PreClick(button)
-    local action = macro
-    button.scripts.PostClick(button)
-    assert(macro == nil)
-    return action
-end
 for _, mapID in ipairs({1461,1460,1459,2524}) do
     K.SetDemo(true,mapID)
     assert(K.hud.warCryButton:IsShown())
@@ -630,7 +649,7 @@ for _, mapID in ipairs({1461,1460,1459,2524}) do
     assert(K.warCryMenu:IsShown() and #K.warCryMenu.buttons==4)
     local before=#sent
     local button=K.warCryMenu.buttons[1]
-    assert(clickYell(button)==nil)
+    assert(clickMacro(button)==nil)
     assert(#sent==before and not K.warCryMenu:IsShown())
 end
 -- The connected character controls the cry even when the BG faction differs.
@@ -657,7 +676,7 @@ K.hud.tacticsButton.scripts.OnClick()
 local cryMenu=K.warCryMenu
 assert(cryMenu.tactics:IsShown() and not cryMenu.cries:IsShown())
 local beforeTactics=#sent
-assert(clickYell(cryMenu.tacticsButtons[1])==nil)
+assert(clickMacro(cryMenu.tacticsButtons[1])==nil)
 assert(#sent==beforeTactics and not next(K.sim.reports) and not cryMenu:IsShown())
 
 -- Left-click submits a nearby yell immediately in either menu.
@@ -667,16 +686,16 @@ K.live=K.Model.New()
 K.hud.warCryButton.scripts.OnClick()
 local cryButton=cryMenu.buttons[2]
 SLASH_YELL1="/crier"
-assert(clickYell(cryButton)=="/crier [KORD] To battle!")
+assert(clickMacro(cryButton)=="/crier [KORD] To battle!")
 assert(#sent==beforeTactics)
 assert(not cryMenu:IsShown())
 K.hud.tacticsButton.scripts.OnClick()
-assert(clickYell(cryMenu.tacticsButtons[1])=="/crier [KORD] Focus healers!")
+assert(clickMacro(cryMenu.tacticsButtons[1])=="/crier [KORD] Focus healers!")
 assert(#sent==beforeTactics)
 inCombat=true
 C_ChatInfo.SendChatMessage=function() return false end
 K.hud.tacticsButton.scripts.OnClick()
-assert(clickYell(cryMenu.tacticsButtons[1])==nil)
+assert(clickMacro(cryMenu.tacticsButtons[1])==nil)
 assert(cryMenu:IsShown() and #sent==beforeTactics and K.lastChat=="YELL rejected")
 assert(printed[#printed]:find('did not accept the yell',1,true))
 cryMenu:Hide()

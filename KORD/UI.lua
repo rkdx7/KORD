@@ -406,6 +406,28 @@ function K.BuildSettings()
     K.RefreshHUDSetting()
     K.RefreshMuted()
 end
+local function signalButton(panel, caption, x, y, width, kind, count, color)
+    local b = button(panel, caption, x, y, width, nil, color, "BackdropTemplate,InsecureActionButtonTemplate")
+    b:SetAttribute("type1", "macro")
+    b:SetAttribute("useOnKeyDown", false)
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetScript("PreClick", function(self)
+        self:SetAttribute("macrotext1", nil)
+        local action = type(kind) == "function" and kind() or kind
+        local macro = K.Send(panel.mapID, panel.point.id, action, count, not InCombatLockdown())
+        self.instanceMacro = macro ~= nil
+        if macro then
+            self:SetAttribute("macrotext1", macro)
+            K.BeginInstanceMacro()
+        end
+    end)
+    b:SetScript("PostClick", function(self)
+        if self.instanceMacro then K.EndInstanceMacro() end
+        self.instanceMacro = false
+        self:SetAttribute("macrotext1", nil)
+    end)
+    return b
+end
 local function actionPanel(pin)
     if not K.action then
         local f = window("KORDAction", "KORD / Signal", 300, 540)
@@ -416,36 +438,36 @@ local function actionPanel(pin)
         label(f, "REQUEST HELP", 16, -173, "GameFontHighlightSmall"):SetTextColor(unpack(colors.teal))
         label(f, "DEFEND THIS BASE", 16, -237, "GameFontHighlightSmall"):SetTextColor(unpack(colors.teal))
         for i, count in ipairs({ 1, 2, 3, 4, 5, 10 }) do
-            button(f, tostring(count), 16 + (i - 1) * 45, -128, 40, function() K.Send(f.mapID, f.point.id, "enemies", count) end, colors.red)
-            button(f, tostring(count), 16 + (i - 1) * 45, -192, 40, function() K.Send(f.mapID, f.point.id, "help", count) end)
-            button(f, tostring(count), 16 + (i - 1) * 45, -256, 40, function() K.Send(f.mapID, f.point.id, "defend", count) end)
+            signalButton(f, tostring(count), 16 + (i - 1) * 45, -128, 40, "enemies", count, colors.red)
+            signalButton(f, tostring(count), 16 + (i - 1) * 45, -192, 40, "help", count)
+            signalButton(f, tostring(count), 16 + (i - 1) * 45, -256, 40, "defend", count)
         end
-        button(f, "Set priority target", 16, -298, 266, function() K.Send(f.mapID, f.point.id, "target", 0) end, colors.gold)
-        f.avoidButton=button(f,"Do not attack",16,0,128,function() K.Send(f.mapID,f.point.id,"avoid",0) end,colors.red)
-        f.rallyButton=button(f,"Regroup before attack",16,0,128,function() K.Send(f.mapID,f.point.id,"rally",0) end,colors.teal)
+        signalButton(f, "Set priority target", 16, -298, 266, "target", 0, colors.gold)
+        f.avoidButton=signalButton(f,"Do not attack",16,0,128, "avoid", 0,colors.red)
+        f.rallyButton=signalButton(f,"Regroup before attack",16,0,128, "rally", 0,colors.teal)
         f.responseButtons = {}
         for i, category in ipairs({"help","defend"}) do
             local y = -338 - (i-1)*34
-            local join = button(f, "On my way", 16, y, 150, function()
+            local join = signalButton(f, "On my way", 16, y, 150, function()
                 local _,joined=K.Model.Responders(K.State(),f.mapID,f.point.id,category,GetTime(),K.Self())
-                K.Send(f.mapID,f.point.id,(joined and "leave" or "onway") .. category,0)
-            end)
-            local cancel = button(f,"Cancel request",174,y,108,function() K.Send(f.mapID,f.point.id,"cancel" .. category,0) end,colors.muted)
+                return (joined and "leave" or "onway") .. category
+            end, 0)
+            local cancel = signalButton(f,"Cancel request",174,y,108, "cancel" .. category, 0,colors.muted)
             f.responseButtons[category]={join=join,cancel=cancel}
         end
-        f.tank=button(f,"Need tank",16,0,128,function() K.Send(f.mapID,f.point.id,"tank",0) end)
-        f.heal=button(f,"Need healer",154,0,128,function() K.Send(f.mapID,f.point.id,"heal",0) end)
-        f.incomingButton=button(f,"Incoming",16,-410,128,function() K.Send(f.mapID,f.point.id,"incoming",0) end,colors.red)
-        f.attackButton=button(f,"Under attack",154,-410,128,function() K.Send(f.mapID,f.point.id,"attack",0) end,colors.red)
-        f.flagButton=button(f,"Flag carrier spotted",16,-444,266,function() K.Send(f.mapID,f.point.id,"flag",0) end,colors.gold)
-        f.cleanButton=button(f, "Clean", 16, -492, 128, function() K.Send(f.mapID, f.point.id, "clean", 0) end, colors.green)
+        f.tank=signalButton(f,"Need tank",16,0,128, "tank", 0)
+        f.heal=signalButton(f,"Need healer",154,0,128, "heal", 0)
+        f.incomingButton=signalButton(f,"Incoming",16,-410,128, "incoming", 0,colors.red)
+        f.attackButton=signalButton(f,"Under attack",154,-410,128, "attack", 0,colors.red)
+        f.flagButton=signalButton(f,"Flag carrier spotted",16,-444,266, "flag", 0,colors.gold)
+        f.cleanButton=signalButton(f, "Clean", 16, -492, 128, "clean", 0, colors.green)
         f.settingsButton=button(f, "Settings", 154, -492, 128, function() K.settings:Show() end, colors.muted)
     end
     local f = K.action
     f.mapID, f.point = pin.mapID, pin.point
     f.mapAnchored = pin.isMapPin == true
     f.location:SetText(pin.point.name)
-    f.mode:SetText(K.demo and "SIMULATION / local only" or "LIVE / shared with your team")
+    f.mode:SetText(K.demo and "SIMULATION / local only" or "LIVE / battleground signal")
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", pin, "TOPRIGHT", 12, 24)
     f:Show()
