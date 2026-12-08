@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.21
+
+- Add a notice at the top of **Settings → General** explaining that the WoW API blocks KORD chat messages during combat.
+
 ## 1.0.20
 
 - Add a **Hello team!** button to the Nearby signal panel during battleground preparation. The greeting goes to instance chat without the `[KORD]` prefix.
