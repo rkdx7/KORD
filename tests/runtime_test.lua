@@ -916,23 +916,38 @@ event("CHAT_MSG_BG_SYSTEM_HORDE","The Horde flag was returned to its base.")
 assert(K.WarsongFlagStatus("Horde")=="At base")
 
 K.db.hudVisible=true; K.db.hudCollapsed=false; K.db.warCries=true
+local liveBeforeFlagCalls = K.live
+K.live = K.Model.New()
 K.SetDemo(true,1460)
 local carrierRow=K.hud.flagRows.Alliance
 local quickFlags=K.nearbySignal
 assert(quickFlags:IsShown() and quickFlags.flagCalls:IsShown() and not quickFlags.enemyButtons[1]:IsShown())
 local beforeFlagCalls = #sent
 assert(clickMacro(quickFlags.flagCalls.Catch) == nil and #sent == beforeFlagCalls)
-assert(printed[#printed]:find("[SIMULATION] [KORD] Catch them!", 1, true))
+assert(printed[#printed]:find("[SIMULATION] [KORD] Catch the enemy carrying the Alliance flag!", 1, true))
 K.demo=false
-assert(clickMacro(quickFlags.flagCalls.Protect) == "/i [KORD] Protect our flag!")
-assert(clickMacro(quickFlags.flagCalls.Recover) == "/i [KORD] Let's recover our flag!")
+K.db.hudVisible = false
+K.RefreshHUD()
+assert(not K.hud:IsShown() and quickFlags:IsShown() and quickFlags.hint:GetText() == "Alliance")
+assert(clickMacro(quickFlags.flagCalls.Protect) == nil)
+assert(clickMacro(quickFlags.flagCalls.Recover) == "/i [KORD] Let's recover the Alliance flag!")
 event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was picked up by Test!")
-assert(quickFlags.title:GetText() == "Both flags taken")
+assert(quickFlags.flagHeading == "Both flags taken" and quickFlags.title:GetText() == "KORD / Flag Calls")
+assert(clickMacro(quickFlags.flagCalls.Protect) == "/i [KORD] Protect our flag carrier! We have the Horde flag.")
 event("CHAT_MSG_BG_SYSTEM_HORDE", "The Alliance flag was dropped by Test!")
-assert(quickFlags:IsShown() and quickFlags.title:GetText() == "Horde flag taken")
+assert(quickFlags:IsShown() and quickFlags.flagHeading == "Horde flag taken")
+assert(clickMacro(quickFlags.flagCalls.Catch) == nil)
+GetPlayerFactionGroup = function(unit) if unit == "player" then return "Horde" end end
+K.RefreshNearbySignal()
+assert(quickFlags.hint:GetText() == "Horde")
+assert(clickMacro(quickFlags.flagCalls.Catch) == "/i [KORD] Catch the enemy carrying the Horde flag!")
+assert(clickMacro(quickFlags.flagCalls.Recover) == "/i [KORD] Let's recover the Horde flag!")
+assert(clickMacro(quickFlags.flagCalls.Protect) == nil)
+GetPlayerFactionGroup = nil
 event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was returned to its base.")
 assert(not quickFlags:IsShown() and clickMacro(quickFlags.flagCalls.Catch) == nil)
 assert(#sent == beforeFlagCalls)
+K.db.hudVisible = true
 K.SetDemo(true,1460)
 carrierRow=K.hud.flagRows.Alliance
 assert(carrierRow:IsShown() and carrierRow.detail:GetText()=="Being carried")
@@ -942,6 +957,7 @@ assert(#sent==sentBeforeCarrier)
 K.demo = false
 assert(clickMacro(carrierRow.action) == "/yell [KORD] " .. carrierRow.cry)
 assert(K.lastChat == "YELL macro invoked" and #sent==sentBeforeCarrier)
+K.live = liveBeforeFlagCalls
 K.SetDemo(true,1461)
 assert(not carrierRow:IsShown())
 

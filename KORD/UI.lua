@@ -470,8 +470,23 @@ local function warsongFlagHeading()
     if alliance then return "Alliance flag taken" end
     if horde then return "Horde flag taken" end
 end
-local function flagCall(message)
-    if not K.db.nearbySignals or K.DisplayMap() ~= 1460 or not warsongFlagHeading() then return end
+local function flagCallMessage(action, faction)
+    if not faction then return end
+    local enemy = faction == "Alliance" and "Horde" or "Alliance"
+    if action == "Protect" then
+        if K.WarsongFlagStatus(enemy) == "Taken" then
+            return "Protect our flag carrier! We have the " .. enemy .. " flag."
+        end
+    elseif K.WarsongFlagStatus(faction) == "Taken" then
+        if action == "Catch" then return "Catch the enemy carrying the " .. faction .. " flag!" end
+        return "Let's recover the " .. faction .. " flag!"
+    end
+end
+local function flagCall(action)
+    if not K.db.nearbySignals or K.DisplayMap() ~= 1460 then return end
+    local call = flagCallMessage(action, K.WarsongPlayerFaction())
+    if not call then return end
+    local message = "[KORD] " .. call
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
@@ -507,9 +522,11 @@ local function buildNearbySignal()
     panel.hint:ClearAllPoints()
     panel.hint:SetPoint("TOPRIGHT", -3, -3)
     header:SetScript("OnEnter", function(self)
-        if not panel.point then return end
+        local title = panel.point and panel.point.name or panel.flagHeading
+        if not title then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(panel.point.name)
+        GameTooltip:SetText(title)
+        if panel.point and panel.flagHeading then GameTooltip:AddLine(panel.flagHeading) end
         GameTooltip:Show()
     end)
     header:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -547,19 +564,19 @@ local function buildNearbySignal()
     calls:SetSize(228, 24)
     panel.flagCalls = calls
     local actions = {
-        {"Catch", "Catch them!", colors.red},
-        {"Protect", "Protect our flag!", colors.teal},
-        {"Recover", "Let's recover our flag!", colors.gold},
+        {"Catch", "Intercept the enemy carrying your flag.", colors.red},
+        {"Protect", "Escort the teammate carrying the enemy flag.", colors.teal},
+        {"Recover", "Get your team's flag back.", colors.gold},
     }
     for i, action in ipairs(actions) do
         local title, message, color = unpack(action)
         local b = K.MakeChatButton(calls, title, 7 + (i - 1) * 72, 0, 70, "INSTANCE_CHAT",
-            function() return flagCall("[KORD] " .. message) end)
+            function() return flagCall(title) end)
         b:SetHeight(23)
         b.caption:SetTextColor(unpack(color))
         b:HookScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(message)
+            GameTooltip:SetText(flagCallMessage(title, K.WarsongPlayerFaction()) or message)
             GameTooltip:Show()
         end)
         b:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -624,6 +641,7 @@ function K.RefreshNearbySignal()
     local panel = K.nearbySignal
     local mapID = K.db.nearbySignals and K.DisplayMap()
     local flagHeading = mapID == 1460 and warsongFlagHeading()
+    local faction = flagHeading and K.WarsongPlayerFaction()
     local showEnemies = mapID and not K.demo and (mapID ~= 1460 or flagHeading)
     local point = showEnemies and nearbyObjectiveByPosition(mapID, panel and panel.mapID == mapID and panel.point) or nil
     if showEnemies and not point then
@@ -645,15 +663,24 @@ function K.RefreshNearbySignal()
         panel = buildNearbySignal()
         K.nearbySignal = panel
     end
-    if panel:IsShown() and panel.mapID == mapID and panel.point == point and panel.flagHeading == flagHeading then return end
-    panel.title:SetText(point and (point.short or point.name) or flagHeading)
-    panel.hint:SetText(flagHeading and (point and flagHeading or "Flag Calls") or "Signal Enemies")
-    panel.hint:SetTextColor(unpack(flagHeading and colors.gold or colors.red))
-    panel.mapID, panel.point, panel.flagHeading = mapID, point, flagHeading
+    if panel:IsShown() and panel.mapID == mapID and panel.point == point
+        and panel.flagHeading == flagHeading and panel.faction == faction then return end
+    panel.title:SetText(point and (point.short or point.name) or "KORD / Flag Calls")
+    panel.hint:SetText(flagHeading and (faction or "Unknown side") or "Signal Enemies")
+    local hintColor = faction == "Alliance" and {0.43, 0.70, 1} or colors.red
+    panel.hint:SetTextColor(unpack(hintColor))
+    panel:SetFrameStrata(flagHeading and "HIGH" or "MEDIUM")
+    panel.mapID, panel.point, panel.flagHeading, panel.faction = mapID, point, flagHeading, faction
     for _, b in ipairs(panel.enemyButtons) do
         if point then b:Show() else b:Hide() end
     end
     if flagHeading then
+        for _, name in ipairs({"Catch", "Protect", "Recover"}) do
+            local b = panel.flagCalls[name]
+            local enabled = flagCallMessage(name, faction) ~= nil
+            if enabled then b:Enable() else b:Disable() end
+            b.caption:SetAlpha(enabled and 1 or 0.45)
+        end
         panel.flagCalls:ClearAllPoints()
         panel.flagCalls:SetPoint("TOPLEFT", 0, point and -47 or -22)
         panel.flagCalls:Show()

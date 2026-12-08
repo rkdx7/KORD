@@ -276,7 +276,6 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "CHAT_MSG_BG_SYSTEM_ALLIANCE" or event == "CHAT_MSG_BG_SYSTEM_HORDE"
         or event == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then
         K.ObserveWarsongFlag((...))
-        K.RefreshNearbySignal()
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, message, channel, sender = ...
         if prefix ~= K.prefix or (channel ~= "INSTANCE_CHAT" and channel ~= "BATTLEGROUND") then return end
@@ -317,6 +316,6 @@ frame:SetScript("OnUpdate", function(_, delta)
     K.InstallPlayerMapMenu()
     K.RefreshOrderPreview()
     K.RefreshHUD()
-    K.RefreshMap()
     K.RefreshNearbySignal()
+    K.RefreshMap()
 end)

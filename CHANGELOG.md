@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.16
+
+- Bring the Warsong Gulch quick flag panel above the main battlefield panel and show your faction.
+- Match Catch and Recover to your team's stolen flag, and Protect to a teammate carrying the enemy flag.
+
 ## 1.0.15
 
 - Show the Warsong Gulch quick panel while either flag is carried, with Catch, Protect and Recover calls for instance chat.

@@ -193,6 +193,7 @@ function K.ObserveWarsongFlag(message)
             K.warsongFlags[faction] = {state=state,at=GetTime()}
         end
     end
+    K.RefreshNearbySignal()
     K.RefreshMap()
     K.RefreshHUD()
 end
@@ -202,6 +203,17 @@ function K.WarsongFlagStatus(faction)
     if not flag then return end
     if flag.state == "Scored" and GetTime()-flag.at >= 5 then return end
     return flag.state, flag.carrier
+end
+
+function K.WarsongPlayerFaction()
+    local function readFaction(read)
+        if not read then return end
+        local ok, faction = pcall(read, "player")
+        if ok and publicValue(faction) and (faction == "Alliance" or faction == "Horde") then
+            return faction
+        end
+    end
+    return readFaction(GetPlayerFactionGroup) or readFaction(UnitFactionGroup) or (K.demo and "Alliance" or nil)
 end
 
 function K.DarkspearStatus()
