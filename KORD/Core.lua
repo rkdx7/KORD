@@ -53,18 +53,18 @@ local function route()
     if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
     return "BATTLEGROUND"
 end
-local function prepareTeamChat(message, channel)
+function K.PrepareChatDraft(command, message)
     local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
     local activeWindow = ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow
     if not open or not activeWindow or activeWindow() then return false end
-    local command
-    if channel == "INSTANCE_CHAT" then
-        command = SLASH_INSTANCE_CHAT1 or "/i"
-    else
-        command = SLASH_BATTLEGROUND1 or "/bg"
-    end
     local ok = pcall(open, command .. " " .. message, DEFAULT_CHAT_FRAME)
     return ok
+end
+function K.SubmitChat(message, channel)
+    local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+    if not send then return false end
+    local ok, accepted = pcall(send, message, channel)
+    return ok and accepted ~= false
 end
 function K.Send(mapID, pointID, kind, count)
     if not K.demo and K.CurrentMap() ~= mapID then K.Print(K.text.noBG); return end
@@ -98,12 +98,11 @@ function K.Send(mapID, pointID, kind, count)
         local chatSubmitted, draftReady = false, false
         if K.db.chat then
             local message = M.Announcement(report)
-            local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
-            if send then
-                local ok, accepted = pcall(send, message, channel)
-                chatSubmitted = ok and accepted ~= false
+            chatSubmitted = K.SubmitChat(message, channel)
+            if not chatSubmitted then
+                local command = channel == "INSTANCE_CHAT" and (SLASH_INSTANCE_CHAT1 or "/i") or (SLASH_BATTLEGROUND1 or "/bg")
+                draftReady = K.PrepareChatDraft(command, message)
             end
-            if not chatSubmitted then draftReady = prepareTeamChat(message, channel) end
         end
         if draftReady then
             K.Print("Battleground chat draft ready. Press Enter to send.")

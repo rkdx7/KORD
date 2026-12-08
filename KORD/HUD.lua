@@ -34,15 +34,18 @@ local function styleWarButton(button, color)
     end)
 end
 
-local function sendWarCry(cry)
+local function sendWarCry(cry, draftOnly)
     if not K.db.warCries or not K.DisplayMap() then return end
     local message = "[KORD] " .. cry
-    if K.demo then K.Print("[SIMULATION] " .. message); return end
+    if K.demo then K.Print("[SIMULATION] " .. message); return true end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
     if not allowed then K.Print(string.format(K.text.wait, delay)); return end
-    local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
-    local ok, result = pcall(send, message, "YELL")
-    if not ok or result == false then K.Print("War cry could not be sent.") end
+    if not draftOnly and K.SubmitChat(message, "YELL") then return true end
+    if K.PrepareChatDraft(SLASH_YELL1 or "/y", message) then
+        K.Print("Yell draft ready. Press Enter to send.")
+        return true
+    end
+    K.Print("Yell could not be sent. Close any open chat input and try again.")
 end
 
 local function showWarCryPage(menu, tactics)
@@ -59,8 +62,10 @@ local function buildWarCryMenu()
     menu:SetBackdropBorderColor(warGold[1], warGold[2], warGold[3], 0.85)
     menu.cries = CreateFrame("Frame",nil,menu)
     menu.cries:SetAllPoints(menu)
+    menu.cries:EnableMouse(false)
     menu.tactics = CreateFrame("Frame",nil,menu)
     menu.tactics:SetAllPoints(menu)
+    menu.tactics:EnableMouse(false)
     menu.criesTab = K.MakeButton(menu,"Cries",12,-44,116,function() showWarCryPage(menu,false) end)
     menu.tacticsTab = K.MakeButton(menu,"Tactics",136,-44,118,function() showWarCryPage(menu,true) end)
     local tabLevel = math.max(menu.cries:GetFrameLevel(),menu.tactics:GetFrameLevel())+1
@@ -73,10 +78,12 @@ local function buildWarCryMenu()
     menu.channelLabel:SetTextColor(0.74,0.75,0.77)
     menu.buttons = {}
     for i = 1,4 do
-        menu.buttons[i] = K.MakeButton(menu.cries,"",12,-100-(i-1)*35,242,function(self)
-            sendWarCry(self.cry)
-            menu:Hide()
+        local button = K.MakeButton(menu.cries,"",12,-100-(i-1)*35,242,function(self, mouseButton)
+            if sendWarCry(self.cry, mouseButton == "RightButton") then menu:Hide() end
         end)
+        button:EnableMouse(true)
+        button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        menu.buttons[i] = button
     end
 
     menu.tacticsChannelLabel = text(menu.tactics,"",12,-81)
@@ -84,10 +91,11 @@ local function buildWarCryMenu()
     menu.tacticsButtons = {}
     local cries = {"Focus healers!", "Focus fire!", "Fall back and regroup!"}
     for i, cry in ipairs(cries) do
-        local button = K.MakeButton(menu.tactics,cry,12,-100-(i-1)*35,242,function()
-            sendWarCry(cry)
-            menu:Hide()
+        local button = K.MakeButton(menu.tactics,cry,12,-100-(i-1)*35,242,function(_, mouseButton)
+            if sendWarCry(cry, mouseButton == "RightButton") then menu:Hide() end
         end)
+        button:EnableMouse(true)
+        button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         styleWarButton(button,i == 3 and warRed or warGold)
         menu.tacticsButtons[i] = button
     end
@@ -106,14 +114,15 @@ local function openWarCries(tactics)
         faction = GetPlayerFactionGroup("player")
     end
     local menu = K.warCryMenu
-    menu.channelLabel:SetText(K.demo and "Simulation only" or "Click a cry to yell nearby")
+    local channelHint = K.demo and "Simulation only" or "Left-click to yell / Right-click to draft"
+    menu.channelLabel:SetText(channelHint)
     local factionColor = faction == "Alliance" and warBlue or (faction == "Horde" and warRed or warGold)
     for i, button in ipairs(menu.buttons) do
         styleWarButton(button, i == 1 and factionColor or warGold)
         button.cry = i == 1 and (K.warCries[faction] or "For our team!") or K.warCries.shared[i-1]
         button.caption:SetText(button.cry)
     end
-    menu.tacticsChannelLabel:SetText(K.demo and "Simulation only" or "Click a tactic to yell nearby")
+    menu.tacticsChannelLabel:SetText(channelHint)
     showWarCryPage(menu,tactics)
     menu:ClearAllPoints()
     local hudRight = K.hud:GetRight()

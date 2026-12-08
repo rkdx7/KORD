@@ -641,6 +641,30 @@ local beforeTactics=#sent
 cryMenu.tacticsButtons[1].scripts.OnClick()
 assert(#sent==beforeTactics and not next(K.sim.reports) and not cryMenu:IsShown())
 
+-- A live click yells nearby. A rejected send or right-click prepares a draft.
+K.SetDemo(false)
+local previousLive=K.live
+K.live=K.Model.New()
+K.hud.warCryButton.scripts.OnClick()
+local cryButton=cryMenu.buttons[2]
+cryButton.scripts.OnClick(cryButton,"LeftButton")
+assert(#sent==beforeTactics+1 and sent[#sent][1]=="[KORD] To battle!" and sent[#sent][2]=="YELL")
+K.hud.tacticsButton.scripts.OnClick()
+cryMenu.tacticsButtons[1].scripts.OnClick(cryMenu.tacticsButtons[1],"LeftButton")
+assert(#sent==beforeTactics+2 and sent[#sent][1]=="[KORD] Focus healers!" and sent[#sent][2]=="YELL")
+local yellDraft
+ChatFrameUtil={OpenChat=function(text) yellDraft=text end, GetActiveWindow=function() end}
+C_ChatInfo.SendChatMessage=function() return false end
+K.hud.tacticsButton.scripts.OnClick()
+cryMenu.tacticsButtons[3].scripts.OnClick(cryMenu.tacticsButtons[3],"LeftButton")
+assert(yellDraft=="/y [KORD] Fall back and regroup!" and not cryMenu:IsShown())
+C_ChatInfo.SendChatMessage=nil
+K.hud.warCryButton.scripts.OnClick()
+cryButton.scripts.OnClick(cryButton,"RightButton")
+assert(yellDraft=="/y [KORD] To battle!" and #sent==beforeTactics+2)
+ChatFrameUtil=nil
+K.live=previousLive
+
 -- Match the scoreboard by GUID and display the result on a modern portrait and plate.
 K.demo=false; inBG=true; K.db.showRanks=true
 local portraitParent, portrait, plate = frame(), frame(), frame()
