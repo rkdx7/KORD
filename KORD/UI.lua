@@ -557,11 +557,13 @@ local function isBattlegroundPreparing(mapID)
 end
 local greetings = {"Hello team!", "Hey everyone!", "Hey team!", "Hi all!", "Hey folks!", "Good to see you all!"}
 local rallyCalls = {
-    {"Let's stick together and play the objectives!", "Stick together, play objectives!"},
-    {"Keep the calls coming. We've got this!", "Keep calling. We got this!"},
-    {"Play as a team and back each other up!", "Group up, back each other up!"},
-    {"Let's get a strong start. Keep an eye on the map!", "Strong start. Watch map!"},
-    {"One objective at a time. Let's go!", "One objective at a time. Go!"},
+    {"Let's make the spirit healer wonder where everybody went!", "Make the spirit healer miss us!"},
+    {"May our heals crit and their battle plan go on cooldown!", "May our heals crit and their plan miss!"},
+    {"Free victory dance lessons for anyone who plays the objective!", "Play objectives. Dance lessons after!"},
+    {"Stick together like we all clicked Follow on the same player!", "Pretend we're all on Follow!"},
+    {"Our secret strat is teamwork. Try not to leak it in /say!", "Secret strat: teamwork. Shh!"},
+    {"Let's win this before the mage table runs out of snacks!", "Win before the mage snacks run out!"},
+    {"If teamwork dropped loot, we'd all be rolling Need right now!", "Everyone roll Need on teamwork!"},
 }
 local preMatchMap, greetingIndex, rallyIndex
 local function pickCall(count, previous)

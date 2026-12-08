@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.26
+
+- Give **Rally team!** seven playful WoW-themed pep talks, each with a shorter version for **Short PvP callouts**.
+
 ## 1.0.25
 
 - Pick a rotating English greeting and pep talk for each battleground's preparation phase. Use **Hello team!** and **Rally team!** in the Nearby signal panel to preview and send either line. Greetings stay unprefixed, while pep talks follow the prefix and short callout settings.
