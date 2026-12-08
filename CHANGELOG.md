@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.5
+
+- Outside combat, **Send whisper** uses the client's localized whisper command. KORD still checks that the selected player is in the group before sending.
+- Outside combat, **Introduce KORD to team** uses an instance chat macro. Calls linked to a flag carrier use a yell macro.
+- Report detected macro blocks for whispers and yells in **Verbose logging** and `/kord status`.
+- Detect failed addon message prefix registration so `/kord status` reports synchronization availability accurately.
+
+WoW may still restrict chat in combat. Delivery in a live battleground remains to be verified.
+
 ## 1.0.4
 
 - Outside combat, Signal buttons use a localized macro to announce objectives, enemy counts, and requests in the battleground instance chat.
