@@ -53,6 +53,7 @@ function K.OrderMessage(mapID,pointID,verb,withIntel)
 end
 function K.SendOrder(identity,mapID,pointID,verb,withIntel,useWhisperMacro)
     if not K.demo and K.CurrentMap()~=mapID then K.Print("Private orders require the current battleground."); return false end
+    if not K.demo and K.ChatBlockedInCombat("WHISPER") then return false end
     local recipient
     for _,candidate in ipairs(K.GetOrderRecipients()) do
         if candidate.identity==identity then recipient=candidate; break end
@@ -136,7 +137,7 @@ function K.OpenOrders(preselected, candidates)
         f.send:RegisterForClicks("LeftButtonUp")
         f.send:SetScript("PreClick", function(self)
             self:SetAttribute("macrotext1", nil)
-            local accepted, macro = K.SendOrder(f.selectedIdentity,f.mapID,f.pointID,f.verb,f.withIntel,not InCombatLockdown())
+            local accepted, macro = K.SendOrder(f.selectedIdentity,f.mapID,f.pointID,f.verb,f.withIntel,true)
             self.closeAfterClick = accepted == true
             self.whisperMacro = macro ~= nil
             if macro then

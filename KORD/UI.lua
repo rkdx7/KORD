@@ -176,7 +176,7 @@ local guideSections = {
         "The Battlefield panel groups active signals by objective and shows how long they have left. Capture timers also appear on the map and below the minimap where available. H3 asks for three helpers and D2 asks for two defenders. Hover over the markers for details." },
     { "Cries and Tactics",
         "|cff52d9cbCries|r lets you shout a faction rallying cry or a quick line such as Hold the line! The faction cry follows your character's faction.",
-        "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. Outside combat, the button uses a localized yell macro. If WoW blocks the yell in combat, use the same yell on your action bar. The War Cries button setting controls both menus." },
+        "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. Outside combat, the button uses a localized yell macro. KORD displays a local error for yells in combat. The War Cries button setting controls both menus." },
     { "Battleground-specific features",
         "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. It updates as control of bases changes.",
         "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. The flag carrier row shows the carrier when identified and offers an escort, protect or intercept cry. The map setting toggles the Flag carrier spotted report.",
@@ -371,13 +371,11 @@ function K.BuildSettings()
     toggle("War Cries button", "warCries", -194)
     K.MakeChatButton(f,"Introduce KORD to team",20,-322,400,"INSTANCE_CHAT",function()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
+        if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
         if not ok then K.Print(string.format(K.text.wait,delay)); return end
         local message = "[KORD] Coordinate attacks and defense for a better chance to win. github.com/rkdx7/KORD"
-        if not InCombatLockdown() then return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message end
-        if not K.SubmitChat(message, "INSTANCE_CHAT") then
-            K.Print("Team message failed. Check /kord status.")
-        end
+        return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
     end)
     local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -264)
     button(f, "Change", 320, -254, 100, function()
@@ -437,19 +435,17 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
     b:SetScript("PreClick", function(self)
         self:SetAttribute("macrotext1", nil)
         local action = type(kind) == "function" and kind() or kind
-        local macro, chatDraft = K.Send(panel.mapID, panel.point.id, action, count, not InCombatLockdown())
-        self.instanceMacro, self.chatDraft = macro, chatDraft
+        local macro = K.Send(panel.mapID, panel.point.id, action, count, true)
+        self.instanceMacro = macro ~= nil
         if macro then
             self:SetAttribute("macrotext1", macro)
             K.BeginChatMacro()
         end
     end)
     b:SetScript("PostClick", function(self)
-        local chatDraft = self.chatDraft
-        if self.instanceMacro and not K.EndChatMacro("INSTANCE_CHAT") then chatDraft = self.instanceMacro end
-        self.instanceMacro, self.chatDraft = nil, nil
+        if self.instanceMacro then K.EndChatMacro("INSTANCE_CHAT") end
+        self.instanceMacro = false
         self:SetAttribute("macrotext1", nil)
-        if chatDraft then K.OpenSignalChatDraft(chatDraft) end
     end)
     return b
 end

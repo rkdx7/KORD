@@ -38,13 +38,10 @@ local function sendWarCry(cry)
     if not K.db.warCries or not K.DisplayMap() then return end
     local message = "[KORD] " .. cry
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
+    if K.ChatBlockedInCombat("YELL") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
     if not allowed then K.Print(string.format(K.text.wait, delay)); return end
-    if not InCombatLockdown() then
-        return true, (SLASH_YELL1 or "/yell") .. " " .. message
-    end
-    if K.SubmitChat(message, "YELL") then return true end
-    K.Print("WoW did not accept the yell. Use a yell macro on your action bar.")
+    return true, (SLASH_YELL1 or "/yell") .. " " .. message
 end
 
 local function showWarCryPage(menu, tactics)

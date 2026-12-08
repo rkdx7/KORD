@@ -591,17 +591,13 @@ do
     local before = #sent
     assert(clickMacro(K.action.cleanButton) == "/i [KORD] Mine: clear")
     assert(K.lastChat == "INSTANCE_CHAT macro invoked" and #sent == before)
-    local draft, chatOpen
+    local chatOpened = false
     ChatFrameUtil = {
-        OpenChat = function(text) draft = text end,
-        GetActiveWindow = function() return chatOpen end,
+        OpenChat = function() chatOpened = true end,
+        GetActiveWindow = function() return false end,
     }
     clickMacro(K.action.cleanButton, function() event("ADDON_ACTION_BLOCKED", "KORD") end)
-    assert(draft == "/i [KORD] Mine: clear" and #sent == before)
-    draft, chatOpen = nil, true
-    clickMacro(K.action.cleanButton, function() event("ADDON_ACTION_BLOCKED", "KORD") end)
-    assert(draft == nil, "a blocked signal must preserve an active chat input")
-    chatOpen = false
+    assert(not chatOpened and #sent == before)
     assert(clickMacro(introduceButton):find("/i [KORD] Coordinate attacks", 1, true) == 1 and #sent == before)
     K.demo = true
     assert(clickMacro(introduceButton) == nil and #sent == before)
@@ -610,10 +606,11 @@ do
     assert(clickMacro(K.action.cleanButton) == nil and #sent == before)
     K.db.chat = true
     inCombat = true
-    assert(clickMacro(K.action.cleanButton) == nil and #sent == before + 1 and sent[#sent][2] == "INSTANCE_CHAT")
-    C_ChatInfo.SendChatMessage = function() return false end
-    assert(clickMacro(K.action.cleanButton) == nil and draft == "/i [KORD] Mine: clear")
-    C_ChatInfo.SendChatMessage, ChatFrameUtil = nil, nil
+    assert(clickMacro(K.action.cleanButton) == nil and #sent == before and not chatOpened)
+    assert(K.live.reports["1461:mine"].enemies.count == 0)
+    assert(printed[#printed]:find("chat cannot be sent in combat.", 1, true))
+    assert(clickMacro(introduceButton) == nil and #sent == before)
+    ChatFrameUtil = nil
     inCombat = false
     K.db.chat = false
     C_ChatInfo.AreOutgoingAddonChatMessagesRestricted = nil
@@ -731,13 +728,11 @@ K.hud.tacticsButton.scripts.OnClick()
 assert(clickMacro(cryMenu.tacticsButtons[1])=="/crier [KORD] Focus healers!")
 assert(#sent==beforeTactics)
 inCombat=true
-C_ChatInfo.SendChatMessage=function() return false end
 K.hud.tacticsButton.scripts.OnClick()
 assert(clickMacro(cryMenu.tacticsButtons[1])==nil)
-assert(cryMenu:IsShown() and #sent==beforeTactics and K.lastChat=="YELL rejected")
-assert(printed[#printed]:find('did not accept the yell',1,true))
+assert(cryMenu:IsShown() and #sent==beforeTactics and K.lastChat=="YELL unavailable in combat")
+assert(printed[#printed]:find("chat cannot be sent in combat.", 1, true))
 cryMenu:Hide()
-C_ChatInfo.SendChatMessage=nil
 inCombat=false
 SLASH_YELL1=nil
 K.live=previousLive
