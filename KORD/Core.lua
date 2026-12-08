@@ -211,7 +211,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if ... ~= addon then return end
         KORDDB = type(KORDDB) == "table" and KORDDB or {}
         K.db = KORDDB
-        for key, value in pairs({ chat = true, visual = true, sound = false, animations = true, warCries = true, hideNativeObjectives = true, verboseLogging = false, hudVisible = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
+        for key, value in pairs({ chat = true, visual = true, sound = false, animations = true, warCries = true, hideNativeObjectives = true, verboseLogging = false, hudVisible = true, nearbySignals = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
             if K.db[key] == nil then K.db[key] = value end
         end
         -- Recover the saved Alterac configuration where native replacements
@@ -316,4 +316,5 @@ frame:SetScript("OnUpdate", function(_, delta)
     K.RefreshOrderPreview()
     K.RefreshHUD()
     K.RefreshMap()
+    K.RefreshNearbySignal()
 end)

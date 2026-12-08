@@ -166,6 +166,7 @@ local guideSections = {
         "If you cannot select a map marker, open Private player orders in Settings > Players or type /kord orders." },
     { "Share signals with your team",
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
+        "The Nearby signals panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the objective name to move the panel.",
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
@@ -356,6 +357,7 @@ function K.BuildSettings()
             if key == "animations" and not K.db[key] then K.StopEffects() end
             if key == "warCries" then K.RefreshHUD() end
             if key == "hideNativeObjectives" then K.RefreshMap() end
+            if key == "nearbySignals" then K.RefreshNearbySignal() end
             if key=="showRanks" then
                 K.SetRankBadges(K.db[key])
             end
@@ -423,6 +425,7 @@ function K.BuildSettings()
     end
     button(f, "Map & capture options", 20, -278, 195, function() K.OpenMapOptions() end)
     button(f, "Objectives", 225, -278, 195, function() K.OpenObjectives() end)
+    toggle("Nearby signals", "nearbySignals", -320)
     button(players, "Private player orders", 20, -329, 400, function() K.OpenOrders() end)
     K.RefreshHUDSetting()
     K.RefreshMuted()
@@ -434,6 +437,13 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
     b:RegisterForClicks("LeftButtonUp")
     b:SetScript("PreClick", function(self)
         self:SetAttribute("macrotext1", nil)
+        self.instanceMacro = false
+        if panel.refreshPoint then
+            local point = panel.point
+            panel.refreshPoint()
+            if panel.point ~= point then return end
+        end
+        if not panel.point then return end
         local action = type(kind) == "function" and kind() or kind
         local macro = K.Send(panel.mapID, panel.point.id, action, count, true)
         self.instanceMacro = macro ~= nil
@@ -448,6 +458,108 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
         self:SetAttribute("macrotext1", nil)
     end)
     return b
+end
+local function buildNearbySignal()
+    local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
+    panel:SetSize(250, 58)
+    local x = type(K.db.nearbyX) == "number" and K.db.nearbyX or 0
+    local y = type(K.db.nearbyY) == "number" and K.db.nearbyY or -135
+    panel:SetPoint("TOP", UIParent, "CENTER", x, y)
+    panel:SetFrameStrata("MEDIUM")
+    panel:SetClampedToScreen(true)
+    panel:SetMovable(true)
+    panel:EnableMouse(true)
+    surface(panel, colors.muted)
+    panel:SetBackdropBorderColor(0.28, 0.42, 0.46, 0.9)
+    panel.refreshPoint = K.RefreshNearbySignal
+
+    local header = CreateFrame("Frame", nil, panel)
+    header:SetPoint("TOPLEFT", 5, -2)
+    header:SetPoint("TOPRIGHT", -5, -2)
+    header:SetHeight(22)
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    panel.title = label(header, "", 3, -4, "GameFontNormal")
+    panel.title:SetWidth(232)
+    panel.title:SetJustifyH("CENTER")
+    panel.title:SetTextColor(unpack(colors.gold))
+    header:SetScript("OnDragStart", function()
+        panel:StartMoving()
+        panel.dragging = true
+    end)
+    local function stopDrag()
+        if not panel.dragging then return end
+        panel:StopMovingOrSizing()
+        panel.dragging = false
+        local center, top = panel:GetCenter(), panel:GetTop()
+        local anchorX, anchorY = UIParent:GetCenter()
+        if center and top and anchorX and anchorY then
+            local scale = panel:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            K.db.nearbyX, K.db.nearbyY = center * scale - anchorX, top * scale - anchorY
+            panel:ClearAllPoints()
+            panel:SetPoint("TOP", UIParent, "CENTER", K.db.nearbyX, K.db.nearbyY)
+        end
+    end
+    header:SetScript("OnDragStop", stopDrag)
+    panel:SetScript("OnHide", stopDrag)
+
+    for i, count in ipairs({1, 2, 3, 4, 5, 10}) do
+        signalButton(panel, tostring(count), 7 + (i - 1) * 31, -25, 27, "enemies", count, colors.red)
+    end
+    signalButton(panel, "Clean", 196, -25, 47, "clean", 0, colors.green)
+    return panel
+end
+local function usableNumber(value)
+    return not (issecretvalue and issecretvalue(value)) and type(value) == "number"
+        and value == value and math.abs(value) < math.huge
+end
+local function playerMapCoordinates(mapID)
+    local position = C_Map.GetPlayerMapPosition(mapID, "player")
+    if (issecretvalue and issecretvalue(position)) or not position then return end
+    return position:GetXY()
+end
+local function nearbyObjective(mapID, previous)
+    if not C_Map or not C_Map.GetPlayerMapPosition then return end
+    local ok, x, y = pcall(playerMapCoordinates, mapID)
+    if not ok or not usableNumber(x) or not usableNumber(y) or x < 0 or y < 0 or x > 1 or y > 1 then return end
+    -- Fall back to a small fraction of the map if its size in yards is unavailable.
+    local width, height = 1600, 1600
+    if C_Map.GetMapWorldSize then
+        local measured, w, h = pcall(C_Map.GetMapWorldSize, mapID)
+        if measured and usableNumber(w) and usableNumber(h) and w > 0 and h > 0 then width, height = w, h end
+    end
+    local nearest, nearestDistance
+    for _, point in ipairs(K.maps[mapID].points) do
+        local px, py = K.MarkerPosition(mapID, point)
+        if usableNumber(px) and usableNumber(py) then
+            local dx, dy = (px - x) * width, (py - y) * height
+            local distance = dx * dx + dy * dy
+            local radius = point == previous and 90 or 75
+            if distance <= radius * radius and (not nearestDistance or distance < nearestDistance) then
+                nearest, nearestDistance = point, distance
+            end
+        end
+    end
+    return nearest
+end
+function K.RefreshNearbySignal()
+    local panel = K.nearbySignal
+    local mapID = K.db.nearbySignals and not K.demo and K.CurrentMap()
+    local point = mapID and nearbyObjective(mapID, panel and panel.mapID == mapID and panel.point)
+    if not point then
+        if panel then
+            panel.mapID, panel.point = nil, nil
+            panel:Hide()
+        end
+        return
+    end
+    if not panel then
+        panel = buildNearbySignal()
+        K.nearbySignal = panel
+    end
+    if panel.point ~= point then panel.title:SetText(point.name) end
+    panel.mapID, panel.point = mapID, point
+    panel:Show()
 end
 local function actionPanel(pin)
     if not K.action then

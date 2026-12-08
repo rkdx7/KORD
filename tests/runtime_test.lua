@@ -892,3 +892,51 @@ assert(clickMacro(carrierRow.action) == "/yell [KORD] " .. carrierRow.cry)
 assert(K.lastChat == "YELL macro invoked" and #sent==sentBeforeCarrier)
 K.SetDemo(true,1461)
 assert(not carrierRow:IsShown())
+
+do
+    K.demo = false
+    K.CurrentMap = function() return 1461 end
+    K.live = K.Model.New()
+    K.db.chat = true
+    local x, y = 0.60, 0.60
+    C_Map = {
+        GetPlayerMapPosition = function(mapID, unit)
+            assert(mapID == 1461 and unit == "player")
+            return {GetXY = function() return x, y end}
+        end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }
+    local firstFrame = #frames + 1
+    K.RefreshNearbySignal()
+    local panel = K.nearbySignal
+    assert(panel:IsShown() and panel.title:GetText() == "Farm")
+    local enemies, clean
+    for i = firstFrame, #frames do
+        local candidate = frames[i]
+        local caption = rawget(candidate, "caption")
+        if caption and caption:GetText() == "3" then enemies = candidate end
+        if caption and caption:GetText() == "Clean" then clean = candidate end
+    end
+    assert(clickMacro(enemies) == "/i [KORD] Farm: 3 enemies")
+    assert(K.live.reports["1461:farm"].enemies.count == 3)
+    assert(clickMacro(clean) == "/i [KORD] Farm: clear")
+    x = 0.68
+    K.RefreshNearbySignal()
+    assert(panel:IsShown(), "use a wider exit radius")
+    x, y = 0.59, 0.30
+    assert(clickMacro(enemies) == nil, "do not send to a different objective than the one shown at click")
+    assert(panel.title:GetText() == "Mine")
+    assert(clickMacro(enemies) == "/i [KORD] Mine: 3 enemies")
+    x, y = 0.01, 0.01
+    K.RefreshNearbySignal()
+    assert(not panel:IsShown())
+    x, y = 0.60, 0.60
+    K.db.nearbySignals = false
+    K.RefreshNearbySignal()
+    assert(not panel:IsShown())
+    K.db.nearbySignals = true
+    C_Map.GetPlayerMapPosition = function() return nil end
+    K.RefreshNearbySignal()
+    assert(not panel:IsShown())
+    print("PASS nearby signals: range, objective switches, shared actions and unavailable coordinates")
+end
