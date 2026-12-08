@@ -1017,3 +1017,62 @@ do
     GetSubZoneText, GetMinimapZoneText = nil, nil
     print("PASS Alterac nearby signals: localized subzone and minimap fallback without coordinates")
 end
+
+do
+    K.CurrentMap = function() return 2524 end
+    K.ResetCaptures()
+    K.live = K.Model.New()
+    local left, right, score, active = 0, 0, 0, false
+    C_PvP.IsMatchActive = function() return active end
+    C_UIWidgetManager.GetDoubleStateIconRowVisualizationInfo = function(id)
+        assert(id == 7860)
+        return {
+            leftIcons = {{iconState=2, state2Tooltip="Campement"}, {iconState=left, state2Tooltip=""}},
+            rightIcons = {{iconState=right, state2Tooltip=""}},
+        }
+    end
+    C_UIWidgetManager.GetDoubleStatusBarWidgetVisualizationInfo = function(id)
+        assert(id == 7467)
+        return {leftBarValue=score, rightBarValue=0}
+    end
+    local function step(time)
+        now = time
+        K.PollCaptures()
+        K.RefreshNearbySignal()
+    end
+    local panel = K.nearbySignal
+    local calls = panel.flagCalls
+    step(100)
+    assert(not panel:IsShown())
+    active = true
+    step(101)
+    assert(panel:IsShown() and calls.Get:IsShown() and not calls.Protect:IsShown())
+    assert(clickMacro(calls.Get) == "/i [KORD] Let's get the flag at mid!")
+    left = 1
+    step(102)
+    assert(not calls.Get:IsShown() and clickMacro(calls.Catch) == nil)
+    assert(clickMacro(calls.Protect) == "/i [KORD] Protect our flag carrier!")
+    left = 0
+    step(103)
+    assert(not panel:IsShown())
+    score = 75
+    step(104)
+    step(126)
+    assert(not panel:IsShown() and clickMacro(calls.Get) == nil)
+    step(127)
+    assert(calls.Get:IsShown() and panel:IsShown())
+    right = 1
+    step(128)
+    assert(clickMacro(calls.Catch) == "/i [KORD] Catch the enemy flag carrier!")
+    assert(clickMacro(calls.Recover) == "/i [KORD] Let's get the flag back!")
+    right = 0
+    step(129)
+    step(140)
+    assert(not panel:IsShown())
+    step(141)
+    assert(panel:IsShown() and calls.Get:IsShown())
+    active = false
+    step(142)
+    assert(not panel:IsShown())
+    print("PASS Darkspear quick flag calls: carrier faction, drop and capture respawns, and match end")
+end

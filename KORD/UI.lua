@@ -182,7 +182,7 @@ local guideSections = {
         "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. It updates as control of bases changes.",
         "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. While a flag is carried, the Nearby signal panel offers Catch, Protect and Recover calls. The Battlefield panel shows the carrier when identified.",
         "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Use Alliance or Horde under Announce tower timers to share the known destruction timers for that faction. Destroyed towers and bunkers get a red cross.",
-        "|cff52d9cbDarkspear Islands.|r Faction-colored base markers can sit above Blizzard's objective icons when Overlay native objective icons is enabled. Click the central flag to open its signal menu. /kord bases shows available base information during the match." },
+        "|cff52d9cbDarkspear Islands.|r The Nearby signal panel offers Get the Flag when the center flag is expected at mid. When a team carries it, the panel offers calls to protect or intercept the carrier. /kord bases shows available base information during the match." },
     { "Customize KORD",
         "|cff52d9cbGeneral.|r Choose battleground chat, visual alerts, sound, animations, cries and enemy report lifetime. Introduce KORD to team invites battleground teammates to search for KORD on CurseForge.",
         "|cff52d9cbBattlegrounds.|r Common has the Battlefield panel toggle and an objective list that opens each signal menu. Map & capture options controls marker size, position editing, 10-second warnings and capture sounds. Each map has its own preview, marker toggle and map-specific option.",
@@ -471,6 +471,16 @@ local function warsongFlagHeading()
     if horde then return "Horde flag taken" end
 end
 local function flagCallMessage(action, faction)
+    if K.DisplayMap() == 2524 then
+        local state, carrier = K.DarkspearFlagStatus()
+        if state == "Ready" and action == "Get" then return "Let's get the flag at mid!" end
+        if state ~= "Taken" or not faction then return end
+        if carrier == faction then
+            if action == "Protect" then return "Protect our flag carrier!" end
+        elseif action == "Catch" then return "Catch the enemy flag carrier!"
+        elseif action == "Recover" then return "Let's get the flag back!" end
+        return
+    end
     if not faction then return end
     local enemy = faction == "Alliance" and "Horde" or "Alliance"
     if action == "Protect" then
@@ -483,8 +493,9 @@ local function flagCallMessage(action, faction)
     end
 end
 local function flagCall(action)
-    if not K.db.nearbySignals or K.DisplayMap() ~= 1460 then return end
-    local call = flagCallMessage(action, K.WarsongPlayerFaction())
+    local mapID = K.DisplayMap()
+    if not K.db.nearbySignals or (mapID ~= 1460 and mapID ~= 2524) then return end
+    local call = flagCallMessage(action, K.FlagPlayerFaction())
     if not call then return end
     local message = "[KORD] " .. call
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
@@ -576,12 +587,16 @@ local function buildNearbySignal()
         b.caption:SetTextColor(unpack(color))
         b:HookScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(flagCallMessage(title, K.WarsongPlayerFaction()) or message)
+            GameTooltip:SetText(flagCallMessage(title, K.FlagPlayerFaction()) or message)
             GameTooltip:Show()
         end)
         b:HookScript("OnLeave", function() GameTooltip:Hide() end)
         calls[title] = b
     end
+    calls.Get = K.MakeChatButton(calls, "Get the Flag", 7, 0, 214, "INSTANCE_CHAT",
+        function() return flagCall("Get") end)
+    calls.Get:SetHeight(23)
+    calls.Get.caption:SetTextColor(unpack(colors.gold))
     calls:Hide()
     return panel
 end
@@ -641,7 +656,14 @@ function K.RefreshNearbySignal()
     local panel = K.nearbySignal
     local mapID = K.db.nearbySignals and K.DisplayMap()
     local flagHeading = mapID == 1460 and warsongFlagHeading()
-    local faction = flagHeading and K.WarsongPlayerFaction()
+    local flagReady
+    if mapID == 2524 then
+        local state, carrier = K.DarkspearFlagStatus()
+        flagReady = state == "Ready"
+        if flagReady then flagHeading = "Center flag available"
+        elseif state == "Taken" then flagHeading = carrier .. " has the flag" end
+    end
+    local faction = flagHeading and K.FlagPlayerFaction()
     local showEnemies = mapID and not K.demo and (mapID ~= 1460 or flagHeading)
     local point = showEnemies and nearbyObjectiveByPosition(mapID, panel and panel.mapID == mapID and panel.point) or nil
     if showEnemies and not point then
@@ -677,10 +699,12 @@ function K.RefreshNearbySignal()
     if flagHeading then
         for _, name in ipairs({"Catch", "Protect", "Recover"}) do
             local b = panel.flagCalls[name]
+            if flagReady then b:Hide() else b:Show() end
             local enabled = flagCallMessage(name, faction) ~= nil
             if enabled then b:Enable() else b:Disable() end
             b.caption:SetAlpha(enabled and 1 or 0.45)
         end
+        if flagReady then panel.flagCalls.Get:Show() else panel.flagCalls.Get:Hide() end
         panel.flagCalls:ClearAllPoints()
         panel.flagCalls:SetPoint("TOPLEFT", 0, point and -47 or -22)
         panel.flagCalls:Show()

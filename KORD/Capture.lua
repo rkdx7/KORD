@@ -7,6 +7,7 @@ K.captureRetention = 4
 function K.ResetCaptures()
     K.captureTracks = {}
     K.warsongFlags = {}
+    K.darkspearFlag = nil
     K.captureMap = nil
     K.capturePollAt = 0
 end
@@ -157,6 +158,72 @@ local function darkspearWidget()
     return widget
 end
 
+local function flagIconState(icons)
+    if not publicValue(icons) or type(icons) ~= "table" then return end
+    for _, icon in ipairs(icons) do
+        if not publicValue(icon) or type(icon) ~= "table" then return end
+        local tooltip, state = icon.state2Tooltip, icon.iconState
+        if publicValue(tooltip) and tooltip == "" and publicValue(state) and type(state) == "number" then
+            return state
+        end
+    end
+end
+
+local function darkspearFlagScores()
+    local read = C_UIWidgetManager and C_UIWidgetManager.GetDoubleStatusBarWidgetVisualizationInfo
+    if not read then return end
+    local ok, score = pcall(read, 7467)
+    if not ok or not publicValue(score) or type(score) ~= "table" then return end
+    local left, right = score.leftBarValue, score.rightBarValue
+    if publicValue(left) and type(left) == "number" and publicValue(right) and type(right) == "number" then
+        return {Alliance=left, Horde=right}
+    end
+end
+
+-- Widget 7860 exposes the carrier. Score changes distinguish a capture from a drop.
+-- The 24s and 12s respawn estimates were measured on Forever by DBM-PvP.
+local function updateDarkspearFlag(widget, now)
+    local flag = K.darkspearFlag or { captures = {} }
+    K.darkspearFlag = flag
+    flag.observed = false
+    if not widget then return end
+    local left, right = flagIconState(widget.leftIcons), flagIconState(widget.rightIcons)
+    if left == nil or right == nil or (left == 1 and right == 1) then return end
+    local carrier = left == 1 and "Alliance" or right == 1 and "Horde" or nil
+    local scores = darkspearFlagScores()
+    local comparableScores = scores and flag.scores and now - flag.scoreAt <= 2
+    if comparableScores then
+        for faction, score in pairs(scores) do
+            if score - flag.scores[faction] > 50 then flag.captures[faction] = now end
+        end
+    end
+    flag.scores, flag.scoreAt, flag.observed = scores, now, true
+    if carrier then
+        flag.lostAt, flag.lastCarrier, flag.readyAt = nil, nil, nil
+    elseif flag.carrier then
+        flag.lostAt, flag.lastCarrier = now, flag.carrier
+        flag.readyAt = now + (comparableScores and 12 or 24)
+    end
+    if flag.lostAt then
+        local capturedAt = flag.captures[flag.lastCarrier]
+        if capturedAt and math.abs(capturedAt - flag.lostAt) <= 2 then
+            flag.readyAt = flag.lostAt + 24
+        end
+    end
+    flag.carrier = carrier
+end
+
+function K.DarkspearFlagStatus()
+    local flag = K.darkspearFlag
+    if not flag or not flag.observed then return end
+    if not K.demo and C_PvP and C_PvP.IsMatchActive then
+        local ok, active = pcall(C_PvP.IsMatchActive)
+        if ok and publicValue(active) and active == false then return end
+    end
+    if flag.carrier then return "Taken", flag.carrier end
+    if not flag.readyAt or GetTime() >= flag.readyAt then return "Ready" end
+end
+
 -- Warsong uses battleground announcements for flag pickups, drops and scores.
 function K.ObserveWarsongFlag(message)
     if K.demo or K.CurrentMap() ~= 1460 then return end
@@ -205,7 +272,7 @@ function K.WarsongFlagStatus(faction)
     return flag.state, flag.carrier
 end
 
-function K.WarsongPlayerFaction()
+function K.FlagPlayerFaction()
     local function readFaction(read)
         if not read then return end
         local ok, faction = pcall(read, "player")
@@ -314,6 +381,7 @@ function K.PollCaptures()
     end
     if mapID == 2524 then
         local widget = darkspearWidget()
+        updateDarkspearFlag(widget, now)
         if widget then
             for id in pairs(names) do snapshot[id] = {contested=false} end
             for _,side in ipairs({{"leftIcons","Alliance"},{"rightIcons","Horde"}}) do
@@ -354,6 +422,7 @@ function K.DemoCaptures()
             deadline=i<=2 and (GetTime()+ (i==1 and 61 or 45)) or nil, estimated=true,duration=61}
     end
     K.captureTracks.centerflag=nil
+    if K.captureMap == 2524 then K.darkspearFlag = {observed=true} end
     if K.captureMap==1459 then
         K.captureTracks.towerpoint={destroyed=true,contested=false}
         K.captureTracks.icewing={faction="Horde",contested=true,deadline=GetTime()+301,duration=301,estimated=true}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.17
+
+- Add Darkspear Islands quick flag calls. Get the Flag appears when the center flag is expected at mid. When a team carries it, the panel offers Protect for your carrier or Catch and Recover for the enemy carrier.
+- Read the carrier's faction from the battleground widget and estimate respawn time after a drop or capture.
+
 ## 1.0.16
 
 - Bring the Warsong Gulch quick flag panel above the main battlefield panel and show your faction.

@@ -251,7 +251,7 @@ end
 local function refreshFlagCarriers(hud, mapID, offset)
     for _, row in pairs(hud.flagRows) do row:Hide() end
     if mapID ~= 1460 then return offset end
-    local faction = K.WarsongPlayerFaction()
+    local faction = K.FlagPlayerFaction()
     for _, owner in ipairs({"Alliance","Horde"}) do
         local state, carrier = K.WarsongFlagStatus(owner)
         if state and state ~= "At base" then
