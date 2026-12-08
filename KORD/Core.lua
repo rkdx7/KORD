@@ -53,13 +53,21 @@ local function route()
     if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
     return "BATTLEGROUND"
 end
+local sendingChat, chatBlockEvent
 function K.SubmitChat(message, channel, target)
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     if not send then
         K.lastChat = channel .. " unavailable"
         return false
     end
+    -- A protected chat call can raise an event synchronously and still return nil.
+    sendingChat, chatBlockEvent = true, nil
     local ok, accepted = pcall(send, message, channel, nil, target)
+    sendingChat = false
+    if chatBlockEvent then
+        K.lastChat = channel .. " blocked by WoW (" .. chatBlockEvent .. ")"
+        return false
+    end
     K.lastChat = channel .. (ok and accepted ~= false and " submitted" or " rejected")
     return ok and accepted ~= false
 end
@@ -145,7 +153,13 @@ local function status()
     K.Print("Map canvas: " .. tostring(WorldMapFrame and WorldMapFrame.GetCanvas ~= nil))
 end
 frame:SetScript("OnEvent", function(_, event, ...)
-    if event == "ADDON_LOADED" then
+    if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
+        local source = ...
+        if sendingChat and (not issecretvalue or not issecretvalue(source)) and source == addon then
+            chatBlockEvent = event
+        end
+        return
+    elseif event == "ADDON_LOADED" then
         if ... ~= addon then return end
         KORDDB = type(KORDDB) == "table" and KORDDB or {}
         K.db = KORDDB
@@ -227,7 +241,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         end
     end
 end)
-for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON", "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE", "CHAT_MSG_BG_SYSTEM_NEUTRAL" }) do frame:RegisterEvent(event) end
+for _, event in ipairs({ "ADDON_LOADED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON", "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE", "CHAT_MSG_BG_SYSTEM_NEUTRAL" }) do frame:RegisterEvent(event) end
 local elapsed = 0
 frame:SetScript("OnUpdate", function(_, delta)
     if not K.db then return end
