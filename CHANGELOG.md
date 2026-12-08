@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.4
+
+- Outside combat, Signal buttons use a localized macro to announce objectives, enemy counts, and requests in the battleground instance chat.
+- Outside combat, Cries and Tactics use localized yell macros and run on left-click. KORD messages remain in English.
+- Add an optional **Settings → Debug → Verbose logging** toggle for chat restrictions, synchronization failures, and capture errors in local chat.
+- Show the last chat channel and detected client rejections in `/kord status`.
+- Submit explicit private orders through the current WoW chat API.
+
+WoW can still restrict chat in combat. Delivery in a live battleground remains to be verified.
+
 ## 1.0.3
 
 - Rework Settings → Guide into a scrollable reference with eight sections and no action buttons. Learn how to report enemies, coordinate objectives, read capture states and customize the addon.
