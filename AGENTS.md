@@ -44,7 +44,7 @@ Utiliser le dépôt public [rkdx7/KORD](https://github.com/rkdx7/KORD), créé p
 
 Le dossier installable `KORD/` contient `Data.lua`, `Model.lua`, `Capture.lua`, `Status.lua`, `UI.lua`, `Orders.lua`, `HUD.lua`, `Core.lua` et le manifeste `.toc`. `tests/` contient les tests Lua ; `docs/` les recherches et validations en jeu. Utiliser quatre espaces en Lua. Exécuter `python3 scripts/run_tests.py` pour les tests et `python3 scripts/package.py` pour le ZIP. Aucun formatter ou linter supplémentaire n’est configuré.
 
-La version 1.0.18 couvre les quatre BG. Alterac comprend huit tours et bunkers, sept cimetières, deux mines et quatre boss et capitaines. Les Îles des Sombrelances comprennent quatre bases et le drapeau central. Les positions fournies par le client passent avant les positions de référence, et les placements personnalisés restent prioritaires. Expiration des signalements ennemis : 30 secondes, configurable à 60 ou 120. Les demandes de renforts et de défense expirent après 60 secondes depuis la dernière demande acceptée de même catégorie sur la même base, sans annonce Clean. Le dernier signalement reçu remplace le précédent par catégorie ; ne pas additionner les compteurs. Le mode simulation ne doit jamais envoyer de message réseau.
+La version 1.0.19 couvre les quatre BG. Alterac comprend huit tours et bunkers, sept cimetières, deux mines et quatre boss et capitaines. Les Îles des Sombrelances comprennent quatre bases et le drapeau central. Les positions fournies par le client passent avant les positions de référence, et les placements personnalisés restent prioritaires. Expiration des signalements ennemis : 30 secondes, configurable à 60 ou 120. Les demandes de renforts et de défense expirent après 60 secondes depuis la dernière demande acceptée de même catégorie sur la même base, sans annonce Clean. Le dernier signalement reçu remplace le précédent par catégorie ; ne pas additionner les compteurs. Le mode simulation ne doit jamais envoyer de message réseau.
 
 ## Validation et contributions
 
@@ -54,7 +54,7 @@ Utiliser des commits courts et ciblés ; aucune convention historique n’est v�
 
 Les délais de capture sont distincts des annonces manuelles : états fournis par le client, estimation signalée par `~`, aucune prise de contrôle déduite du seul passage du temps. Afficher sur la carte et sous la mini-carte ; validation réelle du client requise.
 
-Le HUD indépendant de la carte regroupe les demandes par base avec expiration et captures des deux factions : Horde rouge, Alliance bleue, noms explicites. Sauvegarder position et réduction ; conserver les compteurs actifs quand le panneau est réduit.
+Le HUD indépendant de la carte affiche les chronos de capture au-dessus des icônes des objectifs, en rouge pour la Horde et en bleu pour l’Alliance. La liste sous les icônes regroupe les signalements actifs par objectif et affiche leur durée restante. Sauvegarder la position et l’état réduit du panneau. Les compteurs continuent lorsque le panneau est réduit.
 
 Afficher le HUD en BG ou pendant la simulation explicitement activée ; le masquer hors BG à la fin de la simulation. Respecter le réglage persistant `Battlefield panel: ON/OFF`, y compris en simulation. Les paramètres restent accessibles via la mini-carte.
 

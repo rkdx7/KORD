@@ -27,8 +27,6 @@ function methods:SetChecked(value) self.checked = value end
 function methods:GetChecked() return self.checked end
 function methods:GetLeft() return 400 end
 function methods:GetTop() return 300 end
-function methods:SetStatusBarColor(...) self.barColor = {...} end
-function methods:SetValue(value) self.barValue = value end
 function methods:GetCenter() return 100, 100 end
 function methods:GetEffectiveScale() return 2 end
 function methods:SetPoint(...) self.anchor = {...} end
@@ -252,21 +250,16 @@ WorldMapFrame:Hide()
 K.Model.Apply(K.sim, {serial='hud1', map=1461, point='farm', kind='defend', count=3}, 'hud-realm', now, {}, 30)
 K.RefreshHUD()
 assert(K.hud:IsShown(), 'HUD must work while world map is closed')
-local factions, defense = {}, false
+local shownRows = 0
 for _, row in ipairs(K.hud.rows) do
     if row:IsShown() then
-        local name = row.nameLabel:GetText()
-        if name == 'Farm' then
-            assert(row.bar.barColor[3] > row.bar.barColor[1], 'Alliance capture must be blue')
-            assert(row.details:GetText():find('Defend: 3',1,true))
-            factions.Alliance = true; defense = true
-        elseif name == 'Mine' then
-            assert(row.bar.barColor[1] > row.bar.barColor[3], 'Horde capture must be red')
-            factions.Horde = true
-        end
+        shownRows = shownRows + 1
+        assert(row.nameLabel:GetText() == 'Farm', 'captures alone must not create signal rows')
+        assert(row.details:GetText():find('Defend: 3',1,true))
+        assert(rawget(row, 'bar') == nil, 'signal rows must not contain capture bars')
     end
 end
-assert(factions.Alliance and factions.Horde and defense)
+assert(shownRows == 1)
 K.hud.minimize.scripts.OnClick()
 assert(K.db.hudCollapsed and not K.hud.scroll:IsShown())
 now = now + 10
@@ -279,7 +272,7 @@ assert(saved.hudX == 300 and saved.hudY == 200)
 assert(K.hud.anchor[1] == 'TOPLEFT', 'header must stay anchored when collapsing')
 SlashCmdList.KORD('hud'); assert(not K.hud:IsShown())
 SlashCmdList.KORD('hud'); assert(K.hud:IsShown())
-print('PASS HUD: map-independent requests, faction colors, collapse, saved position and visibility')
+print('PASS HUD: map-independent signal rows without capture bars, collapse, saved position and visibility')
 
 inBG = false
 K.demo = false
@@ -302,14 +295,12 @@ K.Model.Apply(K.live, {serial='keep-defense', map=1461, point='farm', kind='defe
 K.captureTracks = K.CaptureSnapshot({farm={contested=true, faction='Horde'}}, {farm={contested=false, faction='Horde'}}, now)
 K.RefreshHUD()
 assert(K.CaptureLabel('farm', true) == 'Secured')
-assert(K.hud.rows[1].clearText:GetText()=='Clears in 0:04')
 now = 203; K.RefreshHUD()
-assert(K.hud.rows[1].clearText:GetText()=='Clears in 0:01')
+assert(K.CaptureLabel('farm', true) == 'Secured')
 K.Model.Apply(K.live, {serial='renew-defense', map=1461, point='farm', kind='defend', count=3}, 'friend-realm', now, {}, 30)
 now = 204; K.RefreshHUD()
 assert(not K.CaptureLabel('farm', true))
 assert(K.hud.rows[1]:IsShown() and K.hud.rows[1].details:GetText():find('Defend: 3',1,true))
-assert(not K.hud.rows[1].bar:IsShown(), 'completed capture bar must disappear without removing requests')
 local initial = K.CaptureSnapshot({}, {mine={contested=false, faction='Alliance'}}, now)
 assert(not initial.mine.completedAt, 'initially owned bases must not appear as newly secured')
 local renewed = K.CaptureSnapshot(K.captureTracks, {farm={contested=true, faction='Alliance'}}, now)
@@ -1085,10 +1076,11 @@ for _, mapID in ipairs({1461, 2524}) do
     K.SetDemo(true, mapID)
     local point = K.maps[mapID].points[1]
     K.captureTracks[point.id] = {faction="Horde", contested=true, deadline=now+35, estimated=true}
-    K.RefreshMinimapBases()
+    K.RefreshHUD()
     local button = K.baseTray.buttons[1]
     assert(button.signal:GetText():find("|cffff8888~0:35|r", 1, true))
     assert(button.signal.anchor[1] == "BOTTOM" and button.signal.anchor[2] == button.emblem and button.signal.anchor[3] == "TOP")
+    assert(K.hud.empty:IsShown() and K.hud.empty:GetText() == 'No active signals.')
     K.captureTracks[point.id].contested = false
     K.RefreshMinimapBases()
     assert(button.signal:GetText() == "")

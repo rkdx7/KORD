@@ -227,7 +227,7 @@ function K.BuildHUD()
     f.scroll:SetPoint("TOPLEFT", 10, -51); f.scroll:SetWidth(270)
     f.content = CreateFrame("Frame", nil, f.scroll)
     f.content:SetSize(270, 1); f.scroll:SetScrollChild(f.content)
-    f.empty = text(f.content, "No active requests or captures.", 8, -14)
+    f.empty = text(f.content, "No active signals.", 8, -14)
     f.empty:SetWidth(254)
     f.footer = text(f, "Drag header to move", 12, 0)
     f.footer:ClearAllPoints(); f.footer:SetPoint("BOTTOMLEFT", 12, 9)
@@ -336,9 +336,8 @@ function K.RefreshHUD()
                 details[#details + 1] = "|c" .. spec[3] .. content .. "|r  |cff8799a6" .. secondsLeft(value, now) .. "|r"
             end
         end
-        local capture = K.CaptureLabel(point.id, true)
-        if #details > 0 or capture then
-            entries[#entries + 1] = {point=point, details=details, capture=capture, track=K.captureTracks[point.id]}
+        if #details > 0 then
+            entries[#entries + 1] = {point=point, details=details}
         end
     end
     f.subtitle:SetText((K.demo and "SIMULATION / " or (map and "LIVE / " or "READY / ")) .. #entries .. " ACTIVE BASES")
@@ -371,45 +370,18 @@ function K.RefreshHUD()
             row.emblem=K.CreateEmblem(row,22); row.emblem:SetPoint("TOPRIGHT",-8,-5)
             row.targetEffect=K.CreateTargetEffect(row.emblem)
             row.details = text(row, "", 10, -31); row.details:SetWidth(250)
-            row.bar = CreateFrame("StatusBar", nil, row)
-            row.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-            row.bar:SetSize(250, 22); row.bar:SetMinMaxValues(0, 1)
-            local trackBG = row.bar:CreateTexture(nil, "BACKGROUND")
-            trackBG:SetAllPoints(); trackBG:SetColorTexture(0.025, 0.03, 0.045, 1)
-            row.captureText = text(row.bar, "", 6, -5)
-            row.clearText = text(row.bar, "", 0, 0)
-            row.clearText:ClearAllPoints(); row.clearText:SetPoint("RIGHT",row.bar,"RIGHT",-5,0)
-            local font = row.clearText:GetFont()
-            if font then row.clearText:SetFont(font,9,"") end
-            row.clearText:SetTextColor(0.85,0.89,0.94)
             f.rows[i] = row
         end
         row:SetPoint("TOPLEFT", 0, -offset)
         row.nameLabel:SetText(entry.point.name)
-        K.PaintEmblem(row.emblem,entry.track,22,entry.point)
+        K.PaintEmblem(row.emblem,K.captureTracks[entry.point.id],22,entry.point)
         K.RefreshTargetEffect(row.targetEffect,mapID,entry.point.id,22)
         row.details:SetText(table.concat(entry.details, "\n"))
         local height = 37 + #entry.details * 15
-        if entry.capture then
-            local horde = entry.track.faction == "Horde"
-            local r,g,b = horde and 0.85 or 0.16, horde and 0.12 or 0.40, horde and 0.16 or 0.90
-            row.bar:SetStatusBarColor(r,g,b,0.9)
-            row.bar:ClearAllPoints(); row.bar:SetPoint("TOPLEFT", 10, -height)
-            local remaining = entry.track.deadline and math.max(0, entry.track.deadline - now)
-            local duration = entry.track.duration or 61
-            row.bar:SetValue(entry.track.completedAt and 1 or (remaining and math.min(1, remaining / duration) or 0))
-            row.captureText:SetText(entry.track.faction .. "  |  " .. entry.capture)
-            if entry.track.completedAt then
-                local left=math.max(0,math.ceil(K.captureRetention-(now-entry.track.completedAt)))
-                row.clearText:SetText(string.format("Clears in %d:%02d",math.floor(left/60),left%60))
-                row.clearText:Show()
-            else row.clearText:Hide() end
-            row.bar:Show(); height = height + 30
-        else row.bar:Hide() end
         row:SetHeight(height); row:Show(); offset = offset + height + 8
     end
     if #entries == 0 and offset == gridEnd then
-        f.empty:SetText(map and "No active requests or captures." or "Join a battleground, or try /kord test.")
+        f.empty:SetText(map and "No active signals." or "Join a battleground, or try /kord test.")
         f.empty:ClearAllPoints(); f.empty:SetPoint("TOPLEFT",8,-offset-14)
         f.empty:Show(); offset = offset + 60
     else f.empty:Hide() end

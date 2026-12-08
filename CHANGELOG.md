@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.19
+
+- Show only active coordination signals in the list below the objective icons across all battlegrounds. Capture countdowns stay above the icons.
+
 ## 1.0.18
 
 - Show capture countdowns above the objective icons in the Arathi Basin and Darkspear Islands battlefield panels.

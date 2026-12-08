@@ -6,7 +6,7 @@
 
 KORD helps teams win more WoW Forever battlegrounds through better coordination. Send enemy counts, call for reinforcements, and mark areas **Clear** from the map without typing mid-fight.
 
-## Version 1.0.18
+## Version 1.0.19
 
 Settings → Guide is a scrollable reference for all four battlegrounds, including how to send a private order by clicking a teammate on the map. In Warsong Gulch, the centered objective row highlights taken flags and shows available carrier details and quick calls.
 
@@ -53,17 +53,17 @@ Whispers require a current group member and the current supported battleground. 
 
 ## Capture countdowns
 
-Friendly assaults display a countdown beside the objective on the world map and in the movable KORD HUD. This uses client POI state, independently of manual KORD reports. Client-provided remaining time takes priority; otherwise a newly observed assault uses an estimated 61 seconds in Arathi Basin, 301 seconds in Alterac Valley or 60 seconds in Darkspear Islands, prefixed with `~`.
+Capture countdowns appear above the objective icons in the movable KORD HUD and beside objectives on the world map where available. This uses client POI state, independently of manual KORD reports. Client-provided remaining time takes priority. A newly observed assault otherwise uses an estimated 61 seconds in Arathi Basin, 301 seconds in Alterac Valley or 60 seconds in Darkspear Islands, prefixed with `~`.
 
-If KORD loads during an assault without timing data, it displays **Capturing** rather than inventing a start time. At timer expiry it displays **Confirming** until the game reports the final state. The HUD then shows **Secured** for four seconds before removing capture information; active requests at that base remain. The HUD displays both factions: Horde captures in red, Alliance captures in blue. The world-map capture labels still show friendly assaults. `/kord test` includes a simulated Farm capture.
+The HUD shows `--:--` when the remaining time is unknown or the timer elapses before the game confirms the outcome. The countdown disappears when the capture ends. The HUD displays Horde captures in red and Alliance captures in blue. `/kord test` includes a simulated Farm capture.
 
 Forever's POI interpretation still needs in-game validation. See [map research](docs/MAPS.md) for the technical source. Darkspear ownership is read from faction widgets and localized POIs. Alterac tracking is limited to recognized objectives. Warsong Gulch uses manual flag callouts, without a base-capture countdown.
 
 ## Battlefield HUD
 
-Visible inside battlegrounds or during explicitly enabled simulation, a standalone dark KORD panel with the logo groups active requests by base, with remaining times for Help, Defend, Target and enemy reports. Capture bars show **Horde in red** and **Alliance in blue**, with the faction name and countdown. It works with the map closed and replaces the earlier minimap-only capture panel.
+The KORD panel works with the map closed inside battlegrounds or during simulation. Its list groups active signals by objective and shows the remaining time for Help, Defend, Target and enemy reports.
 
-The Bases section is integrated above active requests and captures, with clickable faction icons. It collapses and hides with the panel; no separate base menu sits below the minimap.
+The Bases section sits above the signal list and has clickable objective icons. It collapses and hides with the panel.
 
 Drag the header to move it. **− / +** collapses or expands it; position and collapsed state are saved. Use **...** for Settings, or `/kord hud` to hide/show the panel. Settings has a **Battlefield panel: ON/OFF** option, saved across sessions. OFF hides the panel even in simulation; ending simulation outside a battleground hides it automatically. Long lists scroll; `/kord test` previews both faction colors. Use `/kord test wsg`, `/kord test av` or `/kord test di` to preview another map; runtime POI coordinates may be unavailable outside its battleground.
 
@@ -91,7 +91,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.18.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.19.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.

@@ -74,14 +74,14 @@ No real-client checks have been completed yet. Record client version, addons ena
 ## Standalone battlefield HUD
 
 - With the world map closed, check per-base Help, Defend and Target requests, counts and remaining times. Expired and muted reports must disappear.
-- `/kord test` previews Alliance (blue) and Horde (red) capture bars. Check the faction text, countdown and progress bar. Unknown capture durations must not display invented remaining time.
+- `/kord test` previews Alliance (blue) and Horde (red) countdowns above objective icons. Check that the list below contains only active signals. A capture without timing data should display `--:--` above its icon.
 - Drag the header, collapse using minus, then reload. Position and collapsed state must persist; expanding must not move the header.
 - Verify countdowns continue while collapsed, long lists scroll, and Settings plus `/kord hud` can hide/show the panel.
 - Validate actual layout and capture timing in game; automated tests cover mocked behavior only.
 
 - The live HUD must disappear outside battlegrounds, even collapsed. Explicit simulation may display it outside BG when Battlefield panel is ON. Verify it returns on BG entry without resetting position or collapse preference.
 
-- After the client confirms control, the HUD shows Secured for four seconds, then removes only the capture bar. Active defense/help requests must remain; repeated POI updates must not restart this delay.
+- After the client confirms control, the countdown above the icon disappears. Active defense and help requests stay visible until their own expiry.
 
 - Outside a BG, start simulation: the HUD appears immediately when Battlefield panel is ON. Toggle OFF/ON in Settings and verify immediate visibility plus saved preference. Stop simulation: the HUD disappears outside BG. `/kord hud` must update the Settings label too.
 
@@ -120,9 +120,7 @@ Set a target: verify the longer initial gold pulse and two repeating gold rings 
 
 ## Simulation capture completion
 
-Start `/kord test`: Mine reaches Confirming at 45 seconds, Secured one second later, then loses its capture row after four seconds. Its Horde icon stays fully colored and the sweep stops immediately on confirmation. Stables and Farm follow the same sequence after their 61-second timers. Active requests remain. Live captures still require client confirmation.
-
-The secured capture bar shows a small `Clears in 0:04` countdown at the right, reaching `0:01` before removal at 4 seconds. New assaults replace this countdown; active requests and the controlled faction emblem remain independent.
+Start `/kord test`. At 45 seconds, the timer above Mine should show `--:--` until simulated confirmation one second later. On confirmation, the timer disappears, the icon becomes fully colored and the sweep stops. Stables and Farm follow the same sequence after their 61-second timers. Active requests remain visible below the icons. Live captures still require client confirmation.
 
 ## Immediate shared updates
 
