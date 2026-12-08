@@ -78,11 +78,11 @@ local function buildWarCryMenu()
     menu.channelLabel:SetTextColor(0.74,0.75,0.77)
     menu.buttons = {}
     for i = 1,4 do
-        local button = K.MakeButton(menu.cries,"",12,-100-(i-1)*35,242,function(self, mouseButton)
-            if sendWarCry(self.cry, mouseButton == "RightButton") then menu:Hide() end
+        local button = K.MakeButton(menu.cries,"",12,-100-(i-1)*35,242,function(self)
+            if sendWarCry(self.cry, true) then menu:Hide() end
         end)
         button:EnableMouse(true)
-        button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        button:RegisterForClicks("LeftButtonUp")
         menu.buttons[i] = button
     end
 
@@ -91,11 +91,11 @@ local function buildWarCryMenu()
     menu.tacticsButtons = {}
     local cries = {"Focus healers!", "Focus fire!", "Fall back and regroup!"}
     for i, cry in ipairs(cries) do
-        local button = K.MakeButton(menu.tactics,cry,12,-100-(i-1)*35,242,function(_, mouseButton)
-            if sendWarCry(cry, mouseButton == "RightButton") then menu:Hide() end
+        local button = K.MakeButton(menu.tactics,cry,12,-100-(i-1)*35,242,function()
+            if sendWarCry(cry, true) then menu:Hide() end
         end)
         button:EnableMouse(true)
-        button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        button:RegisterForClicks("LeftButtonUp")
         styleWarButton(button,i == 3 and warRed or warGold)
         menu.tacticsButtons[i] = button
     end
@@ -114,7 +114,7 @@ local function openWarCries(tactics)
         faction = GetPlayerFactionGroup("player")
     end
     local menu = K.warCryMenu
-    local channelHint = K.demo and "Simulation only" or "Left-click to yell / Right-click to draft"
+    local channelHint = K.demo and "Simulation only" or "Click a line, then press Enter to yell"
     menu.channelLabel:SetText(channelHint)
     local factionColor = faction == "Alliance" and warBlue or (faction == "Horde" and warRed or warGold)
     for i, button in ipairs(menu.buttons) do
