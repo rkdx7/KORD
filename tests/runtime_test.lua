@@ -911,6 +911,10 @@ for i,point in ipairs(K.maps[1459].points) do
     elseif point.id=="towerpoint" then
         assert(K.baseTray.buttons[i].destroyed:IsShown() and K.pins[i].destroyed:IsShown())
         assert(not K.CaptureLabel("towerpoint",true))
+    elseif point.id=="eastfrostwolf" then
+        assert(K.baseTray.buttons[i].title:GetText()=="East Tower")
+    elseif point.id=="westfrostwolf" then
+        assert(K.baseTray.buttons[i].title:GetText()=="West Tower")
     end
 end
 K.demo=false; K.CurrentMap=function() return 1459 end

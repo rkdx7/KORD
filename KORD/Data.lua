@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.28"
+K.version = "1.0.29"
 K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
@@ -29,8 +29,8 @@ K.maps = {
         {id="northbunker",name="Dun Baldar North Bunker",short="North Bunker",tower="Alliance",fallbackX=0.453,fallbackY=0.144},
         {id="southbunker",name="Dun Baldar South Bunker",short="South Bunker",tower="Alliance",fallbackX=0.441,fallbackY=0.187},
         {id="icebloodtower",name="Iceblood Tower",tower="Horde",fallbackX=0.484,fallbackY=0.583},
-        {id="eastfrostwolf",name="East Frostwolf Tower",tower="Horde",fallbackX=0.493,fallbackY=0.845},
-        {id="westfrostwolf",name="West Frostwolf Tower",tower="Horde",fallbackX=0.483,fallbackY=0.844},
+        {id="eastfrostwolf",name="East Frostwolf Tower",hudLabel="East Tower",tower="Horde",fallbackX=0.493,fallbackY=0.845},
+        {id="westfrostwolf",name="West Frostwolf Tower",hudLabel="West Tower",tower="Horde",fallbackX=0.483,fallbackY=0.844},
         {id="aidstation",homeFaction="Alliance",name="Stormpike Aid Station",graveyard=true,fallbackX=0.425,fallbackY=0.157},
         {id="reliefhut",homeFaction="Horde",name="Frostwolf Relief Hut",graveyard=true,fallbackX=0.493,fallbackY=0.885},
         {id="balinda",homeFaction="Alliance",name="Captain Balinda Stonehearth",short="Balinda",boss=true,captain=true,x=0.488,y=0.405},

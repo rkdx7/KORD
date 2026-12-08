@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.29
+
+- Shorten the two Frostwolf tower labels to **East Tower** and **West Tower** in Alterac Valley's Battlefield panel.
+
 ## 1.0.28
 
 - Retry a blocked instance-chat macro once through the WoW chat API outside combat. The retry uses the same text and shares the original action's quota and addon synchronization.

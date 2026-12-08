@@ -273,7 +273,7 @@ function K.RefreshMinimapBases()
         else
             b:SetPoint("TOPLEFT",4+((i-1)%5)*53,-25-math.floor((i-1)/5)*68)
         end
-        b.title:SetText(point.short or point.name)
+        b.title:SetText(point.hudLabel or point.short or point.name)
         local row = reports[mapID .. ":" .. point.id]
         local badges = {}
         for _, spec in ipairs(signalBadges) do
