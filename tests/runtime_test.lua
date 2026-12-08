@@ -411,6 +411,7 @@ C_AreaPoiInfo.GetAreaPOIForMap=function() return {800} end
 C_AreaPoiInfo.GetAreaPOIInfo=function() return {name='Cimetière Foudrepique',textureIndex=15,position={GetXY=function() return 0.4,0.2 end}} end
 K.PollCaptures()
 assert(K.captureTracks.stormpike.faction=='Alliance' and not K.captureTracks.stormpike.contested)
+assert(K.Point(1459, "stormpike").liveName == "Cimetière Foudrepique")
 C_AreaPoiInfo.GetAreaPOIInfo=function() return {name='Cimetière Foudrepique',textureIndex=14} end
 now=now+2; K.PollCaptures()
 assert(K.captureTracks.stormpike.deadline==now+301 and K.captureTracks.stormpike.faction=='Horde')
@@ -939,4 +940,20 @@ do
     K.RefreshNearbySignal()
     assert(not panel:IsShown())
     print("PASS nearby signals: range, objective switches, shared actions and unavailable coordinates")
+
+    K.CurrentMap = function() return 1459 end
+    local zone = "Cimetière Foudrepique"
+    GetSubZoneText = function() return zone end
+    K.RefreshNearbySignal()
+    assert(panel:IsShown() and panel.title:GetText() == "Stormpike Graveyard")
+    assert(clickMacro(enemies) == "/i [KORD] Stormpike Graveyard: 3 enemies")
+    zone = "Vallée d'Alterac"
+    GetMinimapZoneText = function() return "Icewing Bunker" end
+    K.RefreshNearbySignal()
+    assert(panel:IsShown() and panel.title:GetText() == "Icewing Bunker")
+    GetMinimapZoneText = GetSubZoneText
+    K.RefreshNearbySignal()
+    assert(not panel:IsShown(), "a generic battleground name cannot identify an objective")
+    GetSubZoneText, GetMinimapZoneText = nil, nil
+    print("PASS Alterac nearby signals: localized subzone and minimap fallback without coordinates")
 end

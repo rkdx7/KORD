@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.9
+
+- Recognize nearby Alterac Valley objectives by their localized subzone or minimap label when player coordinates are unavailable.
+
 ## 1.0.8
 
 - Show the addon version in the bottom-left corner of Settings.

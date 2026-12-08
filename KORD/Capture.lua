@@ -276,6 +276,9 @@ function K.PollCaptures()
             local point,status = K.MatchObjectivePOI(mapID,poiID,info)
             if point then
                 names[point.id] = info.name or names[point.id]
+                if publicValue(info.name) and type(info.name) == "string" and info.name ~= "" then
+                    point.liveName = info.name
+                end
                 updatePosition(point, info)
                 local faction,contested
                 if status then

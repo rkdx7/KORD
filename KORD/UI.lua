@@ -522,7 +522,7 @@ local function playerMapCoordinates(mapID)
     if (issecretvalue and issecretvalue(position)) or not position then return end
     return position:GetXY()
 end
-local function nearbyObjective(mapID, previous)
+local function nearbyObjectiveByPosition(mapID, previous)
     if not C_Map or not C_Map.GetPlayerMapPosition then return end
     local ok, x, y = pcall(playerMapCoordinates, mapID)
     if not ok or not usableNumber(x) or not usableNumber(y) or x < 0 or y < 0 or x > 1 or y > 1 then return end
@@ -546,10 +546,37 @@ local function nearbyObjective(mapID, previous)
     end
     return nearest
 end
+local function readLocationName(read, ...)
+    if not read then return end
+    local ok, name = pcall(read, ...)
+    if ok and not (issecretvalue and issecretvalue(name)) and type(name) == "string" and name ~= "" then
+        return name
+    end
+end
+local function objectiveByLocationName(mapID, name)
+    if not name then return end
+    local match
+    for _, point in ipairs(K.maps[mapID].points) do
+        local areaName = point.area and readLocationName(GetAreaInfo or (C_Map and C_Map.GetAreaInfo), point.area)
+        if name == point.name or name == point.liveName or name == areaName then
+            if match then return end
+            match = point
+        end
+    end
+    return match
+end
 function K.RefreshNearbySignal()
     local panel = K.nearbySignal
     local mapID = K.db.nearbySignals and not K.demo and K.CurrentMap()
-    local point = mapID and nearbyObjective(mapID, panel and panel.mapID == mapID and panel.point)
+    local point = mapID and nearbyObjectiveByPosition(mapID, panel and panel.mapID == mapID and panel.point)
+    if mapID and not point then
+        local subzone = readLocationName(GetSubZoneText)
+        point = objectiveByLocationName(mapID, subzone)
+        if not point then
+            local minimapZone = readLocationName(GetMinimapZoneText)
+            if minimapZone ~= subzone then point = objectiveByLocationName(mapID, minimapZone) end
+        end
+    end
     if not point then
         if panel then
             panel.mapID, panel.point = nil, nil
