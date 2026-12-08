@@ -167,7 +167,7 @@ local guideSections = {
     { "Share signals with your team",
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
         "The Nearby signal panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the header to move the panel. Turn it off in Settings > General.",
-        "Before a battleground starts, click Hello team! or Rally team! in the Nearby signal panel. Hover over either button to see the greeting or pep talk chosen for this match.",
+        "Before a battleground starts, click Hello team!, Rally team!, or Joke in the Nearby signal panel. Hover over a button to preview its message. Joke picks a fresh line after each send.",
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
@@ -565,26 +565,42 @@ local rallyCalls = {
     {"Let's win this before the mage table runs out of snacks!", "Win before the mage snacks run out!"},
     {"If teamwork dropped loot, we'd all be rolling Need right now!", "Everyone roll Need on teamwork!"},
 }
-local preMatchMap, greetingIndex, rallyIndex
+local jokes = {
+    {"My pet says it has a strategy. It's on Aggressive.", "Pet strat: Aggressive."},
+    {"I asked the spirit healer for a loyalty card. They said I already had one.", "Even the spirit healer knows me by name."},
+    {"Our mage made a table. We're officially a raid with catering.", "Mage table up. This raid has catering."},
+    {"I rolled Need on the strategy guide. It disenchanted into confidence.", "Disenchanted the strat guide into confidence."},
+    {"My minimap says we're all together. It has a great imagination.", "My minimap is an optimist."},
+    {"I put the plan in the guild bank. Turns out we all needed permission.", "Strat's in the guild bank. We need permission."},
+    {"Our rogue has a great opening line. Nobody ever sees it coming.", "A rogue's opening line? Nobody sees it coming."},
+    {"The healer asked me to stop breaking line of sight. I thought they meant with the enemy.", "Apparently I'm line-of-sighting the wrong team."},
+}
+local preMatchMap, greetingIndex, rallyIndex, jokeIndex, lastJokeIndex
 local function pickCall(count, previous)
     if not previous then return math.random(count) end
     local index = math.random(count - 1)
     return index >= previous and index + 1 or index
 end
-local function makePreMatchButton(panel, title, color, message)
-    local b = K.MakeChatButton(panel, title, 7, -22, 105, "INSTANCE_CHAT", function()
+local function makePreMatchButton(panel, title, color, message, onSent)
+    local function preview(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(message(), 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end
+    local b
+    b = K.MakeChatButton(panel, title, 7, -22, 70, "INSTANCE_CHAT", function()
         local mapID = K.CurrentMap()
         if K.db.nearbySignals and mapID == preMatchMap and isBattlegroundPreparing(mapID) then
             return quickInstanceCall(message())
         end
+    end, function()
+        if not onSent then return end
+        onSent()
+        if GameTooltip:IsOwned(b) then preview(b) end
     end)
     b:SetHeight(23)
     b.caption:SetTextColor(unpack(color))
-    b:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(message(), 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
+    b:HookScript("OnEnter", preview)
     b:HookScript("OnLeave", function() GameTooltip:Hide() end)
     b:Hide()
     return b
@@ -690,8 +706,17 @@ local function buildNearbySignal()
     panel.motivation = makePreMatchButton(panel, "Rally team!", colors.gold, function()
         return K.FormatMessage(K.CalloutText(unpack(rallyCalls[rallyIndex])))
     end)
+    panel.joke = makePreMatchButton(panel, "Joke", colors.teal, function()
+        return K.FormatMessage(K.CalloutText(unpack(jokes[jokeIndex])))
+    end, function()
+        lastJokeIndex = jokeIndex
+        jokeIndex = pickCall(#jokes, lastJokeIndex)
+    end)
     panel.motivation:ClearAllPoints()
-    panel.motivation:SetPoint("LEFT", panel.greeting, "RIGHT", 4, 0)
+    panel.motivation:SetPoint("LEFT", panel.greeting, "RIGHT", 2, 0)
+    panel.joke:ClearAllPoints()
+    panel.joke:SetPoint("LEFT", panel.motivation, "RIGHT", 2, 0)
+    panel.preMatchButtons = {panel.greeting, panel.motivation, panel.joke}
     return panel
 end
 local function usableNumber(value)
@@ -753,6 +778,7 @@ function K.RefreshNearbySignal()
     if waitingMap and waitingMap ~= preMatchMap then
         greetingIndex = pickCall(#greetings, greetingIndex)
         rallyIndex = pickCall(#rallyCalls, rallyIndex)
+        jokeIndex = pickCall(#jokes, lastJokeIndex)
     end
     preMatchMap = waitingMap
     local mapID = K.db.nearbySignals and displayMap
@@ -779,8 +805,7 @@ function K.RefreshNearbySignal()
     if not point and not flagHeading and not preparing then
         if panel then
             panel.mapID, panel.point = nil, nil
-            panel.greeting:Hide()
-            panel.motivation:Hide()
+            for _, b in ipairs(panel.preMatchButtons) do b:Hide() end
             panel:Hide()
         end
         return
@@ -821,13 +846,9 @@ function K.RefreshNearbySignal()
     if preparing then
         panel.greeting:ClearAllPoints()
         panel.greeting:SetPoint("TOPLEFT", 7, -offset)
-        panel.greeting:Show()
-        panel.motivation:Show()
         offset = offset + 25
-    else
-        panel.greeting:Hide()
-        panel.motivation:Hide()
     end
+    for _, b in ipairs(panel.preMatchButtons) do b:SetShown(preparing == true) end
     panel:SetHeight(offset + 4)
     panel:Show()
 end

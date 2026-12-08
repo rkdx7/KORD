@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.27
+
+- Add a **Joke** button to the pre-match Nearby signal panel. Hover to preview a WoW joke and click to send it to the team. The button picks a different joke after each send and follows the prefix and short callout settings.
+
 ## 1.0.26
 
 - Give **Rally team!** seven playful WoW-themed pep talks, each with a shorter version for **Short PvP callouts**.

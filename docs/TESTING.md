@@ -114,6 +114,8 @@ Verify the Bases icons appear above requests inside the movable battlefield pane
 
 Before each battleground opens, hover over **Hello team!** and **Rally team!** in the Nearby signal panel. Verify each button sends its previewed line, stays stable until the start, and picks a different line in the next match. Greetings always skip the prefix. Rally calls follow both message settings. Both buttons disappear when the match starts and respect the Nearby signal panel setting. [Blizzard PvP API documentation](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua)
 
+Check that **Joke** previews the next joke, sends it on click, and picks a different one after the send. It shares the chat limit and disappears at match start.
+
 ## Capture emblem animation
 
 During capture, check a repeating right-to-left sweep over the faction icon: Alliance blue, Horde red, confined to the icon. Check the map and HUD at each marker size. Controlled and unknown bases must not animate. Disable Animations to stop the sweep; enable it to resume. Repeated state refreshes must not restart the cycle. The countdown remains independent of this visual activity effect.

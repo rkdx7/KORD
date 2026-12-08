@@ -26,6 +26,7 @@ function methods:GetText() return self.text end
 function methods:GetStringHeight() return 20 end
 function methods:Show() self.shown = true end
 function methods:Hide() self.shown = false end
+function methods:SetShown(shown) self.shown = shown end
 function methods:IsShown() return self.shown end
 function methods:SetChecked(value) self.checked = value end
 function methods:GetChecked() return self.checked end
@@ -1163,6 +1164,7 @@ do
         assert(panel:IsShown() and panel.greeting:IsShown() and panel.motivation:IsShown())
         assert(panel.greeting.caption:GetText() == 'Hello team!')
         assert(panel.motivation.caption:GetText() == 'Rally team!' and panel.motivation.anchor[2] == panel.greeting)
+        assert(panel.joke:IsShown() and panel.joke.caption:GetText() == 'Joke' and panel.joke.anchor[2] == panel.motivation)
         local nextGreeting, nextRally = clickMacro(panel.greeting), clickMacro(panel.motivation)
         assert(nextGreeting and nextGreeting:sub(1, 3) == '/i ' and not nextGreeting:find('[KORD]', 1, true))
         assert(nextRally and nextRally:sub(1, 10) == '/i [KORD] ')
@@ -1183,8 +1185,13 @@ do
     local shortRally = clickMacro(panel.motivation)
     assert(shortRally and #shortRally < #rally)
     calloutToggle.scripts.OnClick()
-    for _ = 1, 6 do assert(clickMacro(panel.greeting) == greeting) end
-    assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil and #sent == beforeGreeting)
+    local blockedJoke = clickMacro(panel.joke, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
+    local firstJoke, nextJoke = clickMacro(panel.joke), clickMacro(panel.joke)
+    assert(firstJoke and firstJoke:sub(1, 10) == '/i [KORD] ' and firstJoke == blockedJoke)
+    assert(nextJoke and nextJoke ~= firstJoke, 'Joke should rotate after a send and keep its place when blocked')
+    for _ = 1, 3 do assert(clickMacro(panel.greeting) == greeting) end
+    assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil and clickMacro(panel.joke) == nil)
+    assert(#sent == beforeGreeting)
 
     mapID = 1461
     now = now + 20
@@ -1195,10 +1202,10 @@ do
     greeting, rally = clickMacro(panel.greeting), clickMacro(panel.motivation)
     state = states.Engaged
     assert(clickMacro(panel.greeting) == nil, 'recheck the match state even before the UI refreshes')
-    assert(clickMacro(panel.motivation) == nil)
+    assert(clickMacro(panel.motivation) == nil and clickMacro(panel.joke) == nil)
     K.RefreshNearbySignal()
     assert(panel:IsShown() and panel.enemyButtons[1]:IsShown() and not panel.greeting:IsShown())
-    assert(not panel.motivation:IsShown())
+    assert(not panel.motivation:IsShown() and not panel.joke:IsShown())
     C_Map.GetPlayerMapPosition = function() return nil end
     K.RefreshNearbySignal()
     assert(not panel:IsShown() and not panel.greeting:IsShown())
@@ -1219,11 +1226,12 @@ do
     K.SetDemo(true, 1461)
     assert(not panel.greeting:IsShown() and not panel.motivation:IsShown())
     assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil)
+    assert(not panel.joke:IsShown() and clickMacro(panel.joke) == nil)
     K.demo = false
     mapID = nil
     K.RefreshNearbySignal()
     assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
-    print('PASS pre-match calls: four maps, per-match phrases, prefix preferences, shared quota and phase gating')
+    print('PASS pre-match calls: per-match phrases, rotating jokes, prefix preferences, shared quota and phase gating')
 end
 
 do
