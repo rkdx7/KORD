@@ -20,6 +20,8 @@ Définir l’expiration, la synchronisation et la gestion des signalements contr
 
 L’addon entier doit être en anglais, quelle que soit la langue du client : boutons, menus, paramètres, infobulles, erreurs, notifications et annonces. Utiliser les noms anglais des zones et objectifs. Centraliser les textes et la correspondance entre identifiants de zones et noms anglais ; vérifier les noms propres à WoW Forever dans le client cible plutôt que d’inventer des traductions. Exemples : `[KORD] Blacksmith: need 3 players` et `[KORD] Farm: clear`.
 
+L’option `Short PvP callouts` est désactivée par défaut. Les variantes courtes conservent les noms anglais des objectifs, les comptages, la faction et le caractère estimé des délais. Elles suivent indépendamment le réglage du préfixe.
+
 ## Interface et adoption
 
 Privilégier des boutons lisibles et une carte peu encombrée. Envoyer des annonces compréhensibles dans le chat du BG pour les joueurs sans addon. Prévoir des notifications configurables ; leurs modalités restent à préciser. Fournir une installation simple et une documentation illustrée.
@@ -44,7 +46,7 @@ Utiliser le dépôt public [rkdx7/KORD](https://github.com/rkdx7/KORD), créé p
 
 Le dossier installable `KORD/` contient `Data.lua`, `Model.lua`, `Capture.lua`, `Status.lua`, `UI.lua`, `Orders.lua`, `HUD.lua`, `Core.lua` et le manifeste `.toc`. `tests/` contient les tests Lua ; `docs/` les recherches et validations en jeu. Utiliser quatre espaces en Lua. Exécuter `python3 scripts/run_tests.py` pour les tests et `python3 scripts/package.py` pour le ZIP. Aucun formatter ou linter supplémentaire n’est configuré.
 
-La version 1.0.22 couvre les quatre BG. Alterac comprend huit tours et bunkers, sept cimetières, deux mines et quatre boss et capitaines. Les Îles des Sombrelances comprennent quatre bases et le drapeau central. Les positions fournies par le client passent avant les positions de référence, et les placements personnalisés restent prioritaires. Expiration des signalements ennemis : 30 secondes, configurable à 60 ou 120. Les demandes de renforts et de défense expirent après 60 secondes depuis la dernière demande acceptée de même catégorie sur la même base, sans annonce Clean. Le dernier signalement reçu remplace le précédent par catégorie ; ne pas additionner les compteurs. Le mode simulation ne doit jamais envoyer de message réseau.
+La version 1.0.23 couvre les quatre BG. Alterac comprend huit tours et bunkers, sept cimetières, deux mines et quatre boss et capitaines. Les Îles des Sombrelances comprennent quatre bases et le drapeau central. Les positions fournies par le client passent avant les positions de référence, et les placements personnalisés restent prioritaires. Expiration des signalements ennemis : 30 secondes, configurable à 60 ou 120. Les demandes de renforts et de défense expirent après 60 secondes depuis la dernière demande acceptée de même catégorie sur la même base, sans annonce Clean. Le dernier signalement reçu remplace le précédent par catégorie ; ne pas additionner les compteurs. Le mode simulation ne doit jamais envoyer de message réseau.
 
 ## Validation et contributions
 

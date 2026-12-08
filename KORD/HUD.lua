@@ -35,13 +35,22 @@ local function styleWarButton(button, color, factionTint)
     end)
 end
 
+local shortCries = {
+    ["To battle!"] = "Let's go!",
+    ["Hold the line!"] = "Hold here!",
+    ["Focus healers!"] = "Focus heals!",
+    ["Fall back and regroup!"] = "Back up, regroup!",
+    ["Stop the enemy flag carrier!"] = "Stop EFC!",
+    ["Escort me!"] = "Need escort!",
+    ["Protect our flag carrier!"] = "Cover our FC!",
+}
 local function sendWarCry(cry)
     if not K.db.warCries or not K.DisplayMap() then return end
-    local message = K.FormatMessage(cry)
+    local message = K.FormatMessage(K.CalloutText(cry, shortCries[cry]))
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("YELL") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
-    if not allowed then K.Print(string.format(K.text.wait, delay)); return end
+    if not allowed then K.Print(K.RateLimitMessage(delay)); return end
     return true, (SLASH_YELL1 or "/yell") .. " " .. message
 end
 
@@ -148,11 +157,11 @@ local function announceTowerTimers(faction)
         return
     end
     local objectives = faction == "Alliance" and "Alliance bunkers" or "Horde towers"
-    local message = K.FormatMessage(objectives .. " fall in: " .. table.concat(timers, ", "))
+    local message = K.FormatMessage(objectives .. K.CalloutText(" fall in: ", " ETA: ") .. table.concat(timers, ", "))
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
-    if not allowed then K.Print(string.format(K.text.wait, delay)); return end
+    if not allowed then K.Print(K.RateLimitMessage(delay)); return end
     return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
 end
 

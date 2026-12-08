@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.22"
+K.version = "1.0.23"
 K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
@@ -86,6 +86,35 @@ K.text = {
     noBG = "Live announcements require a supported battleground and its map.",
     demo = "SIMULATION - no messages are sent",
 }
+K.shortSignals = {
+    focushealers = "Focus heals at %s",
+    focushere = "Focus %s",
+    retreat = "%s: fall back, regroup",
+    tank = "%s: need tank",
+    heal = "%s: need heals",
+    rally = "Regroup at %s",
+    avoid = "Skip %s",
+    enemies = "%s: %d spotted",
+    help = "%s: need %d more",
+    clean = "%s clear",
+    target = "Push %s!",
+    defend = "%s: need %d def",
+    incoming = "Inc %s",
+    attack = "%s under attack",
+    flag = "FC spotted at %s",
+    onwayhelp = "OMW %s to help",
+    onwaydefend = "OMW %s to def",
+    leavehelp = "%s: can't help",
+    leavedefend = "%s: can't def",
+    cancelhelp = "%s: backup call off",
+    canceldefend = "%s: def call off",
+}
+function K.CalloutText(standard, short)
+    return (K.db and K.db.shortCallouts and short) or standard
+end
+function K.RateLimitMessage(delay)
+    return string.format(K.CalloutText(K.text.wait, "Chat limit: wait %ds."), delay)
+end
 function K.FormatMessage(message, colored)
     if K.db and K.db.hideMessagePrefix then return message end
     local prefix = colored and "|cff52d9cb[KORD]|r " or "[KORD] "

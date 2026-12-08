@@ -71,7 +71,7 @@ function K.EndChatMacro(channel)
     if chatBlockEvent then
         K.lastChat = channel .. " macro blocked by WoW (" .. chatBlockEvent .. ")"
         logError(K.lastChat)
-        K.Print("WoW blocked the " .. channel .. " chat macro.")
+        K.Print(K.CalloutText("WoW blocked the " .. channel .. " chat macro.", "WoW blocked " .. channel .. "."))
         return false
     end
     K.lastChat = channel .. " macro invoked"
@@ -80,7 +80,7 @@ end
 function K.ChatBlockedInCombat(channel)
     if not InCombatLockdown() then return false end
     K.lastChat = channel .. " unavailable in combat"
-    K.Print(channel .. " chat cannot be sent in combat.")
+    K.Print(K.CalloutText(channel .. " chat cannot be sent in combat.", channel .. " blocked in combat."))
     return true
 end
 function K.SubmitChat(message, channel, target)
@@ -115,7 +115,7 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
     end
     local ok, reason = M.Apply(K.State(), report, K.Self(), GetTime(), nil, K.db.ttl)
     if not ok then
-        K.Print(type(reason) == "number" and string.format(K.text.wait, reason) or tostring(reason))
+        K.Print(type(reason) == "number" and K.RateLimitMessage(reason) or tostring(reason))
         return
     end
     if K.demo then
@@ -212,7 +212,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if ... ~= addon then return end
         KORDDB = type(KORDDB) == "table" and KORDDB or {}
         K.db = KORDDB
-        for key, value in pairs({ chat = true, hideMessagePrefix = false, visual = true, sound = false, animations = true, warCries = true, hideNativeObjectives = true, verboseLogging = false, hudVisible = true, nearbySignals = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
+        for key, value in pairs({ chat = true, hideMessagePrefix = false, shortCallouts = false, visual = true, sound = false, animations = true, warCries = true, hideNativeObjectives = true, verboseLogging = false, hudVisible = true, nearbySignals = true, ttl = 30, captureAlerts = true, captureSound = false, markerSize = 32 }) do
             if K.db[key] == nil then K.db[key] = value end
         end
         -- Recover the saved Alterac configuration where native replacements

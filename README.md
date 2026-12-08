@@ -20,12 +20,13 @@ Battleground chat announcements can reach teammates without KORD. Outside combat
 
 Open `/kord` for Settings and the in-game Guide, or `/kord test` for a local preview.
 
-Current version **1.0.22** · [Changelog](CHANGELOG.md)
+Current version **1.0.23** · [Changelog](CHANGELOG.md)
 
 ## Signal settings
 
 - Optional short enemy pulses, reinforcement rings and Clean confirmation effects can be turned off in **Settings → General → Animations**.
 - Messages and alerts use the `[KORD]` prefix by default. Turn on **Settings → General → Hide [KORD] prefix** to remove it. The pre-match greeting always sends exactly `Hello team!`.
+- Turn on **Settings → General → Short PvP callouts** for messages such as `Inc Farm`, `Farm: need 2 def`, and `Stop EFC!`. This setting also applies to whispers, quick calls, and capture alerts. Use it with either prefix setting.
 - Click a map point, a Bases icon in the battlefield panel, or `/kord objectives` to report 1, 2, 3, 4, 5 or 10 enemies or requested reinforcements.
 - **Set priority target** marks one objective in gold for 120 seconds. Everyone can set it; the latest accepted target replaces the previous one.
 - **Defend this base** requests 1, 2, 3, 4, 5 or 10 defenders, independently of enemy counts and general help. Help and defense requests expire independently 60 seconds after the latest accepted request of the same kind at that base. Expiration removes the request without sending Clean.
@@ -98,7 +99,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.22.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.23.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.

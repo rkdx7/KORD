@@ -1,5 +1,5 @@
 local _,K = ...
-local verbs = {move="Please move to", attack="Please attack", defend="Please defend"}
+local verbs = {move={"Please move to", "Move to"}, attack={"Please attack", "Push"}, defend={"Please defend", "Defend"}}
 function K.GetOrderRecipients()
     local recipients, seen = {}, {}
     local function add(unit)
@@ -26,14 +26,15 @@ end
 function K.OrderMessage(mapID,pointID,verb,withIntel)
     local point=K.Point(mapID,pointID)
     if not point or not verbs[verb] then return nil end
-    local parts={verbs[verb] .. " " .. point.name .. "."}
+    local parts={K.CalloutText(unpack(verbs[verb])) .. " " .. point.name .. "."}
     if withIntel then
         local now=GetTime()
         local row=K.State().reports[mapID .. ":" .. pointID]
         if row and row.attack and row.attack.expires>now then parts[#parts+1]="Under attack." end
         if row and row.enemies and row.enemies.expires>now then
             local n=row.enemies.count
-            parts[#parts+1]=n==0 and "Reported clear." or (n .. " enemies reported.")
+            parts[#parts+1]=n==0 and K.CalloutText("Reported clear.", "Clear reported.")
+                or (n .. K.CalloutText(" enemies reported.", " seen."))
         end
         if mapID==K.DisplayMap() then
             local track=K.captureTracks[pointID]
@@ -41,11 +42,11 @@ function K.OrderMessage(mapID,pointID,verb,withIntel)
                 if track.contested then
                     local seconds=track.deadline and math.ceil(track.deadline-now)
                     if seconds and seconds>0 then
-                        parts[#parts+1]=track.faction .. " capturing in " .. (track.estimated and "~" or "") .. seconds .. "s."
+                        parts[#parts+1]=track.faction .. K.CalloutText(" capturing in ", " caps in ") .. (track.estimated and "~" or "") .. seconds .. "s."
                     else
-                        parts[#parts+1]=track.faction .. " capture in progress; time unknown."
+                        parts[#parts+1]=track.faction .. K.CalloutText(" capture in progress; time unknown.", " capping, no ETA.")
                     end
-                else parts[#parts+1]=track.faction .. " controls this base." end
+                else parts[#parts+1]=track.faction .. K.CalloutText(" controls this base.", " holds it.") end
             end
         end
     end
@@ -65,7 +66,7 @@ function K.SendOrder(identity,mapID,pointID,verb,withIntel,useWhisperMacro)
     local message=K.OrderMessage(mapID,pointID,verb,withIntel)
     if not message or #message>255 then K.Print("Select a valid objective and action."); return false end
     local allowed,delay=K.Model.Allow(K.State(),K.Self(),GetTime())
-    if not allowed then K.Print(string.format(K.text.wait,delay)); return false end
+    if not allowed then K.Print(K.RateLimitMessage(delay)); return false end
     if K.demo then
         K.Print("[SIMULATION whisper to " .. recipient.name .. "] " .. message)
         return true

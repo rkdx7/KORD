@@ -148,6 +148,7 @@ function M.Mute(state, sender)
     end
 end
 function M.Announcement(report)
-    local message = string.format(K.text[report.kind], K.Point(report.map, report.point).name, report.count)
+    local template = K.CalloutText(K.text[report.kind], K.shortSignals[report.kind])
+    local message = string.format(template, K.Point(report.map, report.point).name, report.count)
     return K.FormatMessage(message)
 end

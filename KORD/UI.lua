@@ -185,7 +185,7 @@ local guideSections = {
         "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Use Alliance or Horde under Announce tower timers to share the known destruction timers for that faction. Destroyed towers and bunkers get a red cross.",
         "|cff52d9cbDarkspear Islands.|r The Nearby signal panel offers Get the Flag when the center flag is expected at mid. When a team carries it, the panel offers calls to protect or intercept the carrier. /kord bases shows available base information during the match." },
     { "Customize KORD",
-        "|cff52d9cbGeneral.|r Choose battleground chat, visual alerts, sound, animations, cries and enemy report lifetime. Enable Hide [KORD] prefix to remove the tag from messages and alerts. Introduce KORD to team invites battleground teammates to search for KORD on CurseForge.",
+        "|cff52d9cbGeneral.|r Choose how KORD sends and displays messages. Short PvP callouts uses terms like inc (incoming), def (defenders) and EFC (enemy flag carrier). Enable Hide [KORD] prefix to remove the tag. Introduce KORD to team invites teammates to search for KORD on CurseForge.",
         "|cff52d9cbBattlegrounds.|r Common has the Battlefield panel toggle and an objective list that opens each signal menu. Map & capture options controls marker size, position editing, 10-second warnings and capture sounds. Each map has its own preview, marker toggle and map-specific option.",
         "|cff52d9cbPlayers.|r Mute a player's KORD alerts locally using Player-Realm. Unmute restores their alerts. The optional killing-blow rank shows on portraits and nameplates when WoW provides readable scores. Tied players share a rank.",
         "|cff52d9cbDebug.|r Hide Blizzard base icons removes matching native objective art where a visible KORD marker can replace it. Turn it off to show the original icons." },
@@ -360,7 +360,7 @@ function K.BuildSettings()
             if key == "warCries" then K.RefreshHUD() end
             if key == "hideNativeObjectives" then K.RefreshMap() end
             if key == "nearbySignals" then K.RefreshNearbySignal() end
-            if key == "hideMessagePrefix" then K.RefreshOrderPreview() end
+            if key == "hideMessagePrefix" or key == "shortCallouts" then K.RefreshOrderPreview() end
             if key=="showRanks" then
                 K.SetRankBadges(K.db[key])
             end
@@ -385,8 +385,9 @@ function K.BuildSettings()
 
     toggle("Battleground chat", "chat", -93, 20, 196)
     toggle("Hide [KORD] prefix", "hideMessagePrefix", -93, 224, 196)
-    toggle("Visual alerts", "visual", -125)
-    toggle("Sound alerts", "sound", -157)
+    toggle("Short PvP callouts", "shortCallouts", -125)
+    toggle("Visual alerts", "visual", -157, 20, 196)
+    toggle("Sound alerts", "sound", -157, 224, 196)
     toggle("Animations", "animations", -189)
     toggle("War Cries button", "warCries", -221)
     toggle("Nearby signal panel", "nearbySignals", -253)
@@ -394,8 +395,10 @@ function K.BuildSettings()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
         if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
-        if not ok then K.Print(string.format(K.text.wait,delay)); return end
-        local message = K.FormatMessage("Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.")
+        if not ok then K.Print(K.RateLimitMessage(delay)); return end
+        local message = K.FormatMessage(K.CalloutText(
+            "Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.",
+            "Quick BG calls with KORD. Find it on CurseForge!"))
         return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
     end)
     local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -297)
@@ -487,30 +490,33 @@ end
 local function flagCallMessage(action, faction)
     if K.DisplayMap() == 2524 then
         local state, carrier = K.DarkspearFlagStatus()
-        if state == "Ready" and action == "Get" then return "Let's get the flag at mid!" end
+        if state == "Ready" and action == "Get" then return K.CalloutText("Let's get the flag at mid!", "Grab flag mid!") end
         if state ~= "Taken" or not faction then return end
         if carrier == faction then
-            if action == "Protect" then return "Protect our flag carrier!" end
-        elseif action == "Catch" then return "Catch the enemy flag carrier!"
-        elseif action == "Recover" then return "Let's get the flag back!" end
+            if action == "Protect" then return K.CalloutText("Protect our flag carrier!", "Cover our FC!") end
+        elseif action == "Catch" then return K.CalloutText("Catch the enemy flag carrier!", "Stop EFC!")
+        elseif action == "Recover" then return K.CalloutText("Let's get the flag back!", "Get flag back!") end
         return
     end
     if not faction then return end
     local enemy = faction == "Alliance" and "Horde" or "Alliance"
     if action == "Protect" then
         if K.WarsongFlagStatus(enemy) == "Taken" then
-            return "Protect our flag carrier! We have the " .. enemy .. " flag."
+            return K.CalloutText("Protect our flag carrier! We have the " .. enemy .. " flag.",
+                "Cover our FC (" .. enemy .. " flag)!")
         end
     elseif K.WarsongFlagStatus(faction) == "Taken" then
-        if action == "Catch" then return "Catch the enemy carrying the " .. faction .. " flag!" end
-        return "Let's recover the " .. faction .. " flag!"
+        if action == "Catch" then
+            return K.CalloutText("Catch the enemy carrying the " .. faction .. " flag!", "Stop EFC with " .. faction .. " flag!")
+        end
+        return K.CalloutText("Let's recover the " .. faction .. " flag!", "Return " .. faction .. " flag!")
     end
 end
 local function quickInstanceCall(message)
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
-    if not allowed then K.Print(string.format(K.text.wait, delay)); return end
+    if not allowed then K.Print(K.RateLimitMessage(delay)); return end
     return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
 end
 local function flagCall(action)
