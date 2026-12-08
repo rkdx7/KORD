@@ -53,6 +53,19 @@ local function route()
     if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
     return "BATTLEGROUND"
 end
+local function prepareTeamChat(message, channel)
+    local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
+    local activeWindow = ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow
+    if not open or not activeWindow or activeWindow() then return false end
+    local command
+    if channel == "INSTANCE_CHAT" then
+        command = SLASH_INSTANCE_CHAT1 or "/i"
+    else
+        command = SLASH_BATTLEGROUND1 or "/bg"
+    end
+    local ok = pcall(open, command .. " " .. message, DEFAULT_CHAT_FRAME)
+    return ok
+end
 function K.Send(mapID, pointID, kind, count)
     if not K.demo and K.CurrentMap() ~= mapID then K.Print(K.text.noBG); return end
     K.serial = K.serial + 1
@@ -71,21 +84,38 @@ function K.Send(mapID, pointID, kind, count)
         K.Print("[SIMULATION] " .. M.Announcement(report))
     else
         local channel = route()
+        local restricted = K.SyncRestricted()
         local sent, result
-        if not C_ChatInfo or not C_ChatInfo.SendAddonMessage or not K.registered then
-            sent,result=false,"unavailable"
-        elseif K.SyncRestricted() then
-            sent,result=false,"restricted"
-        else sent,result=pcall(C_ChatInfo.SendAddonMessage, K.prefix, M.Encode(report), channel) end
-        if not sent or result == false or (type(result) == "number" and result ~= 0) then
-            K.sync.failures=K.sync.failures+1
-            K.Print(result=="restricted" and "Client blocks addon sharing here. Report kept locally." or "Synchronization failed; report kept locally. Check /kord status.")
-        else
-            K.sync.submitted=K.sync.submitted+1
+        if not restricted and K.registered and C_ChatInfo and C_ChatInfo.SendAddonMessage then
+            sent, result = pcall(C_ChatInfo.SendAddonMessage, K.prefix, M.Encode(report), channel)
         end
+        local shared = sent and result ~= false and (type(result) ~= "number" or result == 0)
+        if shared then
+            K.sync.submitted = K.sync.submitted + 1
+        else
+            K.sync.failures = K.sync.failures + 1
+        end
+        local chatSent, draftReady = false, false
         if K.db.chat then
-            local chatOK = pcall(SendChatMessage, M.Announcement(report), channel)
-            if not chatOK then K.Print("Chat announcement failed on this client.") end
+            local message = M.Announcement(report)
+            local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+            if not restricted and send then
+                local ok, accepted = pcall(send, message, channel)
+                chatSent = ok and accepted ~= false
+            end
+            if not chatSent then draftReady = prepareTeamChat(message, channel) end
+        end
+        if draftReady then
+            K.Print("Battleground chat draft ready. Press Enter to send.")
+        elseif not shared then
+            local reason = restricted and "WoW restricts addon sharing here." or "Addon sharing failed."
+            if chatSent then
+                K.Print(reason .. " See battleground chat.")
+            else
+                K.Print(reason .. " Report kept locally.")
+            end
+        elseif K.db.chat and not chatSent then
+            K.Print("Battleground chat unavailable. Report submitted to KORD.")
         end
     end
     K.RefreshMap()

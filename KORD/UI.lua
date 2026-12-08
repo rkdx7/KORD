@@ -147,7 +147,7 @@ local guideSections = {
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
-        "Current signals update for teammates using KORD. With Battleground chat enabled, public callouts also reach players without the addon. KORD allows up to 10 announcements per player in 20 seconds." },
+        "Current signals update for teammates using KORD. With Battleground chat enabled, public callouts also reach players without the addon. If WoW restricts addon sharing, KORD prepares a chat draft when the input is free. Press Enter to send it. KORD allows up to 10 announcements per player in 20 seconds." },
     { "Read the map and Battlefield panel",
         "Alliance objectives are blue, Horde objectives are red and neutral objectives are gray. A partly colored icon shows a capture in progress. Enable Animations for the capture sweep and signal effects.",
         "A timer with ~ is an estimate. Confirming means the timer ran out and KORD is waiting for the game to confirm the outcome. The Secured row stays visible for four seconds after confirmation.",
