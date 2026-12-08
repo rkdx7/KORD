@@ -181,7 +181,7 @@ local guideSections = {
     { "Battleground-specific features",
         "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. It updates as control of bases changes.",
         "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. The flag carrier row shows the carrier when identified and offers an escort, protect or intercept cry. The map setting toggles the Flag carrier spotted report.",
-        "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Destroyed towers and bunkers get a red cross. Objectives stay in fixed positions as control changes.",
+        "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Use Alliance or Horde under Announce tower timers to share the known destruction timers for that faction. Destroyed towers and bunkers get a red cross.",
         "|cff52d9cbDarkspear Islands.|r Faction-colored base markers can sit above Blizzard's objective icons when Overlay native objective icons is enabled. Click the central flag to open its signal menu. /kord bases shows available base information during the match." },
     { "Customize KORD",
         "|cff52d9cbGeneral.|r Choose battleground chat, visual alerts, sound, animations, cries and enemy report lifetime. Introduce KORD to team shares a short message and the project link in a live battleground.",

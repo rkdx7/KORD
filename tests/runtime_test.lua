@@ -861,7 +861,39 @@ now=22; K.PollCaptures()
 K.RefreshMinimapBases()
 assert(towerButton.signal:GetText():find("~1:59",1,true))
 
+do
+    local originalTracks, originalLive = K.captureTracks, K.live
+    K.live = K.Model.New()
+    K.captureTracks = {
+        northbunker = {faction="Horde", contested=true, deadline=now+62, estimated=true},
+        southbunker = {faction="Horde", contested=true},
+        stonebunker = {faction="Horde", contested=true, deadline=now-1},
+        icewing = {destroyed=true},
+        towerpoint = {faction="Alliance", contested=true, deadline=now+38},
+        eastfrostwolf = {faction="Alliance", contested=true, deadline=now+90, estimated=true},
+        stormpike = {faction="Horde", contested=true, deadline=now+55},
+    }
+    K.db.hudVisible, K.db.hudCollapsed = true, false
+    K.RefreshHUD()
+    local announce = K.hud.towerAnnouncements
+    assert(announce:IsShown() and K.hud.scroll.anchor[3] == -110)
+    local networkBefore = #sent
+    assert(clickMacro(announce.Alliance) == "/i [KORD] Alliance bunkers fall in: North Bunker ~1:02")
+    assert(clickMacro(announce.Horde) == "/i [KORD] Horde towers fall in: Tower Point 0:38, East Frostwolf Tower ~1:30")
+    inCombat = true
+    assert(clickMacro(announce.Horde) == nil and K.lastChat == "INSTANCE_CHAT unavailable in combat")
+    inCombat = false
+    K.demo, K.demoMap = true, 1459
+    assert(clickMacro(announce.Alliance) == nil and printed[#printed]:find("[SIMULATION]", 1, true))
+    K.demo = false
+    K.captureTracks.northbunker.deadline = now
+    assert(clickMacro(announce.Alliance) == nil and printed[#printed]:find("No active destruction timers", 1, true))
+    assert(#sent == networkBefore)
+    K.captureTracks, K.live = originalTracks, originalLive
+end
+
 K.SetDemo(true,1460)
+assert(not K.hud.towerAnnouncements:IsShown() and K.hud.scroll.anchor[3] == -51)
 assert(K.baseTray.buttons[1].emblem.gray.texture:find("CenterFlag",1,true))
 assert(K.baseTray.buttons[3].emblem.gray.texture:find("CenterFlag",1,true))
 assert(K.baseTray.buttons[1].emblem.scripts.OnUpdate and not K.baseTray.buttons[3].emblem.scripts.OnUpdate)

@@ -20,8 +20,9 @@ local warGold = {0.94, 0.73, 0.39}
 local warBlue = {0.43, 0.70, 1}
 local warRed = {1, 0.46, 0.41}
 
-local function styleWarButton(button, color)
-    button:SetBackdropColor(0.10, 0.08, 0.05, 0.98)
+local function styleWarButton(button, color, factionTint)
+    local idle = factionTint and {color[1] * 0.10, color[2] * 0.10, color[3] * 0.10} or {0.10, 0.08, 0.05}
+    button:SetBackdropColor(idle[1], idle[2], idle[3], 0.98)
     button:SetBackdropBorderColor(color[1], color[2], color[3], 0.7)
     button.caption:SetTextColor(color[1], color[2], color[3])
     button:SetScript("OnEnter", function(self)
@@ -29,7 +30,7 @@ local function styleWarButton(button, color)
         self:SetBackdropBorderColor(color[1], color[2], color[3], 1)
     end)
     button:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(0.10, 0.08, 0.05, 0.98)
+        self:SetBackdropColor(idle[1], idle[2], idle[3], 0.98)
         self:SetBackdropBorderColor(color[1], color[2], color[3], 0.7)
     end)
 end
@@ -130,6 +131,56 @@ local function openWarCries(tactics)
     menu:Show()
 end
 
+local function announceTowerTimers(faction)
+    if K.DisplayMap() ~= 1459 then return end
+    local timers = {}
+    for _, point in ipairs(K.maps[1459].points) do
+        local track = K.captureTracks[point.id]
+        if point.tower == faction and track and track.contested and not track.destroyed then
+            local label = K.CaptureLabel(point.id, true)
+            if label and label:match("^~?%d+:%d%d$") then
+                timers[#timers + 1] = (point.short or point.name) .. " " .. label
+            end
+        end
+    end
+    if #timers == 0 then
+        K.Print("No active destruction timers for " .. faction .. " objectives.")
+        return
+    end
+    local objectives = faction == "Alliance" and "Alliance bunkers" or "Horde towers"
+    local message = "[KORD] " .. objectives .. " fall in: " .. table.concat(timers, ", ")
+    if K.demo then K.Print("[SIMULATION] " .. message); return true end
+    if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
+    local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
+    if not allowed then K.Print(string.format(K.text.wait, delay)); return end
+    return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
+end
+
+local function buildTowerAnnouncements(hud)
+    local panel = CreateFrame("Frame", nil, hud, "BackdropTemplate")
+    panel:SetPoint("TOPLEFT", 10, -47)
+    panel:SetPoint("TOPRIGHT", -10, -47)
+    panel:SetHeight(56)
+    panel:SetBackdrop(bg)
+    panel:SetBackdropColor(0.055, 0.075, 0.095, 0.94)
+    panel:SetBackdropBorderColor(0.17, 0.30, 0.35, 0.85)
+    text(panel, "ANNOUNCE TOWER TIMERS", 8, -6):SetTextColor(0.75, 0.83, 0.88)
+    for i, faction in ipairs({"Alliance", "Horde"}) do
+        local color = faction == "Alliance" and warBlue or warRed
+        local button = K.MakeChatButton(panel, faction, 8 + (i - 1) * 141, -21, 133, "INSTANCE_CHAT",
+            function() return announceTowerTimers(faction) end)
+        styleWarButton(button, color, true)
+        local icon = button:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(16, 16)
+        icon:SetPoint("LEFT", 9, 0)
+        icon:SetTexture("Interface\\AddOns\\KORD\\Media\\Tower.tga")
+        icon:SetVertexColor(unpack(color))
+        panel[faction] = button
+    end
+    panel:Hide()
+    return panel
+end
+
 local function validNumber(n) return type(n) == "number" and n == n and math.abs(n) < 10000 end
 function K.BuildHUD()
     if K.hud then return end
@@ -171,6 +222,7 @@ function K.BuildHUD()
         K.RefreshHUD()
     end)
     control(f, "...", -44, function() K.settings:Show() end)
+    f.towerAnnouncements = buildTowerAnnouncements(f)
     f.scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
     f.scroll:SetPoint("TOPLEFT", 10, -51); f.scroll:SetWidth(270)
     f.content = CreateFrame("Frame", nil, f.scroll)
@@ -253,6 +305,7 @@ function K.RefreshHUD()
     local _, instanceType = IsInInstance()
     if (instanceType ~= "pvp" and not K.demo) or K.db.hudVisible == false then
         if K.warCryMenu then K.warCryMenu:Hide() end
+        f.towerAnnouncements:Hide()
         f:Hide(); return
     end
     local mapID = K.DisplayMap()
@@ -293,7 +346,15 @@ function K.RefreshHUD()
     f.minimize.caption:SetText(K.db.hudCollapsed and "+" or "-")
     local shortcutsVisible = f.warCryButton:IsShown()
     if K.db.hudCollapsed then
+        f.towerAnnouncements:Hide()
         f.scroll:Hide(); f.footer:Hide(); f:SetHeight(shortcutsVisible and 84 or 46); f:Show(); return
+    end
+    local showTowerAnnouncements = mapID == 1459
+    if showTowerAnnouncements then f.towerAnnouncements:Show() else f.towerAnnouncements:Hide() end
+    if showTowerAnnouncements ~= f.towerLayout then
+        f.towerLayout = showTowerAnnouncements
+        f.scroll:ClearAllPoints()
+        f.scroll:SetPoint("TOPLEFT", 10, showTowerAnnouncements and -110 or -51)
     end
     f.scroll:Show()
     if shortcutsVisible then f.footer:Hide() else f.footer:Show() end
@@ -355,5 +416,6 @@ function K.RefreshHUD()
     else f.empty:Hide() end
     f.content:SetHeight(math.max(1, offset))
     local viewport = math.min(360, offset)
-    f.scroll:SetHeight(viewport); f:SetHeight(viewport + (shortcutsVisible and 96 or 80)); f:Show()
+    local towerSpace = showTowerAnnouncements and 59 or 0
+    f.scroll:SetHeight(viewport); f:SetHeight(viewport + (shortcutsVisible and 96 or 80) + towerSpace); f:Show()
 end

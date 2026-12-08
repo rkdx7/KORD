@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.10
+
+- Add Alliance and Horde buttons to the Alterac Valley panel to announce known bunker and tower destruction timers in instance chat.
+- Preserve the tilde on estimated destruction timers and keep the preview local in simulation.
+
 ## 1.0.9
 
 - Recognize nearby Alterac Valley objectives by their localized subzone or minimap label when player coordinates are unavailable.
