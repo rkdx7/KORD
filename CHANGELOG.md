@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.14
+
+- Move the Nearby signal panel toggle to Settings → General.
+
 ## 1.0.13
 
 - Make the Nearby Signals panel smaller by putting the objective name and label on one line and tightening the buttons.

@@ -166,7 +166,7 @@ local guideSections = {
         "If you cannot select a map marker, open Private player orders in Settings > Players or type /kord orders." },
     { "Share signals with your team",
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
-        "The Nearby signals panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the objective name to move the panel.",
+        "The Nearby signal panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the objective name to move the panel. Turn it off in Settings > General.",
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
@@ -375,7 +375,8 @@ function K.BuildSettings()
     toggle("Sound alerts", "sound", -124)
     toggle("Animations", "animations", -160)
     toggle("War Cries button", "warCries", -194)
-    K.MakeChatButton(f,"Introduce KORD to team",20,-322,400,"INSTANCE_CHAT",function()
+    toggle("Nearby signal panel", "nearbySignals", -229)
+    K.MakeChatButton(f,"Introduce KORD to team",20,-324,400,"INSTANCE_CHAT",function()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
         if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
@@ -383,12 +384,12 @@ function K.BuildSettings()
         local message = "[KORD] Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge."
         return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
     end)
-    local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -264)
-    button(f, "Change", 320, -254, 100, function()
+    local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -275)
+    button(f, "Change", 320, -265, 100, function()
         K.db.ttl = K.db.ttl == 30 and 60 or (K.db.ttl == 60 and 120 or 30)
         ttlLabel:SetText("Enemy report lifetime: " .. K.db.ttl .. "s")
     end)
-    label(f, "Help / defense: 60s   |   Target: 120s", 20, -286, "GameFontHighlightSmall")
+    label(f, "Help / defense: 60s   |   Target: 120s", 20, -301, "GameFontHighlightSmall")
     f=players
     toggle("BG rank by killing blows", "showRanks", -48)
     label(players,"Portrait and nameplate badges. Tied players share a rank.",20,-89,"GameFontHighlightSmall")
@@ -429,7 +430,6 @@ function K.BuildSettings()
     end
     button(f, "Map & capture options", 20, -278, 195, function() K.OpenMapOptions() end)
     button(f, "Objectives", 225, -278, 195, function() K.OpenObjectives() end)
-    toggle("Nearby signals", "nearbySignals", -320)
     button(players, "Private player orders", 20, -329, 400, function() K.OpenOrders() end)
     K.RefreshHUDSetting()
     K.RefreshMuted()
