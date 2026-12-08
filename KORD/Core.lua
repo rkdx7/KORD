@@ -179,6 +179,7 @@ function K.SetDemo(enabled, mapID)
     end
     K.RefreshMap()
     K.RefreshHUD()
+    K.RefreshNearbySignal()
 end
 function K.SetMute(name, enabled)
     local id = K.Identity(name)
@@ -275,6 +276,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "CHAT_MSG_BG_SYSTEM_ALLIANCE" or event == "CHAT_MSG_BG_SYSTEM_HORDE"
         or event == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then
         K.ObserveWarsongFlag((...))
+        K.RefreshNearbySignal()
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, message, channel, sender = ...
         if prefix ~= K.prefix or (channel ~= "INSTANCE_CHAT" and channel ~= "BATTLEGROUND") then return end

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.15
+
+- Show the Warsong Gulch quick panel while either flag is carried, with Catch, Protect and Recover calls for instance chat.
+- Keep enemy-count and Clean controls available in that panel when you are near an objective.
+
 ## 1.0.14
 
 - Move the Nearby signal panel toggle to Settings → General.

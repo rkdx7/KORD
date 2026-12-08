@@ -918,6 +918,23 @@ assert(K.WarsongFlagStatus("Horde")=="At base")
 K.db.hudVisible=true; K.db.hudCollapsed=false; K.db.warCries=true
 K.SetDemo(true,1460)
 local carrierRow=K.hud.flagRows.Alliance
+local quickFlags=K.nearbySignal
+assert(quickFlags:IsShown() and quickFlags.flagCalls:IsShown() and not quickFlags.enemyButtons[1]:IsShown())
+local beforeFlagCalls = #sent
+assert(clickMacro(quickFlags.flagCalls.Catch) == nil and #sent == beforeFlagCalls)
+assert(printed[#printed]:find("[SIMULATION] [KORD] Catch them!", 1, true))
+K.demo=false
+assert(clickMacro(quickFlags.flagCalls.Protect) == "/i [KORD] Protect our flag!")
+assert(clickMacro(quickFlags.flagCalls.Recover) == "/i [KORD] Let's recover our flag!")
+event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was picked up by Test!")
+assert(quickFlags.title:GetText() == "Both flags taken")
+event("CHAT_MSG_BG_SYSTEM_HORDE", "The Alliance flag was dropped by Test!")
+assert(quickFlags:IsShown() and quickFlags.title:GetText() == "Horde flag taken")
+event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was returned to its base.")
+assert(not quickFlags:IsShown() and clickMacro(quickFlags.flagCalls.Catch) == nil)
+assert(#sent == beforeFlagCalls)
+K.SetDemo(true,1460)
+carrierRow=K.hud.flagRows.Alliance
 assert(carrierRow:IsShown() and carrierRow.detail:GetText()=="Being carried")
 local sentBeforeCarrier=#sent
 assert(clickMacro(carrierRow.action) == nil)
@@ -941,17 +958,10 @@ do
         end,
         GetMapWorldSize = function() return 1000, 1000 end,
     }
-    local firstFrame = #frames + 1
     K.RefreshNearbySignal()
     local panel = K.nearbySignal
     assert(panel:IsShown() and panel.title:GetText() == "Farm")
-    local enemies, clean
-    for i = firstFrame, #frames do
-        local candidate = frames[i]
-        local caption = rawget(candidate, "caption")
-        if caption and caption:GetText() == "3" then enemies = candidate end
-        if caption and caption:GetText() == "Clean" then clean = candidate end
-    end
+    local enemies, clean = panel.enemyButtons[3], panel.enemyButtons[#panel.enemyButtons]
     assert(clickMacro(enemies) == "/i [KORD] Farm: 3 enemies")
     assert(K.live.reports["1461:farm"].enemies.count == 3)
     assert(clickMacro(clean) == "/i [KORD] Farm: clear")

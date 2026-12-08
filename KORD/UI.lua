@@ -180,7 +180,7 @@ local guideSections = {
         "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. Outside combat, the button uses a localized yell macro. KORD displays a local error for yells in combat. The War Cries button setting controls both menus." },
     { "Battleground-specific features",
         "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. It updates as control of bases changes.",
-        "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. The flag carrier row shows the carrier when identified and offers an escort, protect or intercept cry. The map setting toggles the Flag carrier spotted report.",
+        "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. While a flag is carried, the Nearby signal panel offers Catch, Protect and Recover calls. The Battlefield panel shows the carrier when identified.",
         "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Use Alliance or Horde under Announce tower timers to share the known destruction timers for that faction. Destroyed towers and bunkers get a red cross.",
         "|cff52d9cbDarkspear Islands.|r Faction-colored base markers can sit above Blizzard's objective icons when Overlay native objective icons is enabled. Click the central flag to open its signal menu. /kord bases shows available base information during the match." },
     { "Customize KORD",
@@ -463,6 +463,21 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
     end)
     return b
 end
+local function warsongFlagHeading()
+    local alliance = K.WarsongFlagStatus("Alliance") == "Taken"
+    local horde = K.WarsongFlagStatus("Horde") == "Taken"
+    if alliance and horde then return "Both flags taken" end
+    if alliance then return "Alliance flag taken" end
+    if horde then return "Horde flag taken" end
+end
+local function flagCall(message)
+    if not K.db.nearbySignals or K.DisplayMap() ~= 1460 or not warsongFlagHeading() then return end
+    if K.demo then K.Print("[SIMULATION] " .. message); return true end
+    if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
+    local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
+    if not allowed then K.Print(string.format(K.text.wait, delay)); return end
+    return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
+end
 local function buildNearbySignal()
     local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
     panel:SetSize(228, 51)
@@ -488,10 +503,9 @@ local function buildNearbySignal()
     panel.title:SetJustifyH("LEFT")
     panel.title:SetWordWrap(false)
     panel.title:SetTextColor(unpack(colors.gold))
-    local hint = label(header, "Signal Enemies", 0, 0, "GameFontHighlightSmall")
-    hint:ClearAllPoints()
-    hint:SetPoint("TOPRIGHT", -3, -3)
-    hint:SetTextColor(unpack(colors.red))
+    panel.hint = label(header, "", 0, 0, "GameFontHighlightSmall")
+    panel.hint:ClearAllPoints()
+    panel.hint:SetPoint("TOPRIGHT", -3, -3)
     header:SetScript("OnEnter", function(self)
         if not panel.point then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -519,12 +533,39 @@ local function buildNearbySignal()
     header:SetScript("OnDragStop", stopDrag)
     panel:SetScript("OnHide", stopDrag)
 
+    panel.enemyButtons = {}
     for i, count in ipairs({1, 2, 3, 4, 5, 10}) do
         local b = signalButton(panel, tostring(count), 7 + (i - 1) * 27, -22, 23, "enemies", count, colors.red)
         b:SetHeight(23)
+        panel.enemyButtons[i] = b
     end
     local clean = signalButton(panel, "Clean", 173, -22, 48, "clean", 0, colors.green)
     clean:SetHeight(23)
+    panel.enemyButtons[#panel.enemyButtons + 1] = clean
+
+    local calls = CreateFrame("Frame", nil, panel)
+    calls:SetSize(228, 24)
+    panel.flagCalls = calls
+    local actions = {
+        {"Catch", "Catch them!", colors.red},
+        {"Protect", "Protect our flag!", colors.teal},
+        {"Recover", "Let's recover our flag!", colors.gold},
+    }
+    for i, action in ipairs(actions) do
+        local title, message, color = unpack(action)
+        local b = K.MakeChatButton(calls, title, 7 + (i - 1) * 72, 0, 70, "INSTANCE_CHAT",
+            function() return flagCall("[KORD] " .. message) end)
+        b:SetHeight(23)
+        b.caption:SetTextColor(unpack(color))
+        b:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(message)
+            GameTooltip:Show()
+        end)
+        b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        calls[title] = b
+    end
+    calls:Hide()
     return panel
 end
 local function usableNumber(value)
@@ -581,9 +622,11 @@ local function objectiveByLocationName(mapID, name)
 end
 function K.RefreshNearbySignal()
     local panel = K.nearbySignal
-    local mapID = K.db.nearbySignals and not K.demo and K.CurrentMap()
-    local point = mapID and nearbyObjectiveByPosition(mapID, panel and panel.mapID == mapID and panel.point)
-    if mapID and not point then
+    local mapID = K.db.nearbySignals and K.DisplayMap()
+    local flagHeading = mapID == 1460 and warsongFlagHeading()
+    local showEnemies = mapID and not K.demo and (mapID ~= 1460 or flagHeading)
+    local point = showEnemies and nearbyObjectiveByPosition(mapID, panel and panel.mapID == mapID and panel.point) or nil
+    if showEnemies and not point then
         local subzone = readLocationName(GetSubZoneText)
         point = objectiveByLocationName(mapID, subzone)
         if not point then
@@ -591,7 +634,7 @@ function K.RefreshNearbySignal()
             if minimapZone ~= subzone then point = objectiveByLocationName(mapID, minimapZone) end
         end
     end
-    if not point then
+    if not point and not flagHeading then
         if panel then
             panel.mapID, panel.point = nil, nil
             panel:Hide()
@@ -602,8 +645,22 @@ function K.RefreshNearbySignal()
         panel = buildNearbySignal()
         K.nearbySignal = panel
     end
-    if panel.point ~= point then panel.title:SetText(point.short or point.name) end
-    panel.mapID, panel.point = mapID, point
+    if panel:IsShown() and panel.mapID == mapID and panel.point == point and panel.flagHeading == flagHeading then return end
+    panel.title:SetText(point and (point.short or point.name) or flagHeading)
+    panel.hint:SetText(flagHeading and (point and flagHeading or "Flag Calls") or "Signal Enemies")
+    panel.hint:SetTextColor(unpack(flagHeading and colors.gold or colors.red))
+    panel.mapID, panel.point, panel.flagHeading = mapID, point, flagHeading
+    for _, b in ipairs(panel.enemyButtons) do
+        if point then b:Show() else b:Hide() end
+    end
+    if flagHeading then
+        panel.flagCalls:ClearAllPoints()
+        panel.flagCalls:SetPoint("TOPLEFT", 0, point and -47 or -22)
+        panel.flagCalls:Show()
+    else
+        panel.flagCalls:Hide()
+    end
+    panel:SetHeight(point and flagHeading and 76 or 51)
     panel:Show()
 end
 local function actionPanel(pin)
