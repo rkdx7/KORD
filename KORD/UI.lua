@@ -166,7 +166,8 @@ local guideSections = {
         "If you cannot select a map marker, open Private player orders in Settings > Players or type /kord orders." },
     { "Share signals with your team",
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
-        "The Nearby signal panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the objective name to move the panel. Turn it off in Settings > General.",
+        "The Nearby signal panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the header to move the panel. Turn it off in Settings > General.",
+        "Before a battleground starts, click Hello team! in the Nearby signal panel to greet your team in instance chat.",
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
@@ -492,18 +493,29 @@ local function flagCallMessage(action, faction)
         return "Let's recover the " .. faction .. " flag!"
     end
 end
-local function flagCall(action)
-    local mapID = K.DisplayMap()
-    if not K.db.nearbySignals or (mapID ~= 1460 and mapID ~= 2524) then return end
-    local call = flagCallMessage(action, K.FlagPlayerFaction())
-    if not call then return end
-    local message = "[KORD] " .. call
+local function quickInstanceCall(message)
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
     if not allowed then K.Print(string.format(K.text.wait, delay)); return end
     return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
 end
+local function flagCall(action)
+    local mapID = K.DisplayMap()
+    if not K.db.nearbySignals or (mapID ~= 1460 and mapID ~= 2524) then return end
+    local call = flagCallMessage(action, K.FlagPlayerFaction())
+    if call then return quickInstanceCall("[KORD] " .. call) end
+end
+local function isBattlegroundPreparing(mapID)
+    if not mapID or K.demo then return false end
+    local states = Enum and Enum.PvPMatchState
+    local read = C_PvP and C_PvP.GetActiveMatchState
+    if not states or not read then return false end
+    local ok, state = pcall(read)
+    return ok and not (issecretvalue and issecretvalue(state)) and type(state) == "number"
+        and (state == states.Waiting or state == states.StartUp)
+end
+local greeting = "Hello team!"
 local function buildNearbySignal()
     local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
     panel:SetSize(228, 51)
@@ -598,6 +610,15 @@ local function buildNearbySignal()
     calls.Get:SetHeight(23)
     calls.Get.caption:SetTextColor(unpack(colors.gold))
     calls:Hide()
+
+    panel.greeting = K.MakeChatButton(panel, greeting, 7, -22, 214, "INSTANCE_CHAT", function()
+        if K.db.nearbySignals and isBattlegroundPreparing(K.CurrentMap()) then
+            return quickInstanceCall(greeting)
+        end
+    end)
+    panel.greeting:SetHeight(23)
+    panel.greeting.caption:SetTextColor(unpack(colors.teal))
+    panel.greeting:Hide()
     return panel
 end
 local function usableNumber(value)
@@ -655,6 +676,7 @@ end
 function K.RefreshNearbySignal()
     local panel = K.nearbySignal
     local mapID = K.db.nearbySignals and K.DisplayMap()
+    local preparing = isBattlegroundPreparing(mapID)
     local flagHeading = mapID == 1460 and warsongFlagHeading()
     local flagReady
     if mapID == 2524 then
@@ -674,9 +696,10 @@ function K.RefreshNearbySignal()
             if minimapZone ~= subzone then point = objectiveByLocationName(mapID, minimapZone) end
         end
     end
-    if not point and not flagHeading then
+    if not point and not flagHeading and not preparing then
         if panel then
             panel.mapID, panel.point = nil, nil
+            panel.greeting:Hide()
             panel:Hide()
         end
         return
@@ -686,16 +709,18 @@ function K.RefreshNearbySignal()
         K.nearbySignal = panel
     end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
-        and panel.flagHeading == flagHeading and panel.faction == faction then return end
-    panel.title:SetText(point and (point.short or point.name) or "KORD / Flag Calls")
-    panel.hint:SetText(flagHeading and (faction or "Unknown side") or "Signal Enemies")
-    local hintColor = faction == "Alliance" and {0.43, 0.70, 1} or colors.red
+        and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing then return end
+    panel.title:SetText(point and (point.short or point.name) or (flagHeading and "KORD / Flag Calls" or "KORD"))
+    panel.hint:SetText(flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or "Waiting for start"))
+    local hintColor = (faction == "Alliance" and {0.43, 0.70, 1}) or (not flagHeading and not point and colors.teal) or colors.red
     panel.hint:SetTextColor(unpack(hintColor))
-    panel:SetFrameStrata(flagHeading and "HIGH" or "MEDIUM")
+    panel:SetFrameStrata((flagHeading or preparing) and "HIGH" or "MEDIUM")
     panel.mapID, panel.point, panel.flagHeading, panel.faction = mapID, point, flagHeading, faction
+    panel.preparing = preparing
     for _, b in ipairs(panel.enemyButtons) do
         if point then b:Show() else b:Hide() end
     end
+    local offset = point and 47 or 22
     if flagHeading then
         for _, name in ipairs({"Catch", "Protect", "Recover"}) do
             local b = panel.flagCalls[name]
@@ -706,12 +731,21 @@ function K.RefreshNearbySignal()
         end
         if flagReady then panel.flagCalls.Get:Show() else panel.flagCalls.Get:Hide() end
         panel.flagCalls:ClearAllPoints()
-        panel.flagCalls:SetPoint("TOPLEFT", 0, point and -47 or -22)
+        panel.flagCalls:SetPoint("TOPLEFT", 0, -offset)
         panel.flagCalls:Show()
+        offset = offset + 25
     else
         panel.flagCalls:Hide()
     end
-    panel:SetHeight(point and flagHeading and 76 or 51)
+    if preparing then
+        panel.greeting:ClearAllPoints()
+        panel.greeting:SetPoint("TOPLEFT", 7, -offset)
+        panel.greeting:Show()
+        offset = offset + 25
+    else
+        panel.greeting:Hide()
+    end
+    panel:SetHeight(offset + 4)
     panel:Show()
 end
 local function actionPanel(pin)

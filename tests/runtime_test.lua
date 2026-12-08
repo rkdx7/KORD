@@ -1086,3 +1086,64 @@ for _, mapID in ipairs({1461, 2524}) do
     assert(button.signal:GetText() == "")
 end
 print("PASS Arathi and Darkspear countdowns above objective icons")
+
+do
+    K.demo = false
+    K.db.nearbySignals = true
+    K.live = K.Model.New()
+    local mapID
+    K.CurrentMap = function() return mapID end
+    C_Map.GetPlayerMapPosition = function() return nil end
+    local states = {Inactive=0, Waiting=1, StartUp=2, Engaged=3, Complete=5}
+    Enum = Enum or {}
+    Enum.PvPMatchState = states
+    local state = states.Waiting
+    C_PvP.GetActiveMatchState = function() return state end
+    local panel = K.nearbySignal
+    for _, id in ipairs({1460, 1461, 1459, 2524}) do
+        mapID = id
+        K.RefreshNearbySignal()
+        assert(panel:IsShown() and panel.greeting:IsShown())
+        assert(panel.greeting.caption:GetText() == 'Hello team!')
+    end
+
+    state = states.StartUp
+    K.RefreshNearbySignal()
+    assert(panel.greeting:IsShown())
+    local beforeGreeting = #sent
+    for _ = 1, 10 do
+        assert(clickMacro(panel.greeting) == '/i Hello team!')
+    end
+    assert(clickMacro(panel.greeting) == nil and #sent == beforeGreeting)
+
+    mapID = 1461
+    C_Map.GetPlayerMapPosition = function() return {GetXY = function() return 0.60, 0.60 end} end
+    K.RefreshNearbySignal()
+    assert(panel.greeting:IsShown() and panel.enemyButtons[1]:IsShown())
+    assert(panel.greeting.anchor[3] < panel.enemyButtons[1].anchor[3], 'greeting must sit below the enemy controls')
+    state = states.Engaged
+    assert(clickMacro(panel.greeting) == nil, 'recheck the match state even before the UI refreshes')
+    K.RefreshNearbySignal()
+    assert(panel:IsShown() and panel.enemyButtons[1]:IsShown() and not panel.greeting:IsShown())
+    C_Map.GetPlayerMapPosition = function() return nil end
+    K.RefreshNearbySignal()
+    assert(not panel:IsShown() and not panel.greeting:IsShown())
+    for _, inactive in ipairs({states.Complete, states.Inactive}) do
+        state = inactive
+        K.RefreshNearbySignal()
+        assert(not panel.greeting:IsShown())
+    end
+
+    state = states.Waiting
+    K.db.nearbySignals = false
+    K.RefreshNearbySignal()
+    assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
+    K.db.nearbySignals = true
+    K.SetDemo(true, 1461)
+    assert(not panel.greeting:IsShown() and clickMacro(panel.greeting) == nil)
+    K.demo = false
+    mapID = nil
+    K.RefreshNearbySignal()
+    assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
+    print('PASS pre-match greeting: four maps, unprefixed instance chat, shared quota and phase gating')
+end

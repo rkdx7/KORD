@@ -110,6 +110,10 @@ Native map integration reference: [Blizzard GroupMembersDataProvider source mirr
 
 Verify the Bases icons appear above requests inside the movable battlefield panel, with no separate tray beneath the minimap. Click a base to open its actions. Collapse, hide and drag the panel: bases must follow it. Check all four maps, scrolling, simulation and leaving the BG.
 
+## Pre-match greeting
+
+Before each battleground opens, click **Hello team!** in the Nearby signal panel and verify instance chat receives exactly `Hello team!`. The button disappears when the match starts and follows the Nearby signal panel setting. KORD uses the client’s PvP match phase. [Blizzard PvP API documentation](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua)
+
 ## Capture emblem animation
 
 During capture, check a repeating right-to-left sweep over the faction icon: Alliance blue, Horde red, confined to the icon. Check the map and HUD at each marker size. Controlled and unknown bases must not animate. Disable Animations to stop the sweep; enable it to resume. Repeated state refreshes must not restart the cycle. The countdown remains independent of this visual activity effect.

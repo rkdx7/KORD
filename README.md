@@ -6,7 +6,7 @@
 
 KORD helps teams win more WoW Forever battlegrounds through better coordination. Send enemy counts, call for reinforcements, and mark areas **Clear** from the map without typing mid-fight.
 
-## Version 1.0.19
+## Version 1.0.20
 
 Settings → Guide is a scrollable reference for all four battlegrounds, including how to send a private order by clicking a teammate on the map. In Warsong Gulch, the centered objective row highlights taken flags and shows available carrier details and quick calls.
 
@@ -19,6 +19,7 @@ Target: client **1.60.1 (71309)**, interface `16001`. Automated model and simula
 ## Features
 
 - Compact map markers and a nearby action panel, with dark surfaces and turquoise accents.
+- Click **Hello team!** in the Nearby signal panel while waiting for the battleground to start. The greeting goes to instance chat without the addon prefix.
 - Optional short enemy pulses, reinforcement rings and Clean confirmation effects; disable them in **Settings → Animations**.
 - English interface, location names and `[KORD]` announcements on every client language.
 - Click a map point, a Bases icon in the battlefield panel, or `/kord objectives` to report 1, 2, 3, 4, 5 or 10 enemies or requested reinforcements.
@@ -91,7 +92,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.19.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.20.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.20
+
+- Add a **Hello team!** button to the Nearby signal panel during battleground preparation. The greeting goes to instance chat without the `[KORD]` prefix.
+
 ## 1.0.19
 
 - Show only active coordination signals in the list below the objective icons across all battlegrounds. Capture countdowns stay above the icons.
