@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.7"
+K.version = "1.0.8"
 K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {

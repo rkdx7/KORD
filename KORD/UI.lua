@@ -268,6 +268,10 @@ function K.BuildSettings()
     rail:SetPoint("TOPLEFT",shell,"TOPLEFT",1,-42)
     rail:SetPoint("BOTTOMLEFT",shell,"BOTTOMLEFT",1,1)
     rail:SetWidth(135)
+    local version = label(shell, "Version " .. K.version, 0, 0, "GameFontHighlightSmall")
+    version:ClearAllPoints()
+    version:SetPoint("BOTTOMLEFT", shell, "BOTTOMLEFT", 12, 12)
+    version:SetTextColor(0.65, 0.74, 0.79)
     local function selectPage(index)
         for i,panel in ipairs(pages) do
             if i==index then panel:Show() else panel:Hide() end

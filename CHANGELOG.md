@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+
+- Show the addon version in the bottom-left corner of Settings.
+- Add a compact, movable Nearby signals panel with enemy counts and Clean. The panel appears near a battleground objective and remembers its position.
+
 ## 1.0.7
 
 - Show a local error when a KORD chat action is used in combat and skip the send attempt.

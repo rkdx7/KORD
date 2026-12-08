@@ -44,7 +44,7 @@ Utiliser le dépôt public [rkdx7/KORD](https://github.com/rkdx7/KORD), créé p
 
 Le dossier installable `KORD/` contient `Data.lua`, `Model.lua`, `Capture.lua`, `Status.lua`, `UI.lua`, `Orders.lua`, `HUD.lua`, `Core.lua` et le manifeste `.toc`. `tests/` contient les tests Lua ; `docs/` les recherches et validations en jeu. Utiliser quatre espaces en Lua. Exécuter `python3 scripts/run_tests.py` pour les tests et `python3 scripts/package.py` pour le ZIP. Aucun formatter ou linter supplémentaire n’est configuré.
 
-La version 1.0.7 couvre les quatre BG. Alterac comprend huit tours et bunkers, sept cimetières, deux mines et quatre boss et capitaines. Les Îles des Sombrelances comprennent quatre bases et le drapeau central. Les positions fournies par le client passent avant les positions de référence, et les placements personnalisés restent prioritaires. Expiration des signalements ennemis : 30 secondes, configurable à 60 ou 120. Les demandes de renforts et de défense expirent après 60 secondes depuis la dernière demande acceptée de même catégorie sur la même base, sans annonce Clean. Le dernier signalement reçu remplace le précédent par catégorie ; ne pas additionner les compteurs. Le mode simulation ne doit jamais envoyer de message réseau.
+La version 1.0.8 couvre les quatre BG. Alterac comprend huit tours et bunkers, sept cimetières, deux mines et quatre boss et capitaines. Les Îles des Sombrelances comprennent quatre bases et le drapeau central. Les positions fournies par le client passent avant les positions de référence, et les placements personnalisés restent prioritaires. Expiration des signalements ennemis : 30 secondes, configurable à 60 ou 120. Les demandes de renforts et de défense expirent après 60 secondes depuis la dernière demande acceptée de même catégorie sur la même base, sans annonce Clean. Le dernier signalement reçu remplace le précédent par catégorie ; ne pas additionner les compteurs. Le mode simulation ne doit jamais envoyer de message réseau.
 
 ## Validation et contributions
 
@@ -63,6 +63,10 @@ Les réponses de volontaires sont uniques par joueur et liées au jeton de la de
 Les consignes privées passent par `Orders.lua` : sélection explicite du destinataire, de la base et de l’action, aperçu puis clic Send whisper. Revalider l’identité du joueur avant envoi ; partager le quota global et ne jamais envoyer en simulation. Les informations jointes doivent être fraîches, les captures estimées indiquées. Préserver le clic droit natif et proposer `/kord orders` en secours.
 
 Intégrer la grille Bases dans le contenu du HUD, au-dessus des demandes ; elle suit sa position, sa réduction et son réglage de visibilité. Ne pas recréer de panneau Bases séparé sous la mini-carte.
+
+## Version de l’addon
+
+Incrémenter la version corrective à chaque modification de l’addon, sauf si une autre version est explicitement demandée. Utiliser le même numéro dans `KORD/Data.lua` et `KORD/KORD.toc`, puis mettre à jour le changelog. Vérifier que le numéro apparaît en bas à gauche de Settings dans la copie installée.
 
 ## Feature commits
 
