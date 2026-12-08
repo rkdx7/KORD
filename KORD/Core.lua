@@ -95,26 +95,22 @@ function K.Send(mapID, pointID, kind, count)
         else
             K.sync.failures = K.sync.failures + 1
         end
-        local chatSent, draftReady = false, false
+        local chatSubmitted, draftReady = false, false
         if K.db.chat then
             local message = M.Announcement(report)
             local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
-            if not restricted and send then
+            if send then
                 local ok, accepted = pcall(send, message, channel)
-                chatSent = ok and accepted ~= false
+                chatSubmitted = ok and accepted ~= false
             end
-            if not chatSent then draftReady = prepareTeamChat(message, channel) end
+            if not chatSubmitted then draftReady = prepareTeamChat(message, channel) end
         end
         if draftReady then
             K.Print("Battleground chat draft ready. Press Enter to send.")
-        elseif not shared then
+        elseif not shared and not chatSubmitted then
             local reason = restricted and "WoW restricts addon sharing here." or "Addon sharing failed."
-            if chatSent then
-                K.Print(reason .. " See battleground chat.")
-            else
-                K.Print(reason .. " Report kept locally.")
-            end
-        elseif K.db.chat and not chatSent then
+            K.Print(reason .. " Report kept locally.")
+        elseif K.db.chat and not chatSubmitted then
             K.Print("Battleground chat unavailable. Report submitted to KORD.")
         end
     end

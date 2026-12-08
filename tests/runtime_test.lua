@@ -522,22 +522,28 @@ ChatFrameUtil = {
 C_ChatInfo.SendChatMessage = function(...) sent[#sent + 1] = {...} end
 K.db.chat=true
 K.Send(1461,'farm','enemies',4)
-assert(#sent==networkBefore and draft=='/i [KORD] Farm: 4 enemies')
+assert(#sent==networkBefore+1 and sent[#sent][1]=='[KORD] Farm: 4 enemies' and sent[#sent][2]=='INSTANCE_CHAT',
+    'send one regular chat message even when addon sharing is restricted')
+assert(draft==nil, 'a successful chat call must not open a draft')
+C_ChatInfo.SendChatMessage = function() error('chat denied') end
+K.Send(1461,'farm','enemies',2)
+assert(#sent==networkBefore+1 and draft=='/i [KORD] Farm: 2 enemies')
 assert(printed[#printed]:find('Press Enter',1,true))
 activeChat=true
 K.Send(1461,'farm','enemies',5)
-assert(draft=='/i [KORD] Farm: 4 enemies' and #sent==networkBefore, 'preserve an open chat draft')
+assert(draft=='/i [KORD] Farm: 2 enemies' and #sent==networkBefore+1, 'preserve an open chat draft')
 C_ChatInfo.AreOutgoingAddonChatMessagesRestricted=nil
+C_ChatInfo.SendChatMessage = function(...) sent[#sent + 1] = {...} end
 activeChat=nil
 K.Send(1461,'farm','enemies',3)
-assert(#sent==networkBefore+2 and sent[#sent][1]=='[KORD] Farm: 3 enemies' and sent[#sent][2]=='INSTANCE_CHAT')
+assert(#sent==networkBefore+3 and sent[#sent][1]=='[KORD] Farm: 3 enemies' and sent[#sent][2]=='INSTANCE_CHAT')
 C_ChatInfo.SendChatMessage=function() return false end
-K.Send(1461,'farm','enemies',2)
-assert(draft=='/i [KORD] Farm: 2 enemies' and #sent==networkBefore+3, 'rejected chat opens a draft without repeating addon sync')
+K.Send(1461,'farm','enemies',6)
+assert(draft=='/i [KORD] Farm: 6 enemies' and #sent==networkBefore+4, 'rejected chat opens a draft without repeating addon sync')
 C_ChatInfo.SendChatMessage=nil
 ChatFrameUtil=nil
 K.db.chat=false
-print('PASS sharing: immediate HUD, mute, chat-independent sync, restricted chat draft and normal instance chat')
+print('PASS sharing: immediate HUD, mute, chat-independent sync, direct instance chat and rejected chat drafts')
 
 -- Preview must select AV even when the map opens on another zone and live POIs are unavailable.
 local shownMap=1461
