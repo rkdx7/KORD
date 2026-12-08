@@ -215,6 +215,12 @@ function K.RefreshMinimapBases()
     local now = GetTime()
     local reports = K.State().reports
     local split = mapID == 1459
+    local showCaptureTimers = split or mapID == 1461 or mapID == 2524
+    local flagRespawn
+    if mapID == 2524 then
+        local _, _, countdown = K.DarkspearFlagStatus()
+        flagRespawn = countdown
+    end
     local groups = {Alliance=0,Horde=0,Neutral=0}
     for _,caption in ipairs(f.factions) do
         if split then caption:Show() else caption:Hide() end
@@ -286,11 +292,13 @@ function K.RefreshMinimapBases()
         local destroyed = split and point.tower and track and track.destroyed
         if destroyed then b.destroyed:SetSize(22,22); b.destroyed:Show()
         else b.destroyed:Hide() end
-        local timer = split and track and track.contested and K.CaptureLabel(point.id,true)
+        local timer = showCaptureTimers and track and track.contested and K.CaptureLabel(point.id,true)
         if timer then
             if not timer:match("^~?%d+:%d%d$") then timer="--:--" end
             local color = track.faction == "Horde" and "ffff8888" or "ff88bbff"
             badges = {"|c" .. color .. timer .. "|r",badges[1]}
+        elseif point.flagMarker and flagRespawn then
+            badges = {"|cffffcc66" .. flagRespawn .. "|r", badges[1]}
         end
         b.signal:SetText(table.concat(badges," "))
         K.PaintEmblem(b.emblem,track,26,point)

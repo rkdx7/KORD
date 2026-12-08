@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.18
+
+- Show capture countdowns above the objective icons in the Arathi Basin and Darkspear Islands battlefield panels.
+- Show the estimated Darkspear flag respawn above the center flag on the map and in the battlefield panel.
+
 ## 1.0.17
 
 - Add Darkspear Islands quick flag calls. Get the Flag appears when the center flag is expected at mid. When a team carries it, the panel offers Protect for your carrier or Catch and Recover for the enemy carrier.

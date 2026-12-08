@@ -45,6 +45,9 @@ function K.CaptureSnapshot(previous, snapshot, now)
     end
     return nextTracks
 end
+local function formatCountdown(seconds, estimated)
+    return (estimated and "~" or "") .. string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+end
 function K.CaptureLabel(id, bothFactions)
     local track = K.captureTracks[id]
     local faction = K.demo and "Alliance" or ((GetPlayerFactionGroup and GetPlayerFactionGroup("player")) or (UnitFactionGroup and UnitFactionGroup("player")))
@@ -56,7 +59,7 @@ function K.CaptureLabel(id, bothFactions)
     if not track.deadline then return "Capturing" end
     local seconds = math.ceil(track.deadline - GetTime())
     if seconds <= 0 then return "Confirming" end
-    return (track.estimated and "~" or "") .. string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+    return formatCountdown(seconds, track.estimated)
 end
 local function remaining(api, id)
     local function read(fn, multiplier)
@@ -221,7 +224,9 @@ function K.DarkspearFlagStatus()
         if ok and publicValue(active) and active == false then return end
     end
     if flag.carrier then return "Taken", flag.carrier end
-    if not flag.readyAt or GetTime() >= flag.readyAt then return "Ready" end
+    local remaining = flag.readyAt and math.ceil(flag.readyAt - GetTime())
+    if remaining and remaining > 0 then return "Respawning", nil, formatCountdown(remaining, true) end
+    return "Ready"
 end
 
 -- Warsong uses battleground announcements for flag pickups, drops and scores.

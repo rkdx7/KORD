@@ -1060,11 +1060,15 @@ function K.RefreshMap()
         if help then signal("help", "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way") end
         if row and row.defend then signal("defend", "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way") end
         if mapID == K.DisplayMap() then
-            local capture = K.CaptureLabel(point.id, mapID == 1459)
+            local capture = K.CaptureLabel(point.id, true)
             if capture then
                 if mapID == 1459 then capture = capture:match("^~?%d+:%d%d$")
                 else capture = "Capture: " .. capture end
                 if capture then requests[#requests + 1] = capture end
+            end
+            if mapID == 2524 and point.flagMarker then
+                local _, _, countdown = K.DarkspearFlagStatus()
+                if countdown then requests[#requests + 1] = "|cffffcc66" .. countdown .. "|r" end
             end
         end
         pin.help:SetText(table.concat(requests, "\n"))

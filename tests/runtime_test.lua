@@ -1039,6 +1039,7 @@ do
         now = time
         K.PollCaptures()
         K.RefreshNearbySignal()
+        K.RefreshMinimapBases()
     end
     local panel = K.nearbySignal
     local calls = panel.flagCalls
@@ -1055,12 +1056,15 @@ do
     left = 0
     step(103)
     assert(not panel:IsShown())
+    assert(K.baseTray.buttons[5].signal:GetText():find("~0:12", 1, true))
     score = 75
     step(104)
+    assert(K.baseTray.buttons[5].signal:GetText():find("~0:23", 1, true))
     step(126)
     assert(not panel:IsShown() and clickMacro(calls.Get) == nil)
     step(127)
     assert(calls.Get:IsShown() and panel:IsShown())
+    assert(not K.baseTray.buttons[5].signal:GetText():find("~", 1, true))
     right = 1
     step(128)
     assert(clickMacro(calls.Catch) == "/i [KORD] Catch the enemy flag carrier!")
@@ -1076,3 +1080,17 @@ do
     assert(not panel:IsShown())
     print("PASS Darkspear quick flag calls: carrier faction, drop and capture respawns, and match end")
 end
+
+for _, mapID in ipairs({1461, 2524}) do
+    K.SetDemo(true, mapID)
+    local point = K.maps[mapID].points[1]
+    K.captureTracks[point.id] = {faction="Horde", contested=true, deadline=now+35, estimated=true}
+    K.RefreshMinimapBases()
+    local button = K.baseTray.buttons[1]
+    assert(button.signal:GetText():find("|cffff8888~0:35|r", 1, true))
+    assert(button.signal.anchor[1] == "BOTTOM" and button.signal.anchor[2] == button.emblem and button.signal.anchor[3] == "TOP")
+    K.captureTracks[point.id].contested = false
+    K.RefreshMinimapBases()
+    assert(button.signal:GetText() == "")
+end
+print("PASS Arathi and Darkspear countdowns above objective icons")
