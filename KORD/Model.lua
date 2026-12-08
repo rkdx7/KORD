@@ -148,5 +148,6 @@ function M.Mute(state, sender)
     end
 end
 function M.Announcement(report)
-    return string.format(K.text[report.kind], K.Point(report.map, report.point).name, report.count)
+    local message = string.format(K.text[report.kind], K.Point(report.map, report.point).name, report.count)
+    return K.FormatMessage(message)
 end

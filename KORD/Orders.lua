@@ -26,7 +26,7 @@ end
 function K.OrderMessage(mapID,pointID,verb,withIntel)
     local point=K.Point(mapID,pointID)
     if not point or not verbs[verb] then return nil end
-    local parts={"[KORD] " .. verbs[verb] .. " " .. point.name .. "."}
+    local parts={verbs[verb] .. " " .. point.name .. "."}
     if withIntel then
         local now=GetTime()
         local row=K.State().reports[mapID .. ":" .. pointID]
@@ -49,7 +49,7 @@ function K.OrderMessage(mapID,pointID,verb,withIntel)
             end
         end
     end
-    return table.concat(parts," ")
+    return K.FormatMessage(table.concat(parts," "))
 end
 function K.SendOrder(identity,mapID,pointID,verb,withIntel,useWhisperMacro)
     if not K.demo and K.CurrentMap()~=mapID then K.Print("Private orders require the current battleground."); return false end

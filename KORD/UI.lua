@@ -162,7 +162,7 @@ local guideSections = {
     { "Send a private order to a teammate",
         "|cff52d9cb1. Pick a player.|r Left-click a teammate's marker on the battleground map. If markers overlap, choose the player from the list.",
         "|cff52d9cb2. Pick an objective and an action.|r Choose Move to, Attack or Defend. Include current intel to add an active enemy report, attack warning or capture timer when available.",
-        "|cff52d9cb3. Send the order.|r Read the preview and click Send whisper. For example, [KORD] Please defend Farm.",
+        "|cff52d9cb3. Send the order.|r Read the preview and click Send whisper. For example, Please defend Farm.",
         "If you cannot select a map marker, open Private player orders in Settings > Players or type /kord orders." },
     { "Share signals with your team",
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
@@ -185,7 +185,7 @@ local guideSections = {
         "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Use Alliance or Horde under Announce tower timers to share the known destruction timers for that faction. Destroyed towers and bunkers get a red cross.",
         "|cff52d9cbDarkspear Islands.|r The Nearby signal panel offers Get the Flag when the center flag is expected at mid. When a team carries it, the panel offers calls to protect or intercept the carrier. /kord bases shows available base information during the match." },
     { "Customize KORD",
-        "|cff52d9cbGeneral.|r Choose battleground chat, visual alerts, sound, animations, cries and enemy report lifetime. Introduce KORD to team invites battleground teammates to search for KORD on CurseForge.",
+        "|cff52d9cbGeneral.|r Choose battleground chat, visual alerts, sound, animations, cries and enemy report lifetime. Enable Hide [KORD] prefix to remove the tag from messages and alerts. Introduce KORD to team invites battleground teammates to search for KORD on CurseForge.",
         "|cff52d9cbBattlegrounds.|r Common has the Battlefield panel toggle and an objective list that opens each signal menu. Map & capture options controls marker size, position editing, 10-second warnings and capture sounds. Each map has its own preview, marker toggle and map-specific option.",
         "|cff52d9cbPlayers.|r Mute a player's KORD alerts locally using Player-Realm. Unmute restores their alerts. The optional killing-blow rank shows on portraits and nameplates when WoW provides readable scores. Tied players share a rank.",
         "|cff52d9cbDebug.|r Hide Blizzard base icons removes matching native objective art where a visible KORD marker can replace it. Turn it off to show the original icons." },
@@ -348,14 +348,11 @@ function K.BuildSettings()
         end)
     end
     buildGuide(guide)
-    local function toggle(text, key, y)
-        local b = button(f, "", 20, y, 400, function()
-            K.db[key] = not K.db[key]
-            if key == "animations" and not K.db[key] then K.StopEffects() end
-        end)
-        b.caption:SetText("")
+    local function toggle(text, key, y, x, width)
+        width = width or 400
+        local b = button(f, "", x or 20, y, width)
         label(b, text, 10, -8, "GameFontHighlightSmall")
-        local value = label(b, "", 350, -8, "GameFontHighlightSmall")
+        local value = label(b, "", width - 50, -8, "GameFontHighlightSmall")
         local function update() value:SetText(K.db[key] and "ON" or "OFF"); value:SetTextColor(unpack(K.db[key] and colors.teal or colors.muted)) end
         b:SetScript("OnClick", function()
             K.db[key] = not K.db[key]
@@ -363,6 +360,7 @@ function K.BuildSettings()
             if key == "warCries" then K.RefreshHUD() end
             if key == "hideNativeObjectives" then K.RefreshMap() end
             if key == "nearbySignals" then K.RefreshNearbySignal() end
+            if key == "hideMessagePrefix" then K.RefreshOrderPreview() end
             if key=="showRanks" then
                 K.SetRankBadges(K.db[key])
             end
@@ -385,7 +383,8 @@ function K.BuildSettings()
     noticeText:SetJustifyV("MIDDLE")
     noticeText:SetTextColor(0.95, 0.83, 0.62)
 
-    toggle("Battleground chat", "chat", -93)
+    toggle("Battleground chat", "chat", -93, 20, 196)
+    toggle("Hide [KORD] prefix", "hideMessagePrefix", -93, 224, 196)
     toggle("Visual alerts", "visual", -125)
     toggle("Sound alerts", "sound", -157)
     toggle("Animations", "animations", -189)
@@ -396,7 +395,7 @@ function K.BuildSettings()
         if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
         if not ok then K.Print(string.format(K.text.wait,delay)); return end
-        local message = "[KORD] Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge."
+        local message = K.FormatMessage("Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.")
         return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
     end)
     local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -297)
@@ -518,7 +517,7 @@ local function flagCall(action)
     local mapID = K.DisplayMap()
     if not K.db.nearbySignals or (mapID ~= 1460 and mapID ~= 2524) then return end
     local call = flagCallMessage(action, K.FlagPlayerFaction())
-    if call then return quickInstanceCall("[KORD] " .. call) end
+    if call then return quickInstanceCall(K.FormatMessage(call)) end
 end
 local function isBattlegroundPreparing(mapID)
     if not mapID or K.demo then return false end

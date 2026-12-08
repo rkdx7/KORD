@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.22
+
+- Add **Hide [KORD] prefix** under **Settings → General**. It is off by default. Enable it to remove the tag from chat messages, private order previews, alerts, and local logs. Addon synchronization continues to use its existing protocol.
+
 ## 1.0.21
 
 - Add a notice at the top of **Settings → General** explaining that the WoW API blocks KORD chat messages during combat.

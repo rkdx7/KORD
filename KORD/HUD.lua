@@ -37,7 +37,7 @@ end
 
 local function sendWarCry(cry)
     if not K.db.warCries or not K.DisplayMap() then return end
-    local message = "[KORD] " .. cry
+    local message = K.FormatMessage(cry)
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("YELL") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
@@ -148,7 +148,7 @@ local function announceTowerTimers(faction)
         return
     end
     local objectives = faction == "Alliance" and "Alliance bunkers" or "Horde towers"
-    local message = "[KORD] " .. objectives .. " fall in: " .. table.concat(timers, ", ")
+    local message = K.FormatMessage(objectives .. " fall in: " .. table.concat(timers, ", "))
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())

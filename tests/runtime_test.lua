@@ -12,7 +12,11 @@ local function frame(name)
     return f
 end
 function methods:SetScript(event, callback) self.scripts[event] = callback end
-function methods:CreateFontString() return frame() end
+function methods:CreateFontString()
+    local font = frame()
+    font.parent = self
+    return font
+end
 function methods:SetTexture(value) self.texture=value end
 function methods:SetDesaturated(value) self.desaturated=value end
 function methods:SetTexCoord(...) self.texCoords={...} end
@@ -88,6 +92,12 @@ local function clickMacro(button, runMacro)
 end
 event('ADDON_LOADED', 'KORD')
 assert(K.db == saved and K.db.muted['muted-realm'])
+assert(saved.hideMessagePrefix == false)
+local prefixToggle
+for _, candidate in ipairs(frames) do
+    if candidate:GetText() == 'Hide [KORD] prefix' then prefixToggle = candidate.parent; break end
+end
+assert(prefixToggle and prefixToggle.scripts.OnClick)
 assert(K.minimapButton and K.minimapButton:IsShown())
 K.minimapButton.scripts.OnClick(K.minimapButton)
 assert(K.settings:IsShown())
@@ -356,16 +366,20 @@ assert(x==0.4 and y==0.25)
 K.db.positions[1461].stables={x=9,y=-1}
 x,y=K.MarkerPosition(1461,K.Point(1461,'stables'))
 assert(x==0.385 and y==0.284)
-local alerts=0
-UIErrorsFrame.AddMessage=function() alerts=alerts+1 end
+local alerts, alertText = 0
+UIErrorsFrame.AddMessage = function(_, message) alerts, alertText = alerts + 1, message end
 K.db.captureAlerts=true; K.db.captureSound=false
 K.captureTracks={farm={faction='Alliance',contested=true,deadline=now+9,estimated=true}}
 K.CheckCaptureAlerts(); K.CheckCaptureAlerts(); assert(alerts==1)
 K.captureTracks=K.CaptureSnapshot(K.captureTracks,{farm={faction='Alliance',contested=true}},now+1)
 K.CheckCaptureAlerts(); assert(alerts==1, 'polling must not repeat pre-capture alert')
+prefixToggle.scripts.OnClick()
+K.captureTracks.mine={faction='Horde',contested=true,deadline=now+8}
+K.CheckCaptureAlerts(); assert(alerts==2 and alertText=='Mine: Horde capture in 8s')
+prefixToggle.scripts.OnClick()
 K.db.captureAlerts=false
 K.captureTracks.mine={faction='Horde',contested=true,deadline=now+8}
-K.CheckCaptureAlerts(); assert(alerts==1)
+K.CheckCaptureAlerts(); assert(alerts==2)
 for _,mapID in ipairs({1460,1459,2524}) do
     K.SetDemo(true,mapID)
     assert(K.DisplayMap()==mapID)
@@ -471,7 +485,10 @@ before = #sent
 local expectedOrder = "/chuchoter Friend-Realm [KORD] Please defend Farm."
 assert(clickMacro(K.orders.send, function() event("ADDON_ACTION_BLOCKED", "KORD") end) == expectedOrder)
 assert(K.orders:IsShown() and K.lastChat == "WHISPER macro blocked by WoW (ADDON_ACTION_BLOCKED)")
-assert(clickMacro(K.orders.send) == expectedOrder)
+prefixToggle.scripts.OnClick()
+assert(K.orders.preview:GetText() == "Please defend Farm.")
+assert(clickMacro(K.orders.send) == "/chuchoter Friend-Realm Please defend Farm.")
+prefixToggle.scripts.OnClick()
 assert(not K.orders:IsShown() and K.lastChat == "WHISPER macro invoked" and #sent == before)
 SLASH_WHISPER1 = nil
 K.OpenOrders("friend-realm")
@@ -561,8 +578,16 @@ assert(#sent==networkBefore+1 and K.lastChat=="INSTANCE_CHAT rejected")
 assert(printed[#printed]:find('Battleground chat failed',1,true))
 C_ChatInfo.AreOutgoingAddonChatMessagesRestricted=nil
 C_ChatInfo.SendChatMessage = function(...) sent[#sent + 1] = {...} end
+prefixToggle.scripts.OnClick()
+assert(saved.hideMessagePrefix == true)
 K.Send(1461,'farm','enemies',3)
-assert(#sent==networkBefore+3 and sent[#sent][1]=='[KORD] Farm: 3 enemies' and sent[#sent][2]=='INSTANCE_CHAT')
+assert(#sent==networkBefore+3 and sent[#sent][1]=='Farm: 3 enemies' and sent[#sent][2]=='INSTANCE_CHAT')
+assert(sent[#sent-1][1]=='KORD1', 'removing the display prefix must preserve addon synchronization')
+K.Notify({map=1461, point='farm', kind='enemies', count=3})
+assert(alertText=='Farm: 3 enemies')
+K.Print('Local chat message')
+assert(printed[#printed]=='Local chat message')
+prefixToggle.scripts.OnClick()
 C_ChatInfo.SendChatMessage=function() return false end
 K.Send(1461,'farm','enemies',6)
 assert(K.lastChat=="INSTANCE_CHAT rejected" and #sent==networkBefore+4, 'rejected chat does not repeat addon sync')
@@ -592,6 +617,11 @@ do
     assert(not chatOpened and #sent == before)
     assert(clickMacro(introduceButton) ==
         "/i [KORD] Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.")
+    prefixToggle.scripts.OnClick()
+    assert(clickMacro(K.action.cleanButton) == "/i Mine: clear")
+    assert(clickMacro(introduceButton) ==
+        "/i Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.")
+    prefixToggle.scripts.OnClick()
     assert(#sent == before)
     K.demo = true
     assert(clickMacro(introduceButton) == nil and #sent == before)
@@ -719,7 +749,9 @@ assert(clickMacro(cryButton)=="/crier [KORD] To battle!")
 assert(#sent==beforeTactics)
 assert(not cryMenu:IsShown())
 K.hud.tacticsButton.scripts.OnClick()
-assert(clickMacro(cryMenu.tacticsButtons[1])=="/crier [KORD] Focus healers!")
+prefixToggle.scripts.OnClick()
+assert(clickMacro(cryMenu.tacticsButtons[1])=="/crier Focus healers!")
+prefixToggle.scripts.OnClick()
 assert(#sent==beforeTactics)
 inCombat=true
 K.hud.tacticsButton.scripts.OnClick()
@@ -872,7 +904,9 @@ do
     assert(announce:IsShown() and K.hud.scroll.anchor[3] == -110)
     local networkBefore = #sent
     assert(clickMacro(announce.Alliance) == "/i [KORD] Alliance bunkers fall in: North Bunker ~1:02")
-    assert(clickMacro(announce.Horde) == "/i [KORD] Horde towers fall in: Tower Point 0:38, East Frostwolf Tower ~1:30")
+    prefixToggle.scripts.OnClick()
+    assert(clickMacro(announce.Horde) == "/i Horde towers fall in: Tower Point 0:38, East Frostwolf Tower ~1:30")
+    prefixToggle.scripts.OnClick()
     inCombat = true
     assert(clickMacro(announce.Horde) == nil and K.lastChat == "INSTANCE_CHAT unavailable in combat")
     inCombat = false
@@ -1039,7 +1073,9 @@ do
     active = true
     step(101)
     assert(panel:IsShown() and calls.Get:IsShown() and not calls.Protect:IsShown())
-    assert(clickMacro(calls.Get) == "/i [KORD] Let's get the flag at mid!")
+    prefixToggle.scripts.OnClick()
+    assert(clickMacro(calls.Get) == "/i Let's get the flag at mid!")
+    prefixToggle.scripts.OnClick()
     left = 1
     step(102)
     assert(not calls.Get:IsShown() and clickMacro(calls.Catch) == nil)

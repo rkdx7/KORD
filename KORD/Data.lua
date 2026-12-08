@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.21"
+K.version = "1.0.22"
 K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
@@ -61,31 +61,36 @@ K.tacticalSignals = {
 }
 
 K.text = {
-    focushealers = "[KORD] %s: focus enemy healers.",
-    focushere = "[KORD] %s: focus this objective.",
-    retreat = "[KORD] %s: fall back and regroup.",
-    tank="[KORD] %s: need a tank.",
-    heal="[KORD] %s: need a healer.",
-    rally = "[KORD] %s: regroup before attack.",
-    avoid = "[KORD] %s: do not attack.",
-    enemies = "[KORD] %s: %d enemies",
-    help = "[KORD] %s: need %d players",
-    clean = "[KORD] %s: clear",
-    target = "[KORD] Target: %s - move here!",
-    defend = "[KORD] %s: need %d players to defend",
-    incoming = "[KORD] %s: incoming enemies",
-    attack = "[KORD] %s: under attack",
-    flag = "[KORD] %s: flag carrier spotted",
-    onwayhelp = "[KORD] %s: on my way to help",
-    onwaydefend = "[KORD] %s: on my way to defend",
-    leavehelp = "[KORD] %s: no longer on my way to help",
-    leavedefend = "[KORD] %s: no longer on my way to defend",
-    cancelhelp = "[KORD] %s: help request cancelled",
-    canceldefend = "[KORD] %s: defense request cancelled",
+    focushealers = "%s: focus enemy healers.",
+    focushere = "%s: focus this objective.",
+    retreat = "%s: fall back and regroup.",
+    tank = "%s: need a tank.",
+    heal = "%s: need a healer.",
+    rally = "%s: regroup before attack.",
+    avoid = "%s: do not attack.",
+    enemies = "%s: %d enemies",
+    help = "%s: need %d players",
+    clean = "%s: clear",
+    target = "Target: %s - move here!",
+    defend = "%s: need %d players to defend",
+    incoming = "%s: incoming enemies",
+    attack = "%s: under attack",
+    flag = "%s: flag carrier spotted",
+    onwayhelp = "%s: on my way to help",
+    onwaydefend = "%s: on my way to defend",
+    leavehelp = "%s: no longer on my way to help",
+    leavedefend = "%s: no longer on my way to defend",
+    cancelhelp = "%s: help request cancelled",
+    canceldefend = "%s: defense request cancelled",
     wait = "Please wait %d seconds (10 announcements per 20 seconds).",
     noBG = "Live announcements require a supported battleground and its map.",
     demo = "SIMULATION - no messages are sent",
 }
+function K.FormatMessage(message, colored)
+    if K.db and K.db.hideMessagePrefix then return message end
+    local prefix = colored and "|cff52d9cb[KORD]|r " or "[KORD] "
+    return prefix .. message
+end
 function K.Point(mapID, pointID)
     local map = K.maps[mapID]
     for _, point in ipairs(map and map.points or {}) do
