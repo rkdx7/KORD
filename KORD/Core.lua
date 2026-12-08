@@ -223,7 +223,11 @@ frame:SetScript("OnEvent", function(_, event, ...)
         K.session = tostring(time())
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
             local ok, registered = pcall(C_ChatInfo.RegisterAddonMessagePrefix, K.prefix)
-            K.registered = ok and registered ~= false
+            local result = Enum and Enum.RegisterAddonMessagePrefixResult
+            K.registered = ok and (registered == true
+                or registered == (result and result.Success or 0)
+                or registered == (result and result.DuplicatePrefix or 1))
+            if not K.registered then logError("Addon message prefix registration failed", registered) end
         end
         K.BuildSettings()
         K.BuildHUD()

@@ -34,15 +34,14 @@ local function styleWarButton(button, color)
     end)
 end
 
-local function sendWarCry(cry, macroButton)
+local function sendWarCry(cry)
     if not K.db.warCries or not K.DisplayMap() then return end
     local message = "[KORD] " .. cry
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
     if not allowed then K.Print(string.format(K.text.wait, delay)); return end
-    if macroButton and not InCombatLockdown() then
-        macroButton:SetAttribute("macrotext1", (SLASH_YELL1 or "/yell") .. " " .. message)
-        return true
+    if not InCombatLockdown() then
+        return true, (SLASH_YELL1 or "/yell") .. " " .. message
     end
     if K.SubmitChat(message, "YELL") then return true end
     K.Print("WoW did not accept the yell. Use a yell macro on your action bar.")
@@ -58,20 +57,9 @@ local function showWarCryPage(menu, tactics)
 end
 
 local function makeYellButton(menu, page, cry, index)
-    local button = K.MakeButton(page, cry, 12, -100-(index-1)*35, 242, nil, nil,
-        "BackdropTemplate,InsecureActionButtonTemplate")
+    local button = K.MakeChatButton(page, cry, 12, -100-(index-1)*35, 242, "YELL",
+        function(self) return sendWarCry(self.cry) end, function() menu:Hide() end)
     button.cry = cry
-    button:SetAttribute("type1", "macro")
-    button:SetAttribute("useOnKeyDown", false)
-    button:RegisterForClicks("LeftButtonUp")
-    button:SetScript("PreClick", function(self)
-        self:SetAttribute("macrotext1", nil)
-        self.closeAfterClick = sendWarCry(self.cry, self) == true
-    end)
-    button:SetScript("PostClick", function(self)
-        self:SetAttribute("macrotext1", nil)
-        if self.closeAfterClick then menu:Hide() end
-    end)
     return button
 end
 
@@ -231,7 +219,7 @@ local function refreshFlagCarriers(hud, mapID, offset)
                 row.title:SetTextColor(color[1],color[2],color[3])
                 row.detail = text(row,"",10,-25)
                 row.detail:SetWidth(242)
-                row.action = K.MakeButton(row,"",9,-45,252,function() sendWarCry(row.cry) end)
+                row.action = K.MakeChatButton(row,"",9,-45,252,"YELL",function() return sendWarCry(row.cry) end)
                 hud.flagRows[owner] = row
             end
             row.detail:SetText(state == "Taken" and (carrier and "Carrier: " .. carrier or "Being carried") or state)

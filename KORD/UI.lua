@@ -34,6 +34,28 @@ local function button(parent, text, x, y, width, callback, color, template)
     if callback then b:SetScript("OnClick", callback) end
     return b
 end
+function K.MakeChatButton(parent, caption, x, y, width, channel, prepare, onAccepted)
+    local control = button(parent, caption, x, y, width, nil, nil, "BackdropTemplate,InsecureActionButtonTemplate")
+    control:SetAttribute("type1", "macro")
+    control:SetAttribute("useOnKeyDown", false)
+    control:RegisterForClicks("LeftButtonUp")
+    control:SetScript("PreClick", function(self)
+        self:SetAttribute("macrotext1", nil)
+        local accepted, macro = prepare(self)
+        self.chatAccepted, self.chatMacro = accepted == true, macro ~= nil
+        if macro then
+            self:SetAttribute("macrotext1", macro)
+            K.BeginChatMacro()
+        end
+    end)
+    control:SetScript("PostClick", function(self)
+        local accepted = self.chatAccepted
+        if self.chatMacro then accepted = K.EndChatMacro(channel) end
+        self:SetAttribute("macrotext1", nil)
+        if accepted and onAccepted then onAccepted() end
+    end)
+    return control
+end
 local function window(name, title, width, height)
     local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
     f:SetSize(width, height); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
@@ -347,12 +369,13 @@ function K.BuildSettings()
     toggle("Sound alerts", "sound", -124)
     toggle("Animations", "animations", -160)
     toggle("War Cries button", "warCries", -194)
-    button(f,"Introduce KORD to team",20,-322,400,function()
+    K.MakeChatButton(f,"Introduce KORD to team",20,-322,400,"INSTANCE_CHAT",function()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
         if not ok then K.Print(string.format(K.text.wait,delay)); return end
-        local channel = IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) and "INSTANCE_CHAT" or "BATTLEGROUND"
-        if not K.SubmitChat("[KORD] Coordinate attacks and defense for a better chance to win. github.com/rkdx7/KORD", channel) then
+        local message = "[KORD] Coordinate attacks and defense for a better chance to win. github.com/rkdx7/KORD"
+        if not InCombatLockdown() then return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message end
+        if not K.SubmitChat(message, "INSTANCE_CHAT") then
             K.Print("Team message failed. Check /kord status.")
         end
     end)

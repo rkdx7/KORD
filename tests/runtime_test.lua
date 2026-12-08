@@ -580,11 +580,21 @@ do
     local savedLive = K.live
     K.live = K.Model.New()
     K.OpenAction({mapID=1461, point=K.Point(1461, "mine")})
+    local introduceButton
+    for _, candidate in ipairs(frames) do
+        local caption = rawget(candidate, "caption")
+        if caption and caption:GetText() == "Introduce KORD to team" then introduceButton = candidate; break end
+    end
+    assert(introduceButton)
     K.db.chat = true
     C_ChatInfo.AreOutgoingAddonChatMessagesRestricted = function() return true end
     local before = #sent
     assert(clickMacro(K.action.cleanButton) == "/i [KORD] Mine: clear")
     assert(K.lastChat == "INSTANCE_CHAT macro invoked" and #sent == before)
+    assert(clickMacro(introduceButton):find("/i [KORD] Coordinate attacks", 1, true) == 1 and #sent == before)
+    K.demo = true
+    assert(clickMacro(introduceButton) == nil and #sent == before)
+    K.demo = false
     K.db.chat = false
     assert(clickMacro(K.action.cleanButton) == nil and #sent == before)
     K.db.chat = true
@@ -866,7 +876,10 @@ K.SetDemo(true,1460)
 local carrierRow=K.hud.flagRows.Alliance
 assert(carrierRow:IsShown() and carrierRow.detail:GetText()=="Being carried")
 local sentBeforeCarrier=#sent
-carrierRow.action.scripts.OnClick()
+assert(clickMacro(carrierRow.action) == nil)
 assert(#sent==sentBeforeCarrier)
+K.demo = false
+assert(clickMacro(carrierRow.action) == "/yell [KORD] " .. carrierRow.cry)
+assert(K.lastChat == "YELL macro invoked" and #sent==sentBeforeCarrier)
 K.SetDemo(true,1461)
 assert(not carrierRow:IsShown())
