@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+
+- Show a local error when a KORD chat action is used in combat and skip the send attempt.
+- Keep the chat input untouched when a Signal announcement is blocked.
+- Continue to record battlefield signals locally and synchronize them when WoW permits addon messages.
+
 ## 1.0.6
 
 - If WoW rejects an announcement from the Signal panel, KORD prepares it in instance chat. Press Enter to send it.
