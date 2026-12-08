@@ -41,8 +41,9 @@ function K.MakeChatButton(parent, caption, x, y, width, channel, prepare, onAcce
     control:RegisterForClicks("LeftButtonUp")
     control:SetScript("PreClick", function(self)
         self:SetAttribute("macrotext1", nil)
-        local accepted, macro = prepare(self)
+        local accepted, macro, message = prepare(self)
         self.chatAccepted, self.chatMacro = accepted == true, macro ~= nil
+        self.chatMessage = message
         if macro then
             self:SetAttribute("macrotext1", macro)
             K.BeginChatMacro()
@@ -50,7 +51,8 @@ function K.MakeChatButton(parent, caption, x, y, width, channel, prepare, onAcce
     end)
     control:SetScript("PostClick", function(self)
         local accepted = self.chatAccepted
-        if self.chatMacro then accepted = K.EndChatMacro(channel) end
+        if self.chatMacro then accepted = K.EndChatMacro(channel, self.chatMessage) end
+        self.chatMessage = nil
         self:SetAttribute("macrotext1", nil)
         if accepted and onAccepted then onAccepted() end
     end)
@@ -421,7 +423,7 @@ function K.BuildSettings()
         local message = K.FormatMessage(K.CalloutText(
             "Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.",
             "Quick BG calls with KORD. Find it on CurseForge!"))
-        return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
+        return true, K.PrepareInstanceChat(message)
     end)
     local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -297)
     button(f, "Change", 320, -288, 100, function()
@@ -479,7 +481,7 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
     b:RegisterForClicks("LeftButtonUp")
     b:SetScript("PreClick", function(self)
         self:SetAttribute("macrotext1", nil)
-        self.instanceMacro = false
+        self.instanceMessage = nil
         if panel.refreshPoint then
             local point = panel.point
             panel.refreshPoint()
@@ -487,16 +489,16 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
         end
         if not panel.point then return end
         local action = type(kind) == "function" and kind() or kind
-        local macro = K.Send(panel.mapID, panel.point.id, action, count, true)
-        self.instanceMacro = macro ~= nil
+        local macro, message = K.Send(panel.mapID, panel.point.id, action, count, true)
         if macro then
+            self.instanceMessage = message
             self:SetAttribute("macrotext1", macro)
             K.BeginChatMacro()
         end
     end)
     b:SetScript("PostClick", function(self)
-        if self.instanceMacro then K.EndChatMacro("INSTANCE_CHAT") end
-        self.instanceMacro = false
+        if self.instanceMessage then K.EndChatMacro("INSTANCE_CHAT", self.instanceMessage) end
+        self.instanceMessage = nil
         self:SetAttribute("macrotext1", nil)
     end)
     return b
@@ -538,7 +540,7 @@ local function quickInstanceCall(message)
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
     if not allowed then K.Print(K.RateLimitMessage(delay)); return end
-    return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
+    return true, K.PrepareInstanceChat(message)
 end
 local function flagCall(action)
     local mapID = K.DisplayMap()

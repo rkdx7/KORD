@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.28
+
+- Retry a blocked instance-chat macro once through the WoW chat API outside combat. The retry uses the same text and shares the original action's quota and addon synchronization.
+
 ## 1.0.27
 
 - Add a **Joke** button to the pre-match Nearby signal panel. Hover to preview a WoW joke and click to send it to the team. The button picks a different joke after each send and follows the prefix and short callout settings.

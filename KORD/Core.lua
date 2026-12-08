@@ -66,12 +66,20 @@ local sendingChat, chatBlockEvent
 function K.BeginChatMacro()
     sendingChat, chatBlockEvent = true, nil
 end
-function K.EndChatMacro(channel)
+function K.EndChatMacro(channel, message)
     sendingChat = false
     if chatBlockEvent then
         K.lastChat = channel .. " macro blocked by WoW (" .. chatBlockEvent .. ")"
         logError(K.lastChat)
-        K.Print(K.CalloutText("WoW blocked the " .. channel .. " chat macro.", "WoW blocked " .. channel .. "."))
+        if channel == "INSTANCE_CHAT" and message then
+            if K.ChatBlockedInCombat(channel) then return false end
+            local submitted = K.SubmitChat(message, channel)
+            K.lastChat = K.lastChat .. " (API fallback)"
+            if submitted then return true end
+            K.Print(K.CalloutText("Battleground chat failed through both the macro and the WoW API.", "Instance chat failed."))
+        else
+            K.Print(K.CalloutText("WoW blocked the " .. channel .. " chat macro.", "WoW blocked " .. channel .. "."))
+        end
         return false
     end
     K.lastChat = channel .. " macro invoked"
@@ -103,9 +111,12 @@ function K.SubmitChat(message, channel, target)
     if not ok or accepted == false then logError(K.lastChat, accepted) end
     return ok and accepted ~= false
 end
+function K.PrepareInstanceChat(message)
+    return (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message, message
+end
 function K.Send(mapID, pointID, kind, count, useInstanceMacro)
     if not K.BGEnabled(mapID, "enabled") then return end
-    local macroText
+    local macroText, macroMessage
     if not K.demo and K.CurrentMap() ~= mapID then K.Print(K.text.noBG); return end
     K.serial = K.serial + 1
     local report = { serial = K.session .. "-" .. K.serial, map = mapID, point = pointID, kind = kind, count = count }
@@ -144,7 +155,7 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
         if K.db.chat and not combatBlocked then
             local message = M.Announcement(report)
             if useInstanceMacro then
-                macroText = (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
+                macroText, macroMessage = K.PrepareInstanceChat(message)
             else
                 chatSubmitted = K.SubmitChat(message, "INSTANCE_CHAT")
             end
@@ -160,7 +171,7 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
     K.RefreshMap()
     K.RefreshHUD()
     K.PlayEffect(report)
-    return macroText
+    return macroText, macroMessage
 end
 function K.SetDemo(enabled, mapID)
     mapID = mapID or 1461

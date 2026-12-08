@@ -625,7 +625,9 @@ do
         GetActiveWindow = function() return false end,
     }
     clickMacro(K.action.cleanButton, function() event("ADDON_ACTION_BLOCKED", "KORD") end)
-    assert(not chatOpened and #sent == before)
+    assert(not chatOpened and #sent == before + 1 and sent[#sent][1] == '[KORD] Mine: clear')
+    assert(sent[#sent][2] == 'INSTANCE_CHAT' and K.lastChat == 'INSTANCE_CHAT submitted (API fallback)')
+    before = #sent
     assert(clickMacro(introduceButton) ==
         "/i [KORD] Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.")
     prefixToggle.scripts.OnClick()
@@ -656,6 +658,42 @@ do
     K.live = savedLive
 end
 print('PASS sharing: immediate HUD, mute, chat-independent sync, direct instance chat and rejection diagnostics')
+
+do
+    local originalLive = K.live
+    local chatCalls, lastMessage = 0, nil
+    K.live = K.Model.New()
+    K.db.chat = true
+    SLASH_INSTANCE_CHAT1 = '/instance'
+    C_ChatInfo.SendChatMessage = function(message, channel)
+        assert(channel == 'INSTANCE_CHAT')
+        chatCalls, lastMessage = chatCalls + 1, message
+    end
+    local before = #sent
+    local signal = K.action.cleanButton
+    assert(clickMacro(signal, function() event('ADDON_ACTION_BLOCKED', 'KORD') end) == '/instance [KORD] Mine: clear')
+    assert(chatCalls == 1 and lastMessage == '[KORD] Mine: clear')
+    assert(#sent == before + 1 and sent[#sent][1] == 'KORD1' and #K.live.rates[K.Self()] == 1)
+
+    C_ChatInfo.SendChatMessage = function()
+        chatCalls = chatCalls + 1
+        event('ADDON_ACTION_FORBIDDEN', 'KORD')
+    end
+    clickMacro(signal, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
+    assert(chatCalls == 2 and K.lastChat == 'INSTANCE_CHAT blocked by WoW (ADDON_ACTION_FORBIDDEN) (API fallback)')
+    assert(printed[#printed]:find('through both the macro and the WoW API', 1, true))
+    clickMacro(signal, function()
+        inCombat = true
+        event('ADDON_ACTION_BLOCKED', 'KORD')
+    end)
+    assert(chatCalls == 2 and K.lastChat == 'INSTANCE_CHAT unavailable in combat')
+    inCombat = false
+    SLASH_INSTANCE_CHAT1 = nil
+    C_ChatInfo.SendChatMessage = nil
+    K.db.chat = false
+    K.live = originalLive
+    print('PASS instance-chat fallback: exact text, one report, blocked API and combat gating')
+end
 
 -- Preview must select AV even when the map opens on another zone and live POIs are unavailable.
 local shownMap=1461
@@ -1185,9 +1223,18 @@ do
     local shortRally = clickMacro(panel.motivation)
     assert(shortRally and #shortRally < #rally)
     calloutToggle.scripts.OnClick()
+    C_ChatInfo.SendChatMessage = function() return false end
     local blockedJoke = clickMacro(panel.joke, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
-    local firstJoke, nextJoke = clickMacro(panel.joke), clickMacro(panel.joke)
+    local fallbackJoke
+    C_ChatInfo.SendChatMessage = function(message, channel)
+        assert(channel == 'INSTANCE_CHAT')
+        fallbackJoke = message
+    end
+    local firstJoke = clickMacro(panel.joke, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
+    C_ChatInfo.SendChatMessage = nil
+    local nextJoke = clickMacro(panel.joke)
     assert(firstJoke and firstJoke:sub(1, 10) == '/i [KORD] ' and firstJoke == blockedJoke)
+    assert(firstJoke == '/i ' .. fallbackJoke)
     assert(nextJoke and nextJoke ~= firstJoke, 'Joke should rotate after a send and keep its place when blocked')
     for _ = 1, 3 do assert(clickMacro(panel.greeting) == greeting) end
     assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil and clickMacro(panel.joke) == nil)

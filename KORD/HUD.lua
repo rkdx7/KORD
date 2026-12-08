@@ -162,7 +162,7 @@ local function announceTowerTimers(faction)
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
     if not allowed then K.Print(K.RateLimitMessage(delay)); return end
-    return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
+    return true, K.PrepareInstanceChat(message)
 end
 
 local function buildTowerAnnouncements(hud)
