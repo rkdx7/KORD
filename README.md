@@ -12,7 +12,7 @@ KORD supports **Warsong Gulch, Arathi Basin, Alterac Valley, and Darkspear Islan
 
 - **Report enemies and call for backup.** Send an enemy count, request a specific number of defenders or reinforcements, or mark the area clear with **Clean**. Teammates can respond with **On my way**.
 - **Set the next move.** Mark a priority target, tell the team to avoid an objective, or pick a spot to regroup. Send a private move, attack, or defend order by clicking a teammate on the map or opening `/kord orders`.
-- **Act from the compact Nearby signal panel.** Report enemies as you approach an objective. Use faction-aware flag calls in Warsong Gulch and Darkspear Islands, or click **Hello team!** while waiting for the match to start.
+- **Act from the compact Nearby signal panel.** Report enemies as you approach an objective. Use faction-aware flag calls in Warsong Gulch and Darkspear Islands. While waiting for the match, **Hello team!** and **Rally team!** offer a greeting and a pep talk chosen for that match.
 - **Track objectives at a glance.** See faction ownership and capture countdowns above objective icons when timing data is available. The list below the icons stays focused on active signals. In Alterac Valley, announce tower and bunker destruction timers by faction.
 - **Customize your interface.** Move or collapse the Battlefield panel, adjust map markers and alerts, mute individual KORD senders, and send nearby calls from **Cries** and **Tactics**.
 
@@ -20,12 +20,12 @@ Battleground chat announcements can reach teammates without KORD. Outside combat
 
 Open `/kord` for Settings and the in-game Guide, or `/kord test` for a local preview.
 
-Current version **1.0.24** · [Changelog](CHANGELOG.md)
+Current version **1.0.25** · [Changelog](CHANGELOG.md)
 
 ## Signal settings
 
 - Optional short enemy pulses, reinforcement rings and Clean confirmation effects can be turned off in **Settings → General → Animations**.
-- Messages and alerts use the `[KORD]` prefix by default. Turn on **Settings → General → Hide [KORD] prefix** to remove it. The pre-match greeting always sends exactly `Hello team!`.
+- Messages and alerts use the `[KORD]` prefix by default. Turn on **Settings → General → Hide [KORD] prefix** to remove it. Pre-match greetings always go out without the prefix.
 - Turn on **Settings → General → Short PvP callouts** for messages such as `Inc Farm`, `Farm: need 2 def`, and `Stop EFC!`. This setting also applies to whispers, quick calls, and capture alerts. Use it with either prefix setting.
 - Click a map point, a Bases icon in the battlefield panel, or `/kord objectives` to report 1, 2, 3, 4, 5 or 10 enemies or requested reinforcements.
 - **Set priority target** marks one objective in gold for 120 seconds. Everyone can set it; the latest accepted target replaces the previous one.
@@ -101,7 +101,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.24.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.25.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.

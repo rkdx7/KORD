@@ -1156,31 +1156,49 @@ do
     local state = states.Waiting
     C_PvP.GetActiveMatchState = function() return state end
     local panel = K.nearbySignal
+    local greeting, rally
     for _, id in ipairs({1460, 1461, 1459, 2524}) do
         mapID = id
         K.RefreshNearbySignal()
-        assert(panel:IsShown() and panel.greeting:IsShown())
+        assert(panel:IsShown() and panel.greeting:IsShown() and panel.motivation:IsShown())
         assert(panel.greeting.caption:GetText() == 'Hello team!')
+        assert(panel.motivation.caption:GetText() == 'Rally team!' and panel.motivation.anchor[2] == panel.greeting)
+        local nextGreeting, nextRally = clickMacro(panel.greeting), clickMacro(panel.motivation)
+        assert(nextGreeting and nextGreeting:sub(1, 3) == '/i ' and not nextGreeting:find('[KORD]', 1, true))
+        assert(nextRally and nextRally:sub(1, 10) == '/i [KORD] ')
+        assert(nextGreeting ~= greeting and nextRally ~= rally, 'consecutive matches must get different lines')
+        greeting, rally = nextGreeting, nextRally
     end
 
     state = states.StartUp
     K.RefreshNearbySignal()
     assert(panel.greeting:IsShown())
+    K.live = K.Model.New()
     local beforeGreeting = #sent
-    for _ = 1, 10 do
-        assert(clickMacro(panel.greeting) == '/i Hello team!')
-    end
-    assert(clickMacro(panel.greeting) == nil and #sent == beforeGreeting)
+    assert(clickMacro(panel.greeting) == greeting and clickMacro(panel.motivation) == rally)
+    prefixToggle.scripts.OnClick()
+    assert(clickMacro(panel.motivation) == '/i ' .. rally:sub(11))
+    prefixToggle.scripts.OnClick()
+    calloutToggle.scripts.OnClick()
+    local shortRally = clickMacro(panel.motivation)
+    assert(shortRally and #shortRally < #rally)
+    calloutToggle.scripts.OnClick()
+    for _ = 1, 6 do assert(clickMacro(panel.greeting) == greeting) end
+    assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil and #sent == beforeGreeting)
 
     mapID = 1461
+    now = now + 20
     C_Map.GetPlayerMapPosition = function() return {GetXY = function() return 0.60, 0.60 end} end
     K.RefreshNearbySignal()
-    assert(panel.greeting:IsShown() and panel.enemyButtons[1]:IsShown())
+    assert(panel.greeting:IsShown() and panel.motivation:IsShown() and panel.enemyButtons[1]:IsShown())
     assert(panel.greeting.anchor[3] < panel.enemyButtons[1].anchor[3], 'greeting must sit below the enemy controls')
+    greeting, rally = clickMacro(panel.greeting), clickMacro(panel.motivation)
     state = states.Engaged
     assert(clickMacro(panel.greeting) == nil, 'recheck the match state even before the UI refreshes')
+    assert(clickMacro(panel.motivation) == nil)
     K.RefreshNearbySignal()
     assert(panel:IsShown() and panel.enemyButtons[1]:IsShown() and not panel.greeting:IsShown())
+    assert(not panel.motivation:IsShown())
     C_Map.GetPlayerMapPosition = function() return nil end
     K.RefreshNearbySignal()
     assert(not panel:IsShown() and not panel.greeting:IsShown())
@@ -1193,15 +1211,19 @@ do
     state = states.Waiting
     K.db.nearbySignals = false
     K.RefreshNearbySignal()
-    assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
+    assert(not panel:IsShown() and clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil)
     K.db.nearbySignals = true
+    K.RefreshNearbySignal()
+    local nextGreeting, nextRally = clickMacro(panel.greeting), clickMacro(panel.motivation)
+    assert(nextGreeting and nextRally and nextGreeting ~= greeting and nextRally ~= rally)
     K.SetDemo(true, 1461)
-    assert(not panel.greeting:IsShown() and clickMacro(panel.greeting) == nil)
+    assert(not panel.greeting:IsShown() and not panel.motivation:IsShown())
+    assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil)
     K.demo = false
     mapID = nil
     K.RefreshNearbySignal()
     assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
-    print('PASS pre-match greeting: four maps, unprefixed instance chat, shared quota and phase gating')
+    print('PASS pre-match calls: four maps, per-match phrases, prefix preferences, shared quota and phase gating')
 end
 
 do

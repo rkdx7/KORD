@@ -112,7 +112,7 @@ Verify the Bases icons appear above requests inside the movable battlefield pane
 
 ## Pre-match greeting
 
-Before each battleground opens, click **Hello team!** in the Nearby signal panel and verify instance chat receives exactly `Hello team!`. The button disappears when the match starts and follows the Nearby signal panel setting. KORD uses the client’s PvP match phase. [Blizzard PvP API documentation](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua)
+Before each battleground opens, hover over **Hello team!** and **Rally team!** in the Nearby signal panel. Verify each button sends its previewed line, stays stable until the start, and picks a different line in the next match. Greetings always skip the prefix. Rally calls follow both message settings. Both buttons disappear when the match starts and respect the Nearby signal panel setting. [Blizzard PvP API documentation](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua)
 
 ## Capture emblem animation
 

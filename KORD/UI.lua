@@ -167,7 +167,7 @@ local guideSections = {
     { "Share signals with your team",
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
         "The Nearby signal panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the header to move the panel. Turn it off in Settings > General.",
-        "Before a battleground starts, click Hello team! in the Nearby signal panel to greet your team in instance chat.",
+        "Before a battleground starts, click Hello team! or Rally team! in the Nearby signal panel. Hover over either button to see the greeting or pep talk chosen for this match.",
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
@@ -555,7 +555,38 @@ local function isBattlegroundPreparing(mapID)
     return ok and not (issecretvalue and issecretvalue(state)) and type(state) == "number"
         and (state == states.Waiting or state == states.StartUp)
 end
-local greeting = "Hello team!"
+local greetings = {"Hello team!", "Hey everyone!", "Hey team!", "Hi all!", "Hey folks!", "Good to see you all!"}
+local rallyCalls = {
+    {"Let's stick together and play the objectives!", "Stick together, play objectives!"},
+    {"Keep the calls coming. We've got this!", "Keep calling. We got this!"},
+    {"Play as a team and back each other up!", "Group up, back each other up!"},
+    {"Let's get a strong start. Keep an eye on the map!", "Strong start. Watch map!"},
+    {"One objective at a time. Let's go!", "One objective at a time. Go!"},
+}
+local preMatchMap, greetingIndex, rallyIndex
+local function pickCall(count, previous)
+    if not previous then return math.random(count) end
+    local index = math.random(count - 1)
+    return index >= previous and index + 1 or index
+end
+local function makePreMatchButton(panel, title, color, message)
+    local b = K.MakeChatButton(panel, title, 7, -22, 105, "INSTANCE_CHAT", function()
+        local mapID = K.CurrentMap()
+        if K.db.nearbySignals and mapID == preMatchMap and isBattlegroundPreparing(mapID) then
+            return quickInstanceCall(message())
+        end
+    end)
+    b:SetHeight(23)
+    b.caption:SetTextColor(unpack(color))
+    b:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(message(), 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    b:Hide()
+    return b
+end
 local function buildNearbySignal()
     local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
     panel:SetSize(228, 51)
@@ -651,14 +682,14 @@ local function buildNearbySignal()
     calls.Get.caption:SetTextColor(unpack(colors.gold))
     calls:Hide()
 
-    panel.greeting = K.MakeChatButton(panel, greeting, 7, -22, 214, "INSTANCE_CHAT", function()
-        if K.db.nearbySignals and isBattlegroundPreparing(K.CurrentMap()) then
-            return quickInstanceCall(greeting)
-        end
+    panel.greeting = makePreMatchButton(panel, "Hello team!", colors.teal, function()
+        return greetings[greetingIndex]
     end)
-    panel.greeting:SetHeight(23)
-    panel.greeting.caption:SetTextColor(unpack(colors.teal))
-    panel.greeting:Hide()
+    panel.motivation = makePreMatchButton(panel, "Rally team!", colors.gold, function()
+        return K.FormatMessage(K.CalloutText(unpack(rallyCalls[rallyIndex])))
+    end)
+    panel.motivation:ClearAllPoints()
+    panel.motivation:SetPoint("LEFT", panel.greeting, "RIGHT", 4, 0)
     return panel
 end
 local function usableNumber(value)
@@ -715,8 +746,15 @@ local function objectiveByLocationName(mapID, name)
 end
 function K.RefreshNearbySignal()
     local panel = K.nearbySignal
-    local mapID = K.db.nearbySignals and K.DisplayMap()
-    local preparing = isBattlegroundPreparing(mapID)
+    local displayMap = K.DisplayMap()
+    local waitingMap = isBattlegroundPreparing(displayMap) and displayMap or nil
+    if waitingMap and waitingMap ~= preMatchMap then
+        greetingIndex = pickCall(#greetings, greetingIndex)
+        rallyIndex = pickCall(#rallyCalls, rallyIndex)
+    end
+    preMatchMap = waitingMap
+    local mapID = K.db.nearbySignals and displayMap
+    local preparing = mapID and waitingMap ~= nil
     local flagHeading = mapID == 1460 and warsongFlagHeading()
     local flagReady
     if mapID == 2524 then
@@ -740,6 +778,7 @@ function K.RefreshNearbySignal()
         if panel then
             panel.mapID, panel.point = nil, nil
             panel.greeting:Hide()
+            panel.motivation:Hide()
             panel:Hide()
         end
         return
@@ -781,9 +820,11 @@ function K.RefreshNearbySignal()
         panel.greeting:ClearAllPoints()
         panel.greeting:SetPoint("TOPLEFT", 7, -offset)
         panel.greeting:Show()
+        panel.motivation:Show()
         offset = offset + 25
     else
         panel.greeting:Hide()
+        panel.motivation:Hide()
     end
     panel:SetHeight(offset + 4)
     panel:Show()

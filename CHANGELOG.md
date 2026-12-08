@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.25
+
+- Pick a rotating English greeting and pep talk for each battleground's preparation phase. Use **Hello team!** and **Rally team!** in the Nearby signal panel to preview and send either line. Greetings stay unprefixed, while pep talks follow the prefix and short callout settings.
+
 ## 1.0.24
 
 - Add a **KORD: ON/OFF** switch in each battleground's Settings page. Turning a battleground off pauses its KORD panels, markers, and communications and restores Blizzard objective icons. All four battlegrounds are enabled by default.

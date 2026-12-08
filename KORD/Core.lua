@@ -277,7 +277,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         K.BuildMinimapButton()
         local instance = select(8, GetInstanceInfo())
         if activeInstance ~= instance then K.live = M.New(); K.sync={submitted=0,received=0,failures=0}; activeInstance = instance end
-        if K.demo then K.SetDemo(false) end
+        if K.demo then K.SetDemo(false) else K.RefreshNearbySignal() end
         refreshRoster()
     elseif event == "GROUP_ROSTER_UPDATE" then refreshRoster()
     elseif event == "CHAT_MSG_BG_SYSTEM_ALLIANCE" or event == "CHAT_MSG_BG_SYSTEM_HORDE"
