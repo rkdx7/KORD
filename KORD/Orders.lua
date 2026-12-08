@@ -53,6 +53,7 @@ function K.OrderMessage(mapID,pointID,verb,withIntel)
     return K.FormatMessage(table.concat(parts," "))
 end
 function K.SendOrder(identity,mapID,pointID,verb,withIntel,useWhisperMacro)
+    if not K.BGEnabled(mapID, "enabled") then return false end
     if not K.demo and K.CurrentMap()~=mapID then K.Print("Private orders require the current battleground."); return false end
     if not K.demo and K.ChatBlockedInCombat("WHISPER") then return false end
     local recipient

@@ -186,7 +186,7 @@ local guideSections = {
         "|cff52d9cbDarkspear Islands.|r The Nearby signal panel offers Get the Flag when the center flag is expected at mid. When a team carries it, the panel offers calls to protect or intercept the carrier. /kord bases shows available base information during the match." },
     { "Customize KORD",
         "|cff52d9cbGeneral.|r Choose how KORD sends and displays messages. Short PvP callouts uses terms like inc (incoming), def (defenders) and EFC (enemy flag carrier). Enable Hide [KORD] prefix to remove the tag. Introduce KORD to team invites teammates to search for KORD on CurseForge.",
-        "|cff52d9cbBattlegrounds.|r Common has the Battlefield panel toggle and an objective list that opens each signal menu. Map & capture options controls marker size, position editing, 10-second warnings and capture sounds. Each map has its own preview, marker toggle and map-specific option.",
+        "|cff52d9cbBattlegrounds.|r Each map has a KORD switch, a preview, and map-specific options. Turn KORD off for a map to pause its markers, panels, and messages. Common has the Battlefield panel toggle, the objective list, and Map & capture options.",
         "|cff52d9cbPlayers.|r Mute a player's KORD alerts locally using Player-Realm. Unmute restores their alerts. The optional killing-blow rank shows on portraits and nameplates when WoW provides readable scores. Tied players share a rank.",
         "|cff52d9cbDebug.|r Hide Blizzard base icons removes matching native objective art where a visible KORD marker can replace it. Turn it off to show the original icons." },
     { "Command reference",
@@ -259,6 +259,27 @@ local function buildGuide(page)
     end)
     scroll:SetScript("OnMouseWheel", function(_, delta) moveTo(offset - delta * 56) end)
 end
+local function refreshBattlegroundToggle(mapID)
+    local current = K.CurrentMap(true) == mapID
+    if not K.BGEnabled(mapID, "enabled") then
+        for _, panel in pairs({K.action, K.orders, K.objectives}) do
+            if panel.mapID == mapID then panel:Hide() end
+        end
+        if K.demo and K.demoMap == mapID then
+            K.SetDemo(false)
+        elseif current and not K.demo then
+            K.ResetCaptures()
+            K.StopEffects()
+        end
+    end
+    if current then
+        K.RefreshRanks()
+        K.RefreshETA()
+    end
+    K.RefreshMap()
+    K.RefreshHUD()
+    K.RefreshNearbySignal()
+end
 function K.BuildSettings()
     local f = window("KORDSettings", "KORD / Settings", 580, 420)
     K.settings = f
@@ -330,21 +351,22 @@ function K.BuildSettings()
             nextY=nextY-38
             return y
         end
-        local function option(title,key)
+        local function option(title,key,refresh)
             local function caption() return title .. (options[key]==false and ": OFF" or ": ON") end
             button(panel,caption(),20,nextRow(),400,function(self)
                 options[key]=options[key]==false
                 self.caption:SetText(caption())
-                K.RefreshMap()
+                if refresh then refresh(mapID) else K.RefreshMap() end
             end)
         end
+        option("KORD", "enabled", refreshBattlegroundToggle)
         option("World map objective markers","markers")
         if mapID==1461 then option("Estimated finish time","eta")
         elseif mapID==2524 then option("Overlay native objective icons","overlay")
         elseif mapID==1460 then option("Flag carrier report button","flag")
         else option("10-second capture warnings","warnings") end
         button(panel,"Preview this battleground",20,nextRow(),400,function()
-            K.SetDemo(true,mapID); shell:Hide()
+            if K.SetDemo(true,mapID) then shell:Hide() end
         end)
     end
     buildGuide(guide)
@@ -433,8 +455,7 @@ function K.BuildSettings()
     f=common
     button(f, "Try simulation", 20, -236, 160, function()
         local displayed=WorldMapFrame and WorldMapFrame:GetMapID()
-        K.SetDemo(true,K.maps[displayed] and displayed or K.CurrentMap() or 1461)
-        shell:Hide()
+        if K.SetDemo(true,K.maps[displayed] and displayed or K.CurrentMap(true) or 1461) then shell:Hide() end
     end)
     K.hudToggle = button(f, "", 190, -236, 230, function()
         K.db.hudVisible = K.db.hudVisible == false
@@ -768,6 +789,7 @@ function K.RefreshNearbySignal()
     panel:Show()
 end
 local function actionPanel(pin)
+    if not K.BGEnabled(pin.mapID, "enabled") then return end
     if not K.action then
         local f = window("KORDAction", "KORD / Signal", 300, 540)
         K.action = f
@@ -893,7 +915,8 @@ function K.RefreshMap()
     if not K.db or not map or not map:IsShown() or not map.GetCanvas or not map.GetMapID then hidePins(); return end
     local mapID = map:GetMapID()
     local data = K.maps[mapID]
-    if not data or (not (K.demo and K.demoMap==mapID) and not K.BGEnabled(mapID,"markers")) or #data.points == 0 then hidePins(); return end
+    if not data or not K.BGEnabled(mapID,"enabled") or #data.points == 0
+        or (not (K.demo and K.demoMap==mapID) and not K.BGEnabled(mapID,"markers")) then hidePins(); return end
     if K.action and K.action.mapAnchored and K.action.mapID ~= mapID then K.action:Hide() end
     local canvas = map:GetCanvas()
     if not canvas then hidePins(); return end
@@ -1237,11 +1260,16 @@ function K.OpenObjectives()
     local mapID=K.DisplayMap() or (WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID())
     local data=K.maps[mapID]
     if not data then K.Print("Enter a BG or use /kord test ab|wsg|av|di."); return end
+    if not K.BGEnabled(mapID, "enabled") then
+        K.Print("KORD is off for " .. data.name .. ". Enable it in Settings > Battlegrounds.")
+        return
+    end
     if not K.objectives then
         K.objectives=window("KORDObjectives","KORD / Objectives",310,450)
         K.objectives.buttons={}
     end
     local f=K.objectives
+    f.mapID = mapID
     for _,b in ipairs(f.buttons) do b:Hide() end
     for i,point in ipairs(data.points) do
         local b=f.buttons[i]

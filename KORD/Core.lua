@@ -26,12 +26,12 @@ local function logError(message, detail)
     K.Print("[Debug] " .. message)
 end
 function K.State() return K.demo and K.sim or K.live end
-function K.CurrentMap()
+function K.CurrentMap(includeDisabled)
     local _, kind = IsInInstance()
     if kind ~= "pvp" then return nil end
     local instance = select(8, GetInstanceInfo())
     for id, map in pairs(K.maps) do
-        if map.instance == instance then return id end
+        if map.instance == instance and (includeDisabled or K.BGEnabled(id, "enabled")) then return id end
     end
 end
 local function refreshRoster()
@@ -104,6 +104,7 @@ function K.SubmitChat(message, channel, target)
     return ok and accepted ~= false
 end
 function K.Send(mapID, pointID, kind, count, useInstanceMacro)
+    if not K.BGEnabled(mapID, "enabled") then return end
     local macroText
     if not K.demo and K.CurrentMap() ~= mapID then K.Print(K.text.noBG); return end
     K.serial = K.serial + 1
@@ -162,10 +163,15 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
     return macroText
 end
 function K.SetDemo(enabled, mapID)
+    mapID = mapID or 1461
+    if enabled and not K.BGEnabled(mapID, "enabled") then
+        K.Print("KORD is off for " .. K.maps[mapID].name .. ". Enable it in Settings > Battlegrounds.")
+        return false
+    end
     K.StopEffects()
     if K.warCryMenu then K.warCryMenu:Hide() end
     K.demo = enabled
-    K.demoMap = mapID or 1461
+    K.demoMap = mapID
     K.ResetCaptures()
     if enabled then K.DemoCaptures() end
     K.sim = M.New()
@@ -180,6 +186,7 @@ function K.SetDemo(enabled, mapID)
     K.RefreshMap()
     K.RefreshHUD()
     K.RefreshNearbySignal()
+    return true
 end
 function K.SetMute(name, enabled)
     local id = K.Identity(name)
@@ -279,12 +286,14 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, message, channel, sender = ...
         if prefix ~= K.prefix or (channel ~= "INSTANCE_CHAT" and channel ~= "BATTLEGROUND") then return end
+        local mapID = K.CurrentMap()
+        if not mapID then return end
         local identity = K.Identity(sender)
         if not identity or identity == K.Self() then return end
         if not roster[identity] then refreshRoster() end
         if not roster[identity] then return end
         local report = M.Decode(message)
-        if not report or report.map ~= K.CurrentMap() then return end
+        if not report or report.map ~= mapID then return end
         if M.Apply(K.live, report, identity, GetTime(), K.db.muted, K.db.ttl) then
             K.sync.received=K.sync.received+1
             K.sync.lastSender,K.sync.lastReceived=identity,GetTime()

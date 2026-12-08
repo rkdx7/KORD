@@ -37,9 +37,12 @@ local function update()
         end
     end
 end
+function K.RefreshETA()
+    if not pcall(update) then timer:Hide() end
+end
 local poll=CreateFrame("Frame")
 local elapsed=0
 poll:SetScript("OnUpdate",function(_,dt)
     elapsed=elapsed+dt
-    if elapsed>=1 then elapsed=0; if not pcall(update) then timer:Hide() end end
+    if elapsed>=1 then elapsed=0; K.RefreshETA() end
 end)

@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.23"
+K.version = "1.0.24"
 K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
@@ -136,5 +136,5 @@ function K.DisplayMap() return K.demo and (K.demoMap or 1461) or K.CurrentMap() 
 
 function K.BGEnabled(mapID,key)
     local options=K.db and K.db.bgOptions and K.db.bgOptions[mapID]
-    return not options or options[key]~=false
+    return not options or (options.enabled~=false and options[key]~=false)
 end

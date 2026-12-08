@@ -311,7 +311,8 @@ function K.RefreshHUD()
     if K.RefreshHUDSetting then K.RefreshHUDSetting() end
     local f = K.hud
     local _, instanceType = IsInInstance()
-    if (instanceType ~= "pvp" and not K.demo) or K.db.hudVisible == false then
+    local liveHidden = not K.demo and (instanceType ~= "pvp" or not K.BGEnabled(K.CurrentMap(true), "enabled"))
+    if liveHidden or K.db.hudVisible == false then
         if K.warCryMenu then K.warCryMenu:Hide() end
         f.towerAnnouncements:Hide()
         f:Hide(); return

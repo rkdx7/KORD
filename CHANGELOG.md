@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.24
+
+- Add a **KORD: ON/OFF** switch in each battleground's Settings page. Turning a battleground off pauses its KORD panels, markers, and communications and restores Blizzard objective icons. All four battlegrounds are enabled by default.
+
 ## 1.0.23
 
 - Add **Short PvP callouts** under **Settings → General**, off by default. Enable it for quick English phrasing in battleground announcements, flag calls, cries, private orders, and alerts. It works with either prefix setting.

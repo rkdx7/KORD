@@ -70,7 +70,8 @@ C_ChatInfo = {
 }
 SendChatMessage = function(...) sent[#sent + 1] = {...} end
 local K = {}
-for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Ranks', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
+for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Ranks', 'Estimate', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
+local currentMapForInstance = K.CurrentMap
 local function event(name, ...)
     for _, f in ipairs(frames) do
         if f.scripts.OnEvent then f.scripts.OnEvent(f, name, ...) end
@@ -1201,4 +1202,74 @@ do
     K.RefreshNearbySignal()
     assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
     print('PASS pre-match greeting: four maps, unprefixed instance chat, shared quota and phase gating')
+end
+
+do
+    local switches, eta = {}, nil
+    for _, frame in ipairs(frames) do
+        local caption = rawget(frame, 'caption')
+        if caption and caption:GetText() == 'KORD: ON' then switches[#switches + 1] = frame end
+        if frame:GetText() == 'ETA' then eta = frame.parent end
+    end
+    assert(#switches == 4 and eta)
+    local mapID = 1461
+    K.CurrentMap = currentMapForInstance
+    GetInstanceInfo = function() return '', '', 0, '', 0, 0, false, K.maps[mapID].instance end
+    inBG = true
+    K.demo = false
+    K.live = K.Model.New()
+    K.db.chat, K.db.hudVisible, K.db.hudCollapsed = true, true, false
+    K.db.hideNativeObjectives = true
+    WorldMapFrame.GetMapID = function() return mapID end
+    WorldMapFrame.EnumeratePinsByTemplate = function(_, template)
+        local nextPin = template == 'AreaPOIPinTemplate' and basePin
+        return function() local pin = nextPin; nextPin = nil; return pin end
+    end
+    C_Map.GetPlayerMapPosition = function() return {GetXY = function() return 0.60, 0.60 end} end
+    C_PvP.GetActiveMatchState = function() return Enum.PvPMatchState.Engaged end
+    UIWidgetTopCenterContainerFrame = frame()
+    Enum.UIWidgetVisualizationType = {DoubleStatusBar=2}
+    C_UIWidgetManager.GetTopCenterWidgetSetID = function() return 1 end
+    C_UIWidgetManager.GetAllWidgetsBySetID = function() return {{widgetType=2, widgetID=1}} end
+    C_UIWidgetManager.GetDoubleStatusBarWidgetVisualizationInfo = function()
+        return {shownState=1, leftBarValue=200, rightBarValue=100, leftBarMax=2000, rightBarMax=2000}
+    end
+    WorldMapFrame:Show()
+    K.RefreshMap(); K.RefreshHUD(); K.RefreshNearbySignal(); K.RefreshETA()
+    K.OpenObjectives()
+    K.OpenAction(K.pins[5])
+    K.OpenOrders('friend-realm')
+    assert(K.hud:IsShown() and K.nearbySignal:IsShown() and K.pins[5]:IsShown() and eta:IsShown())
+    assert(K.objectives:IsShown() and K.action:IsShown() and K.orders:IsShown() and baseAlpha == 0)
+    local ab = switches[1]
+    ab.scripts.OnClick(ab)
+    assert(ab.caption:GetText() == 'KORD: OFF' and saved.bgOptions[1461].enabled == false)
+    assert(K.CurrentMap() == nil and K.CurrentMap(true) == 1461)
+    assert(not K.hud:IsShown() and not K.nearbySignal:IsShown() and not K.pins[5]:IsShown() and not eta:IsShown())
+    assert(not K.objectives:IsShown() and not K.action:IsShown() and not K.orders:IsShown() and baseAlpha == 0.8)
+    assert(K.minimapButton:IsShown() and K.SetDemo(true, 1461) == false and not K.demo)
+
+    local sentBefore, receivedBefore = #sent, K.sync.received
+    assert(clickMacro(K.action.cleanButton) == nil)
+    assert(not K.SendOrder('friend-realm', 1461, 'farm', 'defend', false))
+    event('CHAT_MSG_ADDON', 'KORD1', '1;disabled;1461;farm;enemies;3', 'INSTANCE_CHAT', 'Friend-Realm')
+    assert(#sent == sentBefore and K.sync.received == receivedBefore and not next(K.live.reports))
+
+    for index, id in ipairs({1460, 1459, 2524}) do
+        mapID = id
+        local switch = switches[index + 1]
+        assert(K.CurrentMap() == id and switch.caption:GetText() == 'KORD: ON')
+        switch.scripts.OnClick(switch)
+        assert(K.CurrentMap() == nil and saved.bgOptions[id].enabled == false)
+        switch.scripts.OnClick(switch)
+        assert(K.CurrentMap() == id and saved.bgOptions[1461].enabled == false)
+    end
+    mapID = 1461
+    ab.scripts.OnClick(ab)
+    assert(K.CurrentMap() == 1461 and K.hud:IsShown() and K.pins[5]:IsShown() and eta:IsShown())
+    assert(K.SetDemo(true, 1461) and K.demo)
+    ab.scripts.OnClick(ab)
+    assert(not K.demo and not K.hud:IsShown() and not K.pins[5]:IsShown())
+    ab.scripts.OnClick(ab)
+    print('PASS battleground switches: four independent settings, panels and native icons, preview, ETA and chat gates')
 end
