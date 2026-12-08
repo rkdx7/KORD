@@ -184,7 +184,7 @@ local guideSections = {
         "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Use Alliance or Horde under Announce tower timers to share the known destruction timers for that faction. Destroyed towers and bunkers get a red cross.",
         "|cff52d9cbDarkspear Islands.|r Faction-colored base markers can sit above Blizzard's objective icons when Overlay native objective icons is enabled. Click the central flag to open its signal menu. /kord bases shows available base information during the match." },
     { "Customize KORD",
-        "|cff52d9cbGeneral.|r Choose battleground chat, visual alerts, sound, animations, cries and enemy report lifetime. Introduce KORD to team shares a short message and the project link in a live battleground.",
+        "|cff52d9cbGeneral.|r Choose battleground chat, visual alerts, sound, animations, cries and enemy report lifetime. Introduce KORD to team invites battleground teammates to search for KORD on CurseForge.",
         "|cff52d9cbBattlegrounds.|r Common has the Battlefield panel toggle and an objective list that opens each signal menu. Map & capture options controls marker size, position editing, 10-second warnings and capture sounds. Each map has its own preview, marker toggle and map-specific option.",
         "|cff52d9cbPlayers.|r Mute a player's KORD alerts locally using Player-Realm. Unmute restores their alerts. The optional killing-blow rank shows on portraits and nameplates when WoW provides readable scores. Tied players share a rank.",
         "|cff52d9cbDebug.|r Hide Blizzard base icons removes matching native objective art where a visible KORD marker can replace it. Turn it off to show the original icons." },
@@ -380,7 +380,7 @@ function K.BuildSettings()
         if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
         local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
         if not ok then K.Print(string.format(K.text.wait,delay)); return end
-        local message = "[KORD] Coordinate attacks and defense for a better chance to win. github.com/rkdx7/KORD"
+        local message = "[KORD] Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge."
         return true, (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
     end)
     local ttlLabel = label(f, "Enemy report lifetime: " .. K.db.ttl .. "s", 20, -264)

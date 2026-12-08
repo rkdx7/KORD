@@ -599,7 +599,9 @@ do
     }
     clickMacro(K.action.cleanButton, function() event("ADDON_ACTION_BLOCKED", "KORD") end)
     assert(not chatOpened and #sent == before)
-    assert(clickMacro(introduceButton):find("/i [KORD] Coordinate attacks", 1, true) == 1 and #sent == before)
+    assert(clickMacro(introduceButton) ==
+        "/i [KORD] Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.")
+    assert(#sent == before)
     K.demo = true
     assert(clickMacro(introduceButton) == nil and #sent == before)
     K.demo = false

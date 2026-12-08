@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.12
+
+- Update the team introduction to invite players to search for KORD on CurseForge.
+
 ## 1.0.11
 
 - Label the nearby reporting controls “Signal Enemies” below the objective name.
