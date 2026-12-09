@@ -62,6 +62,14 @@ local function route()
     if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
     return "BATTLEGROUND"
 end
+local function chatMessagingLockdown()
+    local check = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+    if not check then return end
+    local ok, restricted = pcall(check)
+    if ok and not (issecretvalue and issecretvalue(restricted)) and type(restricted) == "boolean" then
+        return restricted
+    end
+end
 local sendingChat, chatBlockEvent
 function K.BeginChatMacro()
     sendingChat, chatBlockEvent = true, nil
@@ -75,14 +83,17 @@ function K.EndChatMacro(channel, message)
             if K.ChatBlockedInCombat(channel) then return false end
             local submitted = K.SubmitChat(message, channel)
             K.lastChat = K.lastChat .. " (API fallback)"
-            if submitted then return true end
-            K.Print(K.CalloutText("Battleground chat failed through both the macro and the WoW API.", "Instance chat failed."))
+            if submitted then K.HideInstanceChatDraft(); return true end
+            if not K.ShowInstanceChatDraft(message) then
+                K.Print(K.CalloutText("Battleground chat failed through both the macro and the WoW API.", "Instance chat failed."))
+            end
         else
             K.Print(K.CalloutText("WoW blocked the " .. channel .. " chat macro.", "WoW blocked " .. channel .. "."))
         end
         return false
     end
     K.lastChat = channel .. " macro invoked"
+    if channel == "INSTANCE_CHAT" then K.HideInstanceChatDraft() end
     return true
 end
 function K.ChatBlockedInCombat(channel)
@@ -111,8 +122,11 @@ function K.SubmitChat(message, channel, target)
     if not ok or accepted == false then logError(K.lastChat, accepted) end
     return ok and accepted ~= false
 end
+function K.InstanceChatCommand(message)
+    return (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message
+end
 function K.PrepareInstanceChat(message)
-    return (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. message, message
+    return K.InstanceChatCommand(message), message
 end
 function K.Send(mapID, pointID, kind, count, useInstanceMacro)
     if not K.BGEnabled(mapID, "enabled") then return end
@@ -180,6 +194,7 @@ function K.SetDemo(enabled, mapID)
         return false
     end
     K.StopEffects()
+    K.HideInstanceChatDraft()
     if K.warCryMenu then K.warCryMenu:Hide() end
     K.demo = enabled
     K.demoMap = mapID
@@ -214,6 +229,8 @@ local function status()
     K.Print("Version " .. K.version .. "; client " .. tostring(version) .. " (" .. tostring(build) .. "), interface " .. tostring(interface))
     K.Print("Mode: " .. (K.demo and "SIMULATION" or "LIVE") .. "; BG map: " .. tostring(K.CurrentMap()) .. "; communication: " .. tostring(K.registered))
     K.Print("Sync: " .. route() .. "; submitted=" .. K.sync.submitted .. "; received=" .. K.sync.received .. "; failed=" .. K.sync.failures .. "; client blocked=" .. tostring(K.SyncRestricted()))
+    local chatLocked = chatMessagingLockdown()
+    K.Print("Chat lockdown: " .. (chatLocked == nil and "unavailable" or tostring(chatLocked)) .. ".")
     if K.sync.lastSender then K.Print("Last shared report: " .. K.sync.lastSender .. " (" .. math.floor(GetTime()-K.sync.lastReceived) .. "s ago).") end
     if K.lastChat then K.Print("Last chat call: " .. K.lastChat .. ".") end
     K.Print(K.RankStatus())

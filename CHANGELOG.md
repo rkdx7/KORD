@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.30
+
+- Show a copyable instance-chat draft outside combat when WoW rejects both automatic send methods. **Open chat** is optional and preserves an already active chat entry. `/kord status` now reports the client's chat lockdown state.
+
 ## 1.0.29
 
 - Shorten the two Frostwolf tower labels to **East Tower** and **West Tower** in Alterac Valley's Battlefield panel.

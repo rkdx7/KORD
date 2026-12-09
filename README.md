@@ -20,7 +20,7 @@ Battleground chat announcements can reach teammates without KORD. Outside combat
 
 Open `/kord` for Settings and the in-game Guide, or `/kord test` for a local preview.
 
-Current version **1.0.29** · [Changelog](CHANGELOG.md)
+Current version **1.0.30** · [Changelog](CHANGELOG.md)
 
 ## Signal settings
 
@@ -101,7 +101,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.29.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.30.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.
@@ -117,4 +117,6 @@ KORD broadcasts new manual reports to teammates in the same battleground group u
 
 Use `/kord status` on both clients to inspect submitted, accepted received and failed message counts, the last sender and any reported client restriction. Submitted is not a delivery acknowledgment. Muted senders, duplicates, outsiders and reports for another map are rejected. Simulation sends nothing. There is no replay of earlier reports for players who join or reload later.
 
-Actual client delivery must be tested with two updated KORD installations in the same BG. Outside combat, KORD tries the instance-chat macro first. If WoW reports that the macro was blocked, KORD retries once through the chat API using the same message. If both methods fail or the player is in combat, KORD shows a local error. Addon synchronization is handled separately. **Cries** and **Tactics** submit a nearby yell on click. Use `/kord status` to see the last chat channel and whether the API fallback was used. A submitted call does not confirm delivery. [Blizzard's generated API documentation mirror](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua)
+Outside combat, KORD tries the instance-chat macro first and retries once through the chat API if WoW reports a block. If both attempts fail, KORD shows the message in its own window. Click **Open chat**, then press Enter to send the draft yourself. If chat is already active, use **Select text** to copy the message. In combat, KORD shows a local error. `/kord status` shows the last attempt and whether the client reports chat lockdown. [WoW Forever chat API documentation](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua)
+
+Addon synchronization is handled separately. **Cries** and **Tactics** submit a nearby yell on click. Actual chat and synchronization delivery still require a test in a live battleground.

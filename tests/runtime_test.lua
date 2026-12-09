@@ -681,18 +681,31 @@ do
     end
     clickMacro(signal, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
     assert(chatCalls == 2 and K.lastChat == 'INSTANCE_CHAT blocked by WoW (ADDON_ACTION_FORBIDDEN) (API fallback)')
-    assert(printed[#printed]:find('through both the macro and the WoW API', 1, true))
+    local draft = K.instanceChatDraft
+    assert(draft:IsShown() and draft.input:GetText() == '/instance [KORD] Mine: clear')
+    local existingChat, openedMessage = {}, nil
+    ChatFrameUtil = {
+        GetActiveWindow = function() return existingChat end,
+        OpenChat = function(message) openedMessage = message end,
+    }
+    assert(openedMessage == nil)
+    draft.openChat.scripts.OnClick()
+    assert(draft:IsShown() and openedMessage == nil, 'an active chat draft must be preserved')
+    existingChat = nil
+    draft.openChat.scripts.OnClick()
+    assert(not draft:IsShown() and openedMessage == '/instance [KORD] Mine: clear' and chatCalls == 2)
+    ChatFrameUtil = nil
     clickMacro(signal, function()
         inCombat = true
         event('ADDON_ACTION_BLOCKED', 'KORD')
     end)
-    assert(chatCalls == 2 and K.lastChat == 'INSTANCE_CHAT unavailable in combat')
+    assert(chatCalls == 2 and K.lastChat == 'INSTANCE_CHAT unavailable in combat' and not draft:IsShown())
     inCombat = false
     SLASH_INSTANCE_CHAT1 = nil
     C_ChatInfo.SendChatMessage = nil
     K.db.chat = false
     K.live = originalLive
-    print('PASS instance-chat fallback: exact text, one report, blocked API and combat gating')
+    print('PASS instance-chat fallback: one report, exact manual draft, active chat preservation and combat gating')
 end
 
 -- Preview must select AV even when the map opens on another zone and live POIs are unavailable.
@@ -1229,6 +1242,10 @@ do
     calloutToggle.scripts.OnClick()
     C_ChatInfo.SendChatMessage = function() return false end
     local blockedJoke = clickMacro(panel.joke, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
+    local draft = K.instanceChatDraft
+    assert(draft:IsShown() and draft.input:GetText() == blockedJoke)
+    event('PLAYER_REGEN_DISABLED')
+    assert(not draft:IsShown())
     local fallbackJoke
     C_ChatInfo.SendChatMessage = function(message, channel)
         assert(channel == 'INSTANCE_CHAT')

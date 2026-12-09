@@ -90,6 +90,59 @@ local function window(name, title, width, height)
     f:Hide()
     return f
 end
+function K.HideInstanceChatDraft()
+    if K.instanceChatDraft then K.instanceChatDraft:Hide() end
+end
+function K.ShowInstanceChatDraft(message)
+    local mapID = K.CurrentMap()
+    if not mapID or K.demo or InCombatLockdown() then return false end
+    local f = K.instanceChatDraft
+    if not f then
+        f = window("KORDInstanceChatDraft", "KORD / Instance chat", 402, 148)
+        K.instanceChatDraft = f
+        f.hint = label(f, "", 16, -55, "GameFontHighlightSmall")
+        local input = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+        f.input = input
+        input:SetSize(364, 26)
+        input:SetPoint("TOPLEFT", 20, -76)
+        input:SetAutoFocus(false)
+        input:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+        input:SetScript("OnEscapePressed", K.HideInstanceChatDraft)
+        input:SetScript("OnTextChanged", function(self, edited)
+            if edited then self:SetText(f.command); self:HighlightText() end
+        end)
+        f.openChat = button(f, "Open chat", 16, -110, 178, function()
+            if K.demo or InCombatLockdown() or f.mapID ~= K.CurrentMap() then f:Hide(); return end
+            local activeChat = ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow
+            local openChat = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
+            local ok, active
+            if activeChat then ok, active = pcall(activeChat) end
+            if ok and not active and openChat and pcall(openChat, f.command, DEFAULT_CHAT_FRAME) then
+                f:Hide()
+                K.Print("Press Enter to send the instance chat message.")
+            else
+                f.hint:SetText("Copy the message and paste it into instance chat.")
+            end
+        end)
+        f.selectText = button(f, "Select text", 202, -110, 184, function()
+            input:SetFocus()
+            input:HighlightText()
+            f.hint:SetText("Copy the selected text and paste it into instance chat.")
+        end)
+        f:HookScript("OnHide", function() input:ClearFocus() end)
+        f:RegisterEvent("PLAYER_ENTERING_WORLD")
+        f:RegisterEvent("PLAYER_REGEN_DISABLED")
+        f:SetScript("OnEvent", function(self, event)
+            if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_DISABLED" then self:Hide() end
+        end)
+    end
+    f.mapID, f.command = mapID, K.InstanceChatCommand(message)
+    f.input:SetText(f.command)
+    f.hint:SetText("Auto-send blocked. Open chat and press Enter to send.")
+    f:Show()
+    f:Raise()
+    return true
+end
 K.pins = {}
 function K.StopEffects()
     for _, pin in ipairs(K.pins) do
@@ -270,6 +323,7 @@ local function refreshBattlegroundToggle(mapID)
         if K.demo and K.demoMap == mapID then
             K.SetDemo(false)
         elseif current and not K.demo then
+            K.HideInstanceChatDraft()
             K.ResetCaptures()
             K.StopEffects()
         end
