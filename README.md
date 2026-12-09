@@ -12,7 +12,7 @@ KORD supports **Warsong Gulch, Arathi Basin, Alterac Valley, and Darkspear Islan
 
 - **Report enemies and call for backup.** Send an enemy count, request a specific number of defenders or reinforcements, or mark the area clear with **Clean**. Teammates can respond with **On my way**.
 - **Set the next move.** Mark a priority target, tell the team to avoid an objective, or pick a spot to regroup. Send a private move, attack, or defend order by clicking a teammate on the map or opening `/kord orders`.
-- **Act from the compact Nearby signal panel.** Report enemies as you approach an objective. Use faction-aware flag calls in Warsong Gulch and Darkspear Islands. While waiting for the match, greet the team, send a pep talk, or share a random WoW joke.
+- **Act from the compact Nearby signal panel.** Report enemies as you approach an objective. Use faction-aware flag calls in Warsong Gulch and Darkspear Islands. While waiting for the match, greet the team using **Hello team!**.
 - **Track objectives at a glance.** See faction ownership and capture countdowns above objective icons when timing data is available. The list below the icons stays focused on active signals. In Alterac Valley, announce tower and bunker destruction timers by faction.
 - **Customize your interface.** Move or collapse the Battlefield panel, adjust map markers and alerts, mute individual KORD senders, and send nearby calls from **Cries** and **Tactics**.
 
@@ -20,7 +20,7 @@ Battleground chat announcements can reach teammates without KORD. Outside combat
 
 Open `/kord` for Settings and the in-game Guide, or `/kord test` for a local preview.
 
-Current version **1.0.32** · [Changelog](CHANGELOG.md)
+Current version **1.0.33** · [Changelog](CHANGELOG.md)
 
 ## Signal settings
 
@@ -100,7 +100,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate consecutive reports, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.32.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate consecutive reports, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.33.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.

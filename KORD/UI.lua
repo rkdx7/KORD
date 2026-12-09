@@ -224,7 +224,7 @@ local guideSections = {
     { "Share signals with your team",
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
         "The Nearby signal panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the header to move the panel. Turn it off in Settings > General.",
-        "Before a battleground starts, click Hello team!, Rally team!, or Joke in the Nearby signal panel. Hover over a button to preview its message. Joke picks a fresh line after each send.",
+        "Before a battleground starts, click Hello team! in the Nearby signal panel. Hover over the button to preview your greeting.",
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
@@ -594,12 +594,6 @@ local function quickInstanceCall(message)
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     return true, K.PrepareInstanceChat(message)
 end
-local function flagCall(action)
-    local mapID = K.DisplayMap()
-    if not K.db.nearbySignals or (mapID ~= 1460 and mapID ~= 2524) then return end
-    local call = flagCallMessage(action, K.FlagPlayerFaction())
-    if call then return quickInstanceCall(K.FormatMessage(call)) end
-end
 local function isBattlegroundPreparing(mapID)
     if not mapID or K.demo then return false end
     local states = Enum and Enum.PvPMatchState
@@ -609,52 +603,34 @@ local function isBattlegroundPreparing(mapID)
     return ok and not (issecretvalue and issecretvalue(state)) and type(state) == "number"
         and (state == states.Waiting or state == states.StartUp)
 end
+local function flagCall(action)
+    local mapID = K.DisplayMap()
+    if not K.db.nearbySignals or (mapID ~= 1460 and mapID ~= 2524) then return end
+    if isBattlegroundPreparing(mapID) then return end
+    local call = flagCallMessage(action, K.FlagPlayerFaction())
+    if call then return quickInstanceCall(K.FormatMessage(call)) end
+end
 local greetings = {"Hello team!", "Hey everyone!", "Hey team!", "Hi all!", "Hey folks!", "Good to see you all!"}
-local rallyCalls = {
-    {"Let's make the spirit healer wonder where everybody went!", "Make the spirit healer miss us!"},
-    {"May our heals crit and their battle plan go on cooldown!", "May our heals crit and their plan miss!"},
-    {"Free victory dance lessons for anyone who plays the objective!", "Play objectives. Dance lessons after!"},
-    {"Stick together like we all clicked Follow on the same player!", "Pretend we're all on Follow!"},
-    {"Our secret strat is teamwork. Try not to leak it in /say!", "Secret strat: teamwork. Shh!"},
-    {"Let's win this before the mage table runs out of snacks!", "Win before the mage snacks run out!"},
-    {"If teamwork dropped loot, we'd all be rolling Need right now!", "Everyone roll Need on teamwork!"},
-}
-local jokes = {
-    {"My pet says it has a strategy. It's on Aggressive.", "Pet strat: Aggressive."},
-    {"I asked the spirit healer for a loyalty card. They said I already had one.", "Even the spirit healer knows me by name."},
-    {"Our mage made a table. We're officially a raid with catering.", "Mage table up. This raid has catering."},
-    {"I rolled Need on the strategy guide. It disenchanted into confidence.", "Disenchanted the strat guide into confidence."},
-    {"My minimap says we're all together. It has a great imagination.", "My minimap is an optimist."},
-    {"I put the plan in the guild bank. Turns out we all needed permission.", "Strat's in the guild bank. We need permission."},
-    {"Our rogue has a great opening line. Nobody ever sees it coming.", "A rogue's opening line? Nobody sees it coming."},
-    {"The healer asked me to stop breaking line of sight. I thought they meant with the enemy.", "Apparently I'm line-of-sighting the wrong team."},
-}
-local preMatchMap, greetingIndex, rallyIndex, jokeIndex, lastJokeIndex
+local preMatchMap, greetingIndex
 local function pickCall(count, previous)
     if not previous then return math.random(count) end
     local index = math.random(count - 1)
     return index >= previous and index + 1 or index
 end
-local function makePreMatchButton(panel, title, color, message, onSent)
-    local function preview(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(message(), 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end
-    local b
-    b = K.MakeChatButton(panel, title, 7, -22, 70, "INSTANCE_CHAT", function()
+local function makeGreetingButton(panel)
+    local b = K.MakeChatButton(panel, "Hello team!", 7, -22, 214, "INSTANCE_CHAT", function()
         local mapID = K.CurrentMap()
         if K.db.nearbySignals and mapID == preMatchMap and isBattlegroundPreparing(mapID) then
-            return quickInstanceCall(message())
+            return quickInstanceCall(greetings[greetingIndex])
         end
-    end, function()
-        if not onSent then return end
-        onSent()
-        if GameTooltip:IsOwned(b) then preview(b) end
     end)
     b:SetHeight(23)
-    b.caption:SetTextColor(unpack(color))
-    b:HookScript("OnEnter", preview)
+    b.caption:SetTextColor(unpack(colors.teal))
+    b:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(greetings[greetingIndex], 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
     b:HookScript("OnLeave", function() GameTooltip:Hide() end)
     b:Hide()
     return b
@@ -754,23 +730,7 @@ local function buildNearbySignal()
     calls.Get.caption:SetTextColor(unpack(colors.gold))
     calls:Hide()
 
-    panel.greeting = makePreMatchButton(panel, "Hello team!", colors.teal, function()
-        return greetings[greetingIndex]
-    end)
-    panel.motivation = makePreMatchButton(panel, "Rally team!", colors.gold, function()
-        return K.FormatMessage(K.CalloutText(unpack(rallyCalls[rallyIndex])))
-    end)
-    panel.joke = makePreMatchButton(panel, "Joke", colors.teal, function()
-        return K.FormatMessage(K.CalloutText(unpack(jokes[jokeIndex])))
-    end, function()
-        lastJokeIndex = jokeIndex
-        jokeIndex = pickCall(#jokes, lastJokeIndex)
-    end)
-    panel.motivation:ClearAllPoints()
-    panel.motivation:SetPoint("LEFT", panel.greeting, "RIGHT", 2, 0)
-    panel.joke:ClearAllPoints()
-    panel.joke:SetPoint("LEFT", panel.motivation, "RIGHT", 2, 0)
-    panel.preMatchButtons = {panel.greeting, panel.motivation, panel.joke}
+    panel.greeting = makeGreetingButton(panel)
     return panel
 end
 local function usableNumber(value)
@@ -831,22 +791,20 @@ function K.RefreshNearbySignal()
     local waitingMap = isBattlegroundPreparing(displayMap) and displayMap or nil
     if waitingMap and waitingMap ~= preMatchMap then
         greetingIndex = pickCall(#greetings, greetingIndex)
-        rallyIndex = pickCall(#rallyCalls, rallyIndex)
-        jokeIndex = pickCall(#jokes, lastJokeIndex)
     end
     preMatchMap = waitingMap
     local mapID = K.db.nearbySignals and displayMap
     local preparing = mapID and waitingMap ~= nil
-    local flagHeading = mapID == 1460 and warsongFlagHeading()
+    local flagHeading = not preparing and mapID == 1460 and warsongFlagHeading()
     local flagReady
-    if mapID == 2524 then
+    if not preparing and mapID == 2524 then
         local state, carrier = K.DarkspearFlagStatus()
         flagReady = state == "Ready"
         if flagReady then flagHeading = "Center flag available"
         elseif state == "Taken" then flagHeading = carrier .. " has the flag" end
     end
     local faction = flagHeading and K.FlagPlayerFaction()
-    local showEnemies = mapID and not K.demo and (mapID ~= 1460 or flagHeading)
+    local showEnemies = mapID and not preparing and not K.demo and (mapID ~= 1460 or flagHeading)
     local point = showEnemies and nearbyObjectiveByPosition(mapID, panel and panel.mapID == mapID and panel.point) or nil
     if showEnemies and not point then
         local subzone = readLocationName(GetSubZoneText)
@@ -859,7 +817,9 @@ function K.RefreshNearbySignal()
     if not point and not flagHeading and not preparing then
         if panel then
             panel.mapID, panel.point = nil, nil
-            for _, b in ipairs(panel.preMatchButtons) do b:Hide() end
+            panel.greeting:Hide()
+            panel.flagCalls:Hide()
+            panel.flagCalls.Get:Hide()
             panel:Hide()
         end
         return
@@ -896,13 +856,10 @@ function K.RefreshNearbySignal()
         offset = offset + 25
     else
         panel.flagCalls:Hide()
+        panel.flagCalls.Get:Hide()
     end
-    if preparing then
-        panel.greeting:ClearAllPoints()
-        panel.greeting:SetPoint("TOPLEFT", 7, -offset)
-        offset = offset + 25
-    end
-    for _, b in ipairs(panel.preMatchButtons) do b:SetShown(preparing == true) end
+    if preparing then offset = offset + 25 end
+    panel.greeting:SetShown(preparing == true)
     panel:SetHeight(offset + 4)
     panel:Show()
 end

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.33
+
+- Show only **Hello team!** in the Nearby signal panel before a battleground starts. In Darkspear Islands, **Get the Flag** appears once the match starts and the flag is available.
+
 ## 1.0.32
 
 - Remove KORD’s ten-announcement limit from chat actions and from outgoing and incoming battleground reports. Muted senders and duplicate report IDs are still filtered.

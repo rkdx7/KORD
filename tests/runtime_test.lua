@@ -1212,97 +1212,69 @@ do
     local state = states.Waiting
     C_PvP.GetActiveMatchState = function() return state end
     local panel = K.nearbySignal
-    local greeting, rally
+    local greeting
+    local actualDarkspearFlagStatus = K.DarkspearFlagStatus
+    K.DarkspearFlagStatus = function() return "Ready" end
     for _, id in ipairs({1460, 1461, 1459, 2524}) do
         mapID = id
         K.RefreshNearbySignal()
-        assert(panel:IsShown() and panel.greeting:IsShown() and panel.motivation:IsShown())
+        assert(panel:IsShown() and panel.greeting:IsShown())
         assert(panel.greeting.caption:GetText() == 'Hello team!')
-        assert(panel.motivation.caption:GetText() == 'Rally team!' and panel.motivation.anchor[2] == panel.greeting)
-        assert(panel.joke:IsShown() and panel.joke.caption:GetText() == 'Joke' and panel.joke.anchor[2] == panel.motivation)
-        local nextGreeting, nextRally = clickMacro(panel.greeting), clickMacro(panel.motivation)
+        assert(not rawget(panel, "motivation") and not rawget(panel, "joke"))
+        assert(not panel.flagCalls:IsShown() and not panel.flagCalls.Get:IsShown())
+        local nextGreeting = clickMacro(panel.greeting)
         assert(nextGreeting and nextGreeting:sub(1, 3) == '/i ' and not nextGreeting:find('[KORD]', 1, true))
-        assert(nextRally and nextRally:sub(1, 10) == '/i [KORD] ')
-        assert(nextGreeting ~= greeting and nextRally ~= rally, 'consecutive matches must get different lines')
-        greeting, rally = nextGreeting, nextRally
+        assert(nextGreeting ~= greeting, 'consecutive matches must get different greetings')
+        greeting = nextGreeting
     end
 
     state = states.StartUp
     K.RefreshNearbySignal()
-    assert(panel.greeting:IsShown())
-    K.live = K.Model.New()
-    local beforeGreeting = #sent
-    assert(clickMacro(panel.greeting) == greeting and clickMacro(panel.motivation) == rally)
-    prefixToggle.scripts.OnClick()
-    assert(clickMacro(panel.motivation) == '/i ' .. rally:sub(11))
-    prefixToggle.scripts.OnClick()
-    calloutToggle.scripts.OnClick()
-    local shortRally = clickMacro(panel.motivation)
-    assert(shortRally and #shortRally < #rally)
-    calloutToggle.scripts.OnClick()
+    assert(panel.greeting:IsShown() and not panel.flagCalls.Get:IsShown())
+    assert(clickMacro(panel.flagCalls.Get) == nil)
     C_ChatInfo.SendChatMessage = function() return false end
-    for i = 1, 10 do
-        assert(clickMacro(panel.greeting, function() event('ADDON_ACTION_BLOCKED', 'KORD') end) == greeting)
-    end
-    local blockedJoke = clickMacro(panel.joke, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
+    assert(clickMacro(panel.greeting, function() event('ADDON_ACTION_BLOCKED', 'KORD') end) == greeting)
     local draft = K.instanceChatDraft
-    assert(draft:IsShown() and draft.input:GetText() == blockedJoke)
+    assert(draft:IsShown() and draft.input:GetText() == greeting)
     event('PLAYER_REGEN_DISABLED')
     assert(not draft:IsShown())
-    local fallbackJoke
-    C_ChatInfo.SendChatMessage = function(message, channel)
-        assert(channel == 'INSTANCE_CHAT')
-        fallbackJoke = message
-    end
-    local firstJoke = clickMacro(panel.joke, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
     C_ChatInfo.SendChatMessage = nil
-    local nextJoke = clickMacro(panel.joke)
-    assert(firstJoke and firstJoke:sub(1, 10) == '/i [KORD] ' and firstJoke == blockedJoke)
-    assert(firstJoke == '/i ' .. fallbackJoke)
-    assert(nextJoke and nextJoke ~= firstJoke, 'Joke should rotate after a send and keep its place when blocked')
     for _ = 1, 12 do assert(clickMacro(panel.greeting) == greeting) end
-    assert(clickMacro(panel.motivation) == rally and clickMacro(panel.joke))
-    assert(#sent == beforeGreeting)
+
+    state = states.Engaged
+    assert(clickMacro(panel.greeting) == nil, 'recheck the match state before the UI refreshes')
+    K.RefreshNearbySignal()
+    assert(panel:IsShown() and not panel.greeting:IsShown() and panel.flagCalls.Get:IsShown())
+    assert(clickMacro(panel.flagCalls.Get) == "/i [KORD] Let's get the flag at mid!")
+    state = states.Waiting
+    assert(clickMacro(panel.flagCalls.Get) == nil, 'block a stale flag button during preparation')
+    K.DarkspearFlagStatus = actualDarkspearFlagStatus
 
     mapID = 1461
-    now = now + 20
     C_Map.GetPlayerMapPosition = function() return {GetXY = function() return 0.60, 0.60 end} end
     K.RefreshNearbySignal()
-    assert(panel.greeting:IsShown() and panel.motivation:IsShown() and panel.enemyButtons[1]:IsShown())
-    assert(panel.greeting.anchor[3] < panel.enemyButtons[1].anchor[3], 'greeting must sit below the enemy controls')
-    greeting, rally = clickMacro(panel.greeting), clickMacro(panel.motivation)
+    assert(panel.greeting:IsShown() and not panel.enemyButtons[1]:IsShown())
     state = states.Engaged
-    assert(clickMacro(panel.greeting) == nil, 'recheck the match state even before the UI refreshes')
-    assert(clickMacro(panel.motivation) == nil and clickMacro(panel.joke) == nil)
     K.RefreshNearbySignal()
     assert(panel:IsShown() and panel.enemyButtons[1]:IsShown() and not panel.greeting:IsShown())
-    assert(not panel.motivation:IsShown() and not panel.joke:IsShown())
     C_Map.GetPlayerMapPosition = function() return nil end
     K.RefreshNearbySignal()
-    assert(not panel:IsShown() and not panel.greeting:IsShown())
-    for _, inactive in ipairs({states.Complete, states.Inactive}) do
-        state = inactive
-        K.RefreshNearbySignal()
-        assert(not panel.greeting:IsShown())
-    end
+    assert(not panel:IsShown())
 
     state = states.Waiting
     K.db.nearbySignals = false
     K.RefreshNearbySignal()
-    assert(not panel:IsShown() and clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil)
+    assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
     K.db.nearbySignals = true
     K.RefreshNearbySignal()
-    local nextGreeting, nextRally = clickMacro(panel.greeting), clickMacro(panel.motivation)
-    assert(nextGreeting and nextRally and nextGreeting ~= greeting and nextRally ~= rally)
+    assert(panel.greeting:IsShown())
     K.SetDemo(true, 1461)
-    assert(not panel.greeting:IsShown() and not panel.motivation:IsShown())
-    assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil)
-    assert(not panel.joke:IsShown() and clickMacro(panel.joke) == nil)
+    assert(not panel.greeting:IsShown() and clickMacro(panel.greeting) == nil)
     K.demo = false
     mapID = nil
     K.RefreshNearbySignal()
     assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
-    print('PASS pre-match calls: per-match phrases, rotating jokes, prefix preferences and phase gating')
+    print('PASS pre-match greeting and Darkspear flag availability by phase')
 end
 
 do

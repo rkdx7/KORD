@@ -112,9 +112,7 @@ Verify the Bases icons appear above requests inside the movable battlefield pane
 
 ## Pre-match greeting
 
-Before each battleground opens, hover over **Hello team!** and **Rally team!** in the Nearby signal panel. Verify each button sends its previewed line, stays stable until the start, and picks a different line in the next match. Greetings always skip the prefix. Rally calls follow both message settings. Both buttons disappear when the match starts and respect the Nearby signal panel setting. [Blizzard PvP API documentation](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua)
-
-Check that **Joke** previews the next joke, sends it on click, and picks a different one after the send. It disappears at match start.
+Before each battleground opens, verify that **Hello team!** is the only action in the Nearby signal panel. The tooltip previews a greeting that stays stable until the start and skips the prefix. The button disappears at match start and respects the Nearby signal panel setting. In Darkspear Islands, verify that **Get the Flag** only appears after the match starts and the flag is available.
 
 ## Capture emblem animation
 
