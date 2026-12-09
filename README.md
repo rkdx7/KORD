@@ -20,7 +20,7 @@ Battleground chat announcements can reach teammates without KORD. Outside combat
 
 Open `/kord` for Settings and the in-game Guide, or `/kord test` for a local preview.
 
-Current version **1.0.31** · [Changelog](CHANGELOG.md)
+Current version **1.0.32** · [Changelog](CHANGELOG.md)
 
 ## Signal settings
 
@@ -30,9 +30,8 @@ Current version **1.0.31** · [Changelog](CHANGELOG.md)
 - Click a map point, a Bases icon in the battlefield panel, or `/kord objectives` to report 1, 2, 3, 4, 5 or 10 enemies or requested reinforcements.
 - **Set priority target** marks one objective in gold for 120 seconds. Everyone can set it; the latest accepted target replaces the previous one.
 - **Defend this base** requests 1, 2, 3, 4, 5 or 10 defenders, independently of enemy counts and general help. Help and defense requests expire independently 60 seconds after the latest accepted request of the same kind at that base. Expiration removes the request without sending Clean.
-- Target and defense share the same anti-spam quota and mute rules. Both players need this updated addon to see these new map signals.
+- Target and defense respect the same mute rules. Both players need this updated addon to see these new map signals.
 - **Clean** resets the enemy report to zero; reinforcement requests remain independent.
-- Ten announcements per player per rolling twenty seconds, including Clean. No queue.
 - Enemy reports expire after 30 seconds by default (configurable to 60 or 120); the KORD icon indicates no recent enemy report; green `0` indicates a reported clear zone.
 - Latest received report wins per objective and report category; counts are not added together.
 - **Settings → Muted Players** persists local mute/unmute across sessions. Muted senders cannot update your map or trigger KORD notifications. This does not hide their ordinary game chat.
@@ -47,7 +46,7 @@ Current version **1.0.31** · [Changelog](CHANGELOG.md)
 - **Settings → Map & capture options** controls marker size (24/32/40), Edit positions, a one-time 10-second capture warning and its optional sound. Drag map markers while editing, then lock them. Positions are saved per map; edits do not change objective IDs used in messages.
 - Base emblems appear on the map and in the Bases section at the top of the battlefield panel. Full original color means controlled; half color / half grayscale means the displayed faction is capturing. A right-to-left sweep loops during capture: blue for Alliance, red for Horde. It respects Settings → Animations and indicates activity, not remaining time. Tooltips state the faction and whether it is ours or the enemy. KORD's logo means state unavailable/neutral, not friendly ownership. Clean only clears a manual enemy count.
 - Enemy counts retain their square with a small faction badge. The Bases section can open a report panel with the world map closed.
-- All participants should install this version to use volunteer responses and cancellations. Ten-announcement quotas apply to these actions too.
+- All participants should install this version to use volunteer responses and cancellations.
 
 ## Private player orders
 
@@ -55,7 +54,7 @@ Left-click a teammate's native world-map dot to open **Private orders**. If seve
 
 **Include current intel** adds fresh manual enemy/attack reports and known faction/capture information. Turn it off for a simple instruction. Estimated times retain `~`; unknown times are stated explicitly. Example: `[KORD] Please defend Farm. Under attack. 4 enemies reported. Horde capturing in ~12s.`
 
-Whispers require a current group member and the current supported battleground. They share the ten-announcement/20-second quota, are never queued, and require no KORD installation on the recipient. Simulation prints locally without sending. Native right-click behavior is preserved. Actual map hit detection, combat compatibility and whisper delivery still need client validation; `/kord orders` is the fallback if native dots are unavailable.
+Whispers require a current group member and the current supported battleground. Recipients can read them without installing KORD. Simulation prints locally without sending. Native right-click behavior is preserved. Actual map hit detection, combat compatibility and whisper delivery still need client validation; `/kord orders` is the fallback if native dots are unavailable.
 
 ## Capture countdowns
 
@@ -101,7 +100,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate rate limits, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.31.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate consecutive reports, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.32.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.

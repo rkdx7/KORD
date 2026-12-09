@@ -67,12 +67,9 @@ function K.SendOrder(identity,mapID,pointID,verb,withIntel,useWhisperMacro)
     local message=K.OrderMessage(mapID,pointID,verb,withIntel)
     if not message or #message>255 then K.Print("Select a valid objective and action."); return false end
     if K.demo then
-        local allowed, delay = K.Model.Allow(K.sim, K.Self(), GetTime())
-        if not allowed then K.Print(K.RateLimitMessage(delay)); return false end
         K.Print("[SIMULATION whisper to " .. recipient.name .. "] " .. message)
         return true
     end
-    if not K.CheckChatQuota() then return false end
     -- Explicit click only. No addon packets, broadcast, queue or automatic retry.
     if useWhisperMacro then
         return true, (SLASH_WHISPER1 or "/w") .. " " .. recipient.name .. " " .. message
@@ -81,7 +78,6 @@ function K.SendOrder(identity,mapID,pointID,verb,withIntel,useWhisperMacro)
         K.Print("Whisper could not be sent. Check /kord status.")
         return false
     end
-    K.CountChatSubmission()
     K.Print("Whisper submitted to " .. recipient.name .. ".")
     return true
 end
@@ -139,7 +135,7 @@ function K.OpenOrders(preselected, candidates)
             return K.SendOrder(f.selectedIdentity, f.mapID, f.pointID, f.verb, f.withIntel, true)
         end, function() f:Hide() end)
         K.MakeButton(f,"Cancel",240,-516,210,function() f:Hide() end)
-        K.MakeLabel(f,"Private message / English / 10 announcements per 20s",18,-555,"GameFontHighlightSmall")
+        K.MakeLabel(f,"Private message / English",18,-555,"GameFontHighlightSmall")
     end
     local f=K.orders
     f.mapID=mapID; f.pointID=false; f.selectedIdentity=false; f.selectedName=false

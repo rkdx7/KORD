@@ -12,11 +12,11 @@ No real-client checks have been completed yet. Record client version, addons ena
 6. Check resized and zoomed maps, with OpenMap enabled and disabled. Ensure native map clicks and controls still work. Check combat restrictions in game.
 7. Close a panel with its close button or Escape. Change maps: stale objective panels must close.
 
-## Counts, expiry and anti-spam
+## Counts and expiry
 
 1. Submit an enemy report, then a reinforcement request. Verify both values are retained.
 2. Press Clean: enemies become Clear, while the reinforcement request remains.
-3. Attempt eleven announcements within twenty seconds. Only ten succeed; the eleventh displays a wait time. No delayed announcement should appear.
+3. In simulation, submit eleven distinct reports within twenty seconds and verify that the last one updates the objective.
 4. Wait for report expiry. The count is replaced by the KORD icon, never automatically by zero or Clear.
 5. Change enemy report lifetime and submit a new enemy report. Confirm the new lifetime applies only to enemy reports. Help and defense requests expire after 60 seconds, targets after 120 seconds.
 
@@ -27,7 +27,7 @@ No real-client checks have been completed yet. Record client version, addons ena
 3. Enable sound on B and verify it once. Disable visual alerts and verify map state still updates.
 4. B mutes A using their full Player-Realm name. A's enemy, Clean and reinforcement reports must not update B's map or trigger KORD alerts. Previously visible reports from A are removed. Normal game chat is unaffected.
 5. Reload B's UI: the mute must persist. Unmute A and verify a new report is accepted.
-6. Test independent quotas for A and B, and two conflicting reports for the same point: last received value wins rather than summing counts.
+6. Send conflicting reports from A and B for the same point: last received value wins rather than summing counts.
 7. Leave and rejoin: old match reports must disappear. A report for a different map or a non-group sender must not be accepted.
 
 ## Outstanding scope
@@ -50,7 +50,7 @@ No real-client checks have been completed yet. Record client version, addons ena
 
 - Click a base and choose Set priority target: verify the gold TARGET label and English announcement. Set another base: only the new one remains the target. It expires after 120 seconds.
 - Use Defend this base: verify the selected defender count in the chat and map. Enemy reports, general help and Clean must not erase the defense request.
-- Test both actions from a muted teammate, after exhausting the ten-message quota and in local simulation.
+- Test both actions from a muted teammate and in local simulation.
 - Both clients must run the updated build to display these new signals.
 
 - Submit help and defense requests, refresh one after 40 seconds: the untouched request disappears at 60 seconds, the refreshed one at 100 seconds. Confirm no automatic Clean message and no change to enemy counts or target.
@@ -88,7 +88,7 @@ No real-client checks have been completed yet. Record client version, addons ena
 ## 0.2 coordination acceptance
 
 1. With two updated clients, request Help and Defend separately. Respond On my way twice: only one volunteer per player counts. Withdraw and verify the count decreases.
-2. Only the requester can cancel. Renew a request, then test a delayed response to its old token: reject it. Check expiry, mute and the shared ten-message quota.
+2. Only the requester can cancel. Renew a request, then test a delayed response to its old token: reject it. Check expiry and mute.
 3. Check Incoming, Under attack and flag callouts (only WSG/Darkspear). These are manual reports.
 4. Check full-color faction emblems on controlled bases, half-color contested emblems and the explicit friendly/enemy tooltip. Check the overview below the minimap with the map closed. Enemy count squares and faction badges must coexist.
 5. Edit a marker, lock it, reload; verify saved position and size. Test with OpenMap zoom and UI scaling.
@@ -101,7 +101,7 @@ No real-client checks have been completed yet. Record client version, addons ena
 1. In a supported BG, left-click a teammate's world-map dot. Verify their identity and select a base, then Move to, Attack or Defend. For overlapping dots, require an explicit recipient choice. Native right-click must still work.
 2. Check the preview and Send whisper with a consenting teammate. Only that player receives an English `[KORD]` message; no battleground broadcast or addon packet is sent. Check same-realm and cross-realm names, with and without KORD installed on the recipient.
 3. Toggle Include current intel. Fresh enemy reports, Under attack and capture information should appear only when enabled. Expired reports disappear; unknown capture time must never become a fabricated countdown or ownership claim.
-4. Mix whispers and public reports: only ten announcements per twenty seconds. Check offline/left-group recipients and game chat rejection; never retry automatically or redirect to a new player occupying the old raid slot.
+4. Mix whispers and public reports. Check offline/left-group recipients and game chat rejection; never retry automatically or redirect to a new player occupying the old raid slot.
 5. Test `/kord orders`, the Settings entry, simulation (no real MP), leaving BG and closing with Escape. Check long player names, scroll lists, combat, UI scaling and OpenMap enabled/disabled.
 
 Native map integration reference: [Blizzard GroupMembersDataProvider source mirror](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_SharedMapDataProviders/GroupMembersDataProvider.lua). Availability in the Forever build remains an in-game acceptance check.
@@ -114,7 +114,7 @@ Verify the Bases icons appear above requests inside the movable battlefield pane
 
 Before each battleground opens, hover over **Hello team!** and **Rally team!** in the Nearby signal panel. Verify each button sends its previewed line, stays stable until the start, and picks a different line in the next match. Greetings always skip the prefix. Rally calls follow both message settings. Both buttons disappear when the match starts and respect the Nearby signal panel setting. [Blizzard PvP API documentation](https://github.com/Gethe/wow-ui-source/blob/live/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua)
 
-Check that **Joke** previews the next joke, sends it on click, and picks a different one after the send. It shares the chat limit and disappears at match start.
+Check that **Joke** previews the next joke, sends it on click, and picks a different one after the send. It disappears at match start.
 
 ## Capture emblem animation
 

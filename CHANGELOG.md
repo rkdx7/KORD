@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.32
+
+- Remove KORD’s ten-announcement limit from chat actions and from outgoing and incoming battleground reports. Muted senders and duplicate report IDs are still filtered.
+
 ## 1.0.31
 
 - Rejected chat-only actions, including greetings, war cries and whispers, no longer use up the ten-announcement allowance. An accepted objective report still counts once across local updates, sync and chat.

@@ -70,19 +70,6 @@ local function chatMessagingLockdown()
         return restricted
     end
 end
--- Chat-only actions check before the click and consume a slot once submitted.
--- Objective reports already consume their slot when applied to the local model.
-function K.CheckChatQuota()
-    local allowed, delay = M.Allow(K.live, K.Self(), GetTime(), true)
-    if not allowed then
-        K.lastChat = "KORD rate limit: wait " .. delay .. "s"
-        K.Print(K.RateLimitMessage(delay))
-    end
-    return allowed
-end
-function K.CountChatSubmission()
-    M.Allow(K.live, K.Self(), GetTime())
-end
 local sendingChat, chatBlockEvent
 function K.BeginChatMacro()
     sendingChat, chatBlockEvent = true, nil
@@ -155,7 +142,7 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
     end
     local ok, reason = M.Apply(K.State(), report, K.Self(), GetTime(), nil, K.db.ttl)
     if not ok then
-        K.Print(type(reason) == "number" and K.RateLimitMessage(reason) or tostring(reason))
+        K.Print(reason)
         return
     end
     if K.demo then

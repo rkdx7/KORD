@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.31"
+K.version = "1.0.32"
 K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
@@ -82,7 +82,6 @@ K.text = {
     leavedefend = "%s: no longer on my way to defend",
     cancelhelp = "%s: help request cancelled",
     canceldefend = "%s: defense request cancelled",
-    wait = "Please wait %d seconds (10 announcements per 20 seconds).",
     noBG = "Live announcements require a supported battleground and its map.",
     demo = "SIMULATION - no messages are sent",
 }
@@ -111,9 +110,6 @@ K.shortSignals = {
 }
 function K.CalloutText(standard, short)
     return (K.db and K.db.shortCallouts and short) or standard
-end
-function K.RateLimitMessage(delay)
-    return string.format(K.CalloutText(K.text.wait, "Chat limit: wait %ds."), delay)
 end
 function K.FormatMessage(message, colored)
     if K.db and K.db.hideMessagePrefix then return message end

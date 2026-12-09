@@ -11,18 +11,7 @@ function M.Identity(name, realm)
     return name:lower()
 end
 function M.New()
-    return { reports = {}, rates = {}, seen = {}, responses = {} }
-end
-function M.Allow(state, sender, now, checkOnly)
-    local times = state.rates[sender] or {}
-    local active = {}
-    for _, at in ipairs(times) do
-        if now - at < 20 then active[#active + 1] = at end
-    end
-    state.rates[sender] = active
-    if #active >= 10 then return false, math.ceil(20 - (now - active[1])) end
-    if not checkOnly then active[#active + 1] = now end
-    return true
+    return { reports = {}, seen = {}, responses = {} }
 end
 function M.Valid(mapID, pointID, kind, count)
     if not K.Point(mapID, pointID) or not K.text[kind] or type(count) ~= "number" or count ~= math.floor(count) then return false end
@@ -73,8 +62,6 @@ function M.Apply(state, report, sender, now, muted, ttl)
     end
     local key = sender .. ":" .. report.serial
     if state.seen[key] then return false, "duplicate" end
-    local allowed, delay = M.Allow(state, sender, now)
-    if not allowed then return false, delay end
     state.seen[key] = now
     if action then
         local category, verb = action[1], action[2]
@@ -131,9 +118,6 @@ function M.Prune(state, now)
     end
     for id, at in pairs(state.seen) do
         if now - at >= 120 then state.seen[id] = nil end
-    end
-    for sender, times in pairs(state.rates) do
-        if #times == 0 or now - times[#times] >= 20 then state.rates[sender] = nil end
     end
 end
 function M.Mute(state, sender)

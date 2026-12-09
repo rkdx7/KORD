@@ -53,7 +53,6 @@ function K.MakeChatButton(parent, caption, x, y, width, channel, prepare, onAcce
         local accepted = self.chatAccepted
         if self.chatMacro then
             accepted = K.EndChatMacro(channel, self.chatMessage)
-            if accepted then K.CountChatSubmission() end
         end
         self.chatMessage = nil
         self:SetAttribute("macrotext1", nil)
@@ -229,7 +228,7 @@ local guideSections = {
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
-        "Current signals update for teammates using KORD. With Battleground chat enabled, clicking a signal also sends an announcement directly to team chat. KORD allows up to 10 announcements per player in 20 seconds." },
+        "Current signals update for teammates using KORD. With Battleground chat enabled, clicking a signal also sends an announcement directly to team chat." },
     { "Read the map and Battlefield panel",
         "Alliance objectives are blue, Horde objectives are red and neutral objectives are gray. A partly colored icon shows a capture in progress. Enable Animations for the capture sweep and signal effects.",
         "Capture countdowns appear above the objective icons in the Battlefield panel. A timer with ~ is an estimate. The icon switches to its final state when the game confirms the outcome.",
@@ -475,7 +474,6 @@ function K.BuildSettings()
     K.MakeChatButton(f,"Introduce KORD to team",20,-341,400,"INSTANCE_CHAT",function()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
         if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
-        if not K.CheckChatQuota() then return end
         local message = K.FormatMessage(K.CalloutText(
             "Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.",
             "Quick BG calls with KORD. Find it on CurseForge!"))
@@ -594,7 +592,6 @@ end
 local function quickInstanceCall(message)
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
-    if not K.CheckChatQuota() then return end
     return true, K.PrepareInstanceChat(message)
 end
 local function flagCall(action)

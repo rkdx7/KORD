@@ -443,9 +443,8 @@ assert(not K.OrderMessage(1461,'unknown','defend',true))
 local before=#sent
 assert(K.SendOrder('friend-realm',1461,'farm','defend',true))
 assert(#sent==before+1 and sent[#sent][2]=='WHISPER' and sent[#sent][4]=='Friend-Realm')
-for i=1,9 do assert(K.Model.Allow(K.live,K.Self(),now)) end
-assert(not K.SendOrder('friend-realm',1461,'farm','move',true))
-assert(#sent==before+1, 'whispers must share the ten-message budget')
+for i = 1, 10 do assert(K.SendOrder('friend-realm',1461,'farm','move',true)) end
+assert(#sent == before + 11, 'all eleven whispers must reach the chat API')
 assert(not K.SendOrder('stranger-realm',1461,'farm','attack',false))
 now=1031
 message=K.OrderMessage(1461,'farm','defend',true)
@@ -507,7 +506,7 @@ assert(not K.SendOrder('friend-realm',1461,'farm','defend',true))
 assert(clickMacro(K.orders.send) == nil)
 assert(#sent==before, 'raid token reuse must not redirect a whisper')
 UnitFullName=oldUnitFullName
-print('PASS private orders: precise intel, plain messages, whisper-only transport, shared quota, simulation, overlapping dots and roster revalidation')
+print('PASS private orders: precise intel, plain messages, whisper-only transport, simulation, overlapping dots and roster revalidation')
 
 
 -- Demo captures must complete, retain faction ownership and clear the HUD grace period.
@@ -673,7 +672,7 @@ do
     local signal = K.action.cleanButton
     assert(clickMacro(signal, function() event('ADDON_ACTION_BLOCKED', 'KORD') end) == '/instance [KORD] Mine: clear')
     assert(chatCalls == 1 and lastMessage == '[KORD] Mine: clear')
-    assert(#sent == before + 1 and sent[#sent][1] == 'KORD1' and #K.live.rates[K.Self()] == 1)
+    assert(#sent == before + 1 and sent[#sent][1] == 'KORD1')
 
     C_ChatInfo.SendChatMessage = function()
         chatCalls = chatCalls + 1
@@ -1242,11 +1241,9 @@ do
     assert(shortRally and #shortRally < #rally)
     calloutToggle.scripts.OnClick()
     C_ChatInfo.SendChatMessage = function() return false end
-    local quotaBefore = #K.live.rates[K.Self()]
     for i = 1, 10 do
         assert(clickMacro(panel.greeting, function() event('ADDON_ACTION_BLOCKED', 'KORD') end) == greeting)
     end
-    assert(#K.live.rates[K.Self()] == quotaBefore, 'ten rejected greetings must leave the shared budget available')
     local blockedJoke = clickMacro(panel.joke, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
     local draft = K.instanceChatDraft
     assert(draft:IsShown() and draft.input:GetText() == blockedJoke)
@@ -1263,8 +1260,8 @@ do
     assert(firstJoke and firstJoke:sub(1, 10) == '/i [KORD] ' and firstJoke == blockedJoke)
     assert(firstJoke == '/i ' .. fallbackJoke)
     assert(nextJoke and nextJoke ~= firstJoke, 'Joke should rotate after a send and keep its place when blocked')
-    for _ = 1, 4 do assert(clickMacro(panel.greeting) == greeting) end
-    assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil and clickMacro(panel.joke) == nil)
+    for _ = 1, 12 do assert(clickMacro(panel.greeting) == greeting) end
+    assert(clickMacro(panel.motivation) == rally and clickMacro(panel.joke))
     assert(#sent == beforeGreeting)
 
     mapID = 1461
@@ -1305,7 +1302,7 @@ do
     mapID = nil
     K.RefreshNearbySignal()
     assert(not panel:IsShown() and clickMacro(panel.greeting) == nil)
-    print('PASS pre-match calls: per-match phrases, rotating jokes, prefix preferences, shared quota and phase gating')
+    print('PASS pre-match calls: per-match phrases, rotating jokes, prefix preferences and phase gating')
 end
 
 do

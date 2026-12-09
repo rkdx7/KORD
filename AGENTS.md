@@ -10,7 +10,7 @@ Développer KORD, un addon PvP de coordination pour la dernière version de WoW 
 - Saisir un nombre d’ennemis par boutons et afficher ce signalement manuel sur la carte.
 - Proposer un bouton « Clean » qui remet le compteur à zéro et prévient le groupe.
 - Permettre à tous de demander un nombre précis de renforts ou de défenseurs à un emplacement.
-- Proposer un objectif prioritaire `Target`, unique par carte, remplacé par le dernier signalement accepté et expirant après 120 secondes. Défense et objectif respectent mute et anti-spam.
+- Proposer un objectif prioritaire `Target`, unique par carte, remplacé par le dernier signalement accepté et expirant après 120 secondes. Défense et objectif respectent le masquage des joueurs.
 - Prévoir plusieurs catégories de notifications, notamment présence ennemie, zone nettoyée et renforts demandés.
 - Préfixer les annonces avec `[KORD]` par défaut. L’option `Hide [KORD] prefix` retire le préfixe des messages et alertes. Les salutations d’avant-match restent sans préfixe. Conserver le préfixe technique du protocole pour la synchronisation.
 
@@ -32,10 +32,6 @@ Ajouter un menu `Settings` avec une section `Muted Players`. Permettre d’ajout
 
 Le mute est local à l’utilisateur : ignorer les signalements KORD du joueur masqué avant toute mise à jour de carte, notification visuelle ou sonore. Il ne modifie pas les alertes reçues par les autres utilisateurs et ne constitue pas un blocage général du chat du jeu. Appliquer ce filtre à toutes les catégories, y compris Clean et demandes de renforts.
 
-## Protection anti-spam
-
-Règle proposée : dix annonces maximum par joueur sur une fenêtre glissante de vingt secondes, toutes actions confondues, y compris « Clean ». Une action diffusée via chat et synchronisation compte une seule fois. Refuser les annonces excédentaires, afficher le délai restant et ne pas les mettre en attente. Filtrer aussi les signalements entrants excessifs par émetteur ; l’addon ne contrôle pas les messages saisis directement dans le chat.
-
 ## Identité et distribution
 
 Le nom retenu par le propriétaire est **KORD**. Utiliser cette graphie dans l’interface, la documentation et les messages. Préparer une description et un logo cohérents ; la disponibilité du nom reste à vérifier avant publication.
@@ -46,11 +42,11 @@ Utiliser le dépôt public [rkdx7/KORD](https://github.com/rkdx7/KORD), créé p
 
 Le dossier installable `KORD/` contient `Data.lua`, `Model.lua`, `Capture.lua`, `Status.lua`, `UI.lua`, `Orders.lua`, `HUD.lua`, `Core.lua` et le manifeste `.toc`. `tests/` contient les tests Lua ; `docs/` les recherches et validations en jeu. Utiliser quatre espaces en Lua. Exécuter `python3 scripts/run_tests.py` pour les tests et `python3 scripts/package.py` pour le ZIP. Aucun formatter ou linter supplémentaire n’est configuré.
 
-La version 1.0.31 couvre les quatre BG. Alterac comprend huit tours et bunkers, sept cimetières, deux mines et quatre boss et capitaines. Les Îles des Sombrelances comprennent quatre bases et le drapeau central. Les positions fournies par le client passent avant les positions de référence, et les placements personnalisés restent prioritaires. Expiration des signalements ennemis : 30 secondes, configurable à 60 ou 120. Les demandes de renforts et de défense expirent après 60 secondes depuis la dernière demande acceptée de même catégorie sur la même base, sans annonce Clean. Le dernier signalement reçu remplace le précédent par catégorie ; ne pas additionner les compteurs. Le mode simulation ne doit jamais envoyer de message réseau.
+La version 1.0.32 couvre les quatre BG. Alterac comprend huit tours et bunkers, sept cimetières, deux mines et quatre boss et capitaines. Les Îles des Sombrelances comprennent quatre bases et le drapeau central. Les positions fournies par le client passent avant les positions de référence, et les placements personnalisés restent prioritaires. Expiration des signalements ennemis : 30 secondes, configurable à 60 ou 120. Les demandes de renforts et de défense expirent après 60 secondes depuis la dernière demande acceptée de même catégorie sur la même base, sans annonce Clean. Le dernier signalement reçu remplace le précédent par catégorie ; ne pas additionner les compteurs. Le mode simulation ne doit jamais envoyer de message réseau.
 
 ## Validation et contributions
 
-Tester chaque BG : compteurs, Clean, renforts, synchronisation, expiration et notifications. Vérifier que toute l’interface et les annonces restent en anglais sur un client français. Tester ajout au mute, persistance, filtrage de toutes les alertes et réactivation, sans affecter les autres joueurs. Vérifier les limites anti-spam, notamment la onzième annonce et la libération du quota après vingt secondes. Consigner les validations en jeu.
+Tester chaque BG : compteurs, Clean, renforts, synchronisation, expiration et notifications. Vérifier que toute l’interface et les annonces restent en anglais sur un client français. Tester ajout au mute, persistance, filtrage de toutes les alertes et réactivation, sans affecter les autres joueurs. Vérifier que onze signalements distincts consécutifs du même joueur sont traités. Consigner les validations en jeu.
 
 Utiliser des commits courts et ciblés ; aucune convention historique n’est vérifiable. Chaque pull request décrit son objectif, ses tests et illustre les changements d’interface.
 
@@ -64,7 +60,7 @@ Chaque BG dispose d’un réglage `KORD: ON/OFF`, activé par défaut. OFF désa
 
 Les réponses de volontaires sont uniques par joueur et liées au jeton de la demande courante. Seul l’auteur annule sa demande ; une mise à jour réinitialise les réponses. Les emblèmes de faction reflètent exclusivement les données du client : pleine couleur pour contrôlé, moitié couleur pour capture. Éditer les positions ne change jamais les identifiants réseau.
 
-Les consignes privées passent par `Orders.lua` : sélection explicite du destinataire, de la base et de l’action, aperçu puis clic Send whisper. Revalider l’identité du joueur avant envoi ; partager le quota global et ne jamais envoyer en simulation. Les informations jointes doivent être fraîches, les captures estimées indiquées. Préserver le clic droit natif et proposer `/kord orders` en secours.
+Les consignes privées passent par `Orders.lua` : sélection explicite du destinataire, de la base et de l’action, aperçu puis clic Send whisper. Revalider l’identité du joueur avant envoi ; garder les envois simulés locaux. Les informations jointes doivent être fraîches, les captures estimées indiquées. Préserver le clic droit natif et proposer `/kord orders` en secours.
 
 Intégrer la grille Bases dans le contenu du HUD, au-dessus des demandes ; elle suit sa position, sa réduction et son réglage de visibilité. Ne pas recréer de panneau Bases séparé sous la mini-carte.
 
