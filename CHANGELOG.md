@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.31
+
+- Rejected chat-only actions, including greetings, war cries and whispers, no longer use up the ten-announcement allowance. An accepted objective report still counts once across local updates, sync and chat.
+- When instance chat falls back to the API, `/kord status` retains both outcomes and includes the blocked function name when WoW provides it.
+
 ## 1.0.30
 
 - Show a copyable instance-chat draft outside combat when WoW rejects both automatic send methods. **Open chat** is optional and preserves an already active chat entry. `/kord status` now reports the client's chat lockdown state.

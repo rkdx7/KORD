@@ -51,7 +51,10 @@ function K.MakeChatButton(parent, caption, x, y, width, channel, prepare, onAcce
     end)
     control:SetScript("PostClick", function(self)
         local accepted = self.chatAccepted
-        if self.chatMacro then accepted = K.EndChatMacro(channel, self.chatMessage) end
+        if self.chatMacro then
+            accepted = K.EndChatMacro(channel, self.chatMessage)
+            if accepted then K.CountChatSubmission() end
+        end
         self.chatMessage = nil
         self:SetAttribute("macrotext1", nil)
         if accepted and onAccepted then onAccepted() end
@@ -472,8 +475,7 @@ function K.BuildSettings()
     K.MakeChatButton(f,"Introduce KORD to team",20,-341,400,"INSTANCE_CHAT",function()
         if K.demo or not K.CurrentMap() then K.Print("Join a battleground to introduce KORD."); return end
         if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
-        local ok,delay=K.Model.Allow(K.live,K.Self(),GetTime())
-        if not ok then K.Print(K.RateLimitMessage(delay)); return end
+        if not K.CheckChatQuota() then return end
         local message = K.FormatMessage(K.CalloutText(
             "Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.",
             "Quick BG calls with KORD. Find it on CurseForge!"))
@@ -592,8 +594,7 @@ end
 local function quickInstanceCall(message)
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
-    local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
-    if not allowed then K.Print(K.RateLimitMessage(delay)); return end
+    if not K.CheckChatQuota() then return end
     return true, K.PrepareInstanceChat(message)
 end
 local function flagCall(action)

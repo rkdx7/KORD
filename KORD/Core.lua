@@ -70,6 +70,19 @@ local function chatMessagingLockdown()
         return restricted
     end
 end
+-- Chat-only actions check before the click and consume a slot once submitted.
+-- Objective reports already consume their slot when applied to the local model.
+function K.CheckChatQuota()
+    local allowed, delay = M.Allow(K.live, K.Self(), GetTime(), true)
+    if not allowed then
+        K.lastChat = "KORD rate limit: wait " .. delay .. "s"
+        K.Print(K.RateLimitMessage(delay))
+    end
+    return allowed
+end
+function K.CountChatSubmission()
+    M.Allow(K.live, K.Self(), GetTime())
+end
 local sendingChat, chatBlockEvent
 function K.BeginChatMacro()
     sendingChat, chatBlockEvent = true, nil
@@ -78,11 +91,12 @@ function K.EndChatMacro(channel, message)
     sendingChat = false
     if chatBlockEvent then
         K.lastChat = channel .. " macro blocked by WoW (" .. chatBlockEvent .. ")"
-        logError(K.lastChat)
+        local macroBlock = K.lastChat
+        logError(macroBlock)
         if channel == "INSTANCE_CHAT" and message then
             if K.ChatBlockedInCombat(channel) then return false end
             local submitted = K.SubmitChat(message, channel)
-            K.lastChat = K.lastChat .. " (API fallback)"
+            K.lastChat = macroBlock .. "; API fallback: " .. K.lastChat
             if submitted then K.HideInstanceChatDraft(); return true end
             if not K.ShowInstanceChatDraft(message) then
                 K.Print(K.CalloutText("Battleground chat failed through both the macro and the WoW API.", "Instance chat failed."))
@@ -238,9 +252,12 @@ local function status()
 end
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
-        local source = ...
+        local source, operation = ...
         if sendingChat and (not issecretvalue or not issecretvalue(source)) and source == addon then
             chatBlockEvent = event
+            if not (issecretvalue and issecretvalue(operation)) and type(operation) == "string" and operation ~= "" then
+                chatBlockEvent = event .. ": " .. operation
+            end
         end
         return
     elseif event == "ADDON_LOADED" then

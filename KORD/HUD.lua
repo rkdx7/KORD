@@ -49,8 +49,7 @@ local function sendWarCry(cry)
     local message = K.FormatMessage(K.CalloutText(cry, shortCries[cry]))
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("YELL") then return end
-    local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
-    if not allowed then K.Print(K.RateLimitMessage(delay)); return end
+    if not K.CheckChatQuota() then return end
     return true, (SLASH_YELL1 or "/yell") .. " " .. message
 end
 
@@ -160,8 +159,7 @@ local function announceTowerTimers(faction)
     local message = K.FormatMessage(objectives .. K.CalloutText(" fall in: ", " ETA: ") .. table.concat(timers, ", "))
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
-    local allowed, delay = K.Model.Allow(K.live, K.Self(), GetTime())
-    if not allowed then K.Print(K.RateLimitMessage(delay)); return end
+    if not K.CheckChatQuota() then return end
     return true, K.PrepareInstanceChat(message)
 end
 

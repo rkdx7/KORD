@@ -569,7 +569,7 @@ for _, blockedEvent in ipairs({"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN"}
     local previousLines = #printed
     C_ChatInfo.SendChatMessage = function() event(blockedEvent,"KORD","UNKNOWN()") end
     assert(not K.SubmitChat("[KORD] To battle!", "YELL"))
-    assert(K.lastChat=="YELL blocked by WoW (" .. blockedEvent .. ")")
+    assert(K.lastChat=="YELL blocked by WoW (" .. blockedEvent .. ": UNKNOWN())")
     if K.db.verboseLogging then
         assert(#printed == previousLines + 1 and printed[#printed]:find("[Debug] " .. K.lastChat, 1, true))
     else
@@ -626,7 +626,7 @@ do
     }
     clickMacro(K.action.cleanButton, function() event("ADDON_ACTION_BLOCKED", "KORD") end)
     assert(not chatOpened and #sent == before + 1 and sent[#sent][1] == '[KORD] Mine: clear')
-    assert(sent[#sent][2] == 'INSTANCE_CHAT' and K.lastChat == 'INSTANCE_CHAT submitted (API fallback)')
+    assert(sent[#sent][2] == 'INSTANCE_CHAT' and K.lastChat == 'INSTANCE_CHAT macro blocked by WoW (ADDON_ACTION_BLOCKED); API fallback: INSTANCE_CHAT submitted')
     before = #sent
     assert(clickMacro(introduceButton) ==
         "/i [KORD] Coordinate attacks and defense for a better chance to win. Search for KORD on CurseForge.")
@@ -677,10 +677,11 @@ do
 
     C_ChatInfo.SendChatMessage = function()
         chatCalls = chatCalls + 1
-        event('ADDON_ACTION_FORBIDDEN', 'KORD')
+        event('ADDON_ACTION_FORBIDDEN', 'KORD', 'C_ChatInfo.SendChatMessage()')
     end
-    clickMacro(signal, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
-    assert(chatCalls == 2 and K.lastChat == 'INSTANCE_CHAT blocked by WoW (ADDON_ACTION_FORBIDDEN) (API fallback)')
+    clickMacro(signal, function() event('ADDON_ACTION_BLOCKED', 'KORD', 'C_Macro.RunMacroText()') end)
+    assert(chatCalls == 2 and K.lastChat ==
+        'INSTANCE_CHAT macro blocked by WoW (ADDON_ACTION_BLOCKED: C_Macro.RunMacroText()); API fallback: INSTANCE_CHAT blocked by WoW (ADDON_ACTION_FORBIDDEN: C_ChatInfo.SendChatMessage())')
     local draft = K.instanceChatDraft
     assert(draft:IsShown() and draft.input:GetText() == '/instance [KORD] Mine: clear')
     local existingChat, openedMessage = {}, nil
@@ -1241,6 +1242,11 @@ do
     assert(shortRally and #shortRally < #rally)
     calloutToggle.scripts.OnClick()
     C_ChatInfo.SendChatMessage = function() return false end
+    local quotaBefore = #K.live.rates[K.Self()]
+    for i = 1, 10 do
+        assert(clickMacro(panel.greeting, function() event('ADDON_ACTION_BLOCKED', 'KORD') end) == greeting)
+    end
+    assert(#K.live.rates[K.Self()] == quotaBefore, 'ten rejected greetings must leave the shared budget available')
     local blockedJoke = clickMacro(panel.joke, function() event('ADDON_ACTION_BLOCKED', 'KORD') end)
     local draft = K.instanceChatDraft
     assert(draft:IsShown() and draft.input:GetText() == blockedJoke)
@@ -1257,7 +1263,7 @@ do
     assert(firstJoke and firstJoke:sub(1, 10) == '/i [KORD] ' and firstJoke == blockedJoke)
     assert(firstJoke == '/i ' .. fallbackJoke)
     assert(nextJoke and nextJoke ~= firstJoke, 'Joke should rotate after a send and keep its place when blocked')
-    for _ = 1, 3 do assert(clickMacro(panel.greeting) == greeting) end
+    for _ = 1, 4 do assert(clickMacro(panel.greeting) == greeting) end
     assert(clickMacro(panel.greeting) == nil and clickMacro(panel.motivation) == nil and clickMacro(panel.joke) == nil)
     assert(#sent == beforeGreeting)
 

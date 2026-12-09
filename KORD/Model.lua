@@ -13,7 +13,7 @@ end
 function M.New()
     return { reports = {}, rates = {}, seen = {}, responses = {} }
 end
-function M.Allow(state, sender, now)
+function M.Allow(state, sender, now, checkOnly)
     local times = state.rates[sender] or {}
     local active = {}
     for _, at in ipairs(times) do
@@ -21,7 +21,7 @@ function M.Allow(state, sender, now)
     end
     state.rates[sender] = active
     if #active >= 10 then return false, math.ceil(20 - (now - active[1])) end
-    active[#active + 1] = now
+    if not checkOnly then active[#active + 1] = now end
     return true
 end
 function M.Valid(mapID, pointID, kind, count)
