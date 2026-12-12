@@ -1666,7 +1666,9 @@ do
         return oldUnitFullName(unit)
     end
     UnitClass = function() return "Prêtre", "PRIEST" end
-    UnitCanAssist = function(_, unit) return unit == "raid2" end
+    local friendlyTarget = true
+    UnitCanAssist = function(_, unit) return unit == "raid2" or (unit == "target" and friendlyTarget) end
+    UnitInBattleground = function(unit) if unit == "target" then return 2 end end
     UnitDistanceSquared = function() return distance, true end
     C_SpellBook = {
         IsSpellKnown = function() return false end,
@@ -1680,7 +1682,7 @@ do
     end
     local aura
     C_UnitAuras.GetAuraDataByIndex = function(unit, index)
-        assert(unit == "raid2")
+        assert(unit == "raid2" or unit == "target")
         if blockedAura then error("aura data unavailable") end
         if aura and index == 1 then return {name = aura} end
     end
@@ -1700,17 +1702,22 @@ do
     aura = "Prière de robustesse"
     assert(clickMacro(castButton) == nil, "the group buff must count as already present")
     K.RefreshNearbySignal()
-    assert(not castButton:IsShown())
+    assert(castButton:IsShown() and castButton.caption:GetText() == "Buff target: Fortitude")
+    assert(clickMacro(castButton) == nil, "manual targeting also skips a known active group buff")
     aura, blockedAura = nil, true
     now = now + 1
     K.RefreshNearbySignal()
-    assert(not castButton:IsShown(), "an unreadable aura list is not an empty aura list")
-    assert(K.buffCastStatus == "Range or buff data unavailable for one or more allies.")
+    assert(castButton:IsShown() and castButton.caption:GetText() == "Buff target: Fortitude")
+    assert(K.buffCastStatus == "Range or buff data unavailable for one or more allies. Use Buff target.")
+    assert(clickMacro(castButton) == "/lancer [nocombat,@target,help,nodead] Mot de pouvoir : Robustesse")
+    friendlyTarget = false
+    assert(clickMacro(castButton) == nil, "manual targeting requires an allied teammate")
+    friendlyTarget = true
     blockedAura = false
     distance = 120
     now = now + 1
     K.RefreshNearbySignal()
-    assert(not castButton:IsShown())
+    assert(castButton:IsShown() and castButton.caption:GetText() == "Buff target: Fortitude")
     distance = 25
     learned = false
     now = now + 1
@@ -1727,5 +1734,5 @@ do
     inCombat = false
     SLASH_CAST1 = nil
     UnitFullName = oldUnitFullName
-    print("PASS nearby ally buffs: before the start, learned rank by name, localized cast, existing aura, range, raid slot and combat")
+    print("PASS nearby ally buffs: before the start, learned rank by name, localized cast, existing aura, range, raid slot, manual targeting and combat")
 end

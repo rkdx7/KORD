@@ -711,17 +711,18 @@ end
 
 local buffCastButton, buffScanAt, buffScanMap, buffTarget
 local function nearbyCastTarget(mapID)
-    if not mapID or not RegisterStateDriver or InCombatLockdown() then
+    if not mapID or InCombatLockdown() then
         buffScanMap, buffTarget = nil, nil
         if not mapID then K.buffCastStatus = "Requires the Nearby signal panel in a live battleground."
-        elseif not RegisterStateDriver then K.buffCastStatus = "Secure button API unavailable."
         else K.buffCastStatus = "Unavailable in combat." end
         return
     end
     local now = GetTime()
     if buffScanMap ~= mapID or now >= buffScanAt then
         buffScanMap, buffScanAt = mapID, now + 1
-        buffTarget, K.buffCastStatus = K.FindNearbyBuffTarget()
+        local target, status, manual = K.FindNearbyBuffTarget()
+        buffTarget = target or manual
+        K.buffCastStatus = manual and (status .. " Use Buff target.") or status
     end
     return buffTarget
 end
@@ -747,13 +748,19 @@ local function refreshBuffCastButton(panel, recipient, boss)
                 self:Hide()
             end
         ]])
-        RegisterStateDriver(control, "kordcombat", "[combat] combat; ready")
+        if RegisterStateDriver then RegisterStateDriver(control, "kordcombat", "[combat] combat; ready") end
         control:SetScript("PreClick", function(self)
             if InCombatLockdown() then return end
             self:SetAttribute("macrotext1", nil)
             local mapID = K.CurrentMap()
             if K.demo or not mapID or not K.db.nearbySignals then return end
-            local target = K.FindNearbyBuffTarget(self.recipient)
+            local target, reason
+            if self.recipient.manual then
+                target, reason = K.GetSelectedBuffTarget(self.recipient)
+                if reason then K.Print(reason) end
+            else
+                target = K.FindNearbyBuffTarget(self.recipient)
+            end
             buffScanMap = nil
             if target then
                 self:SetAttribute("macrotext1", (SLASH_CAST1 or "/cast")
@@ -765,14 +772,21 @@ local function refreshBuffCastButton(panel, recipient, boss)
         end)
         control:HookScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText("Cast " .. self.recipient.buff.name .. " on " .. self.recipient.name .. ".")
+            local target = self.recipient
+            if target.manual then
+                GameTooltip:SetText("Select a friendly teammate and click to cast " .. target.buff.name .. ".")
+            else
+                GameTooltip:SetText("Cast " .. target.buff.name .. " on " .. target.name .. ".")
+            end
             GameTooltip:Show()
         end)
         control:HookScript("OnLeave", function() GameTooltip:Hide() end)
         buffCastButton = control
     end
     buffCastButton.recipient = recipient
-    buffCastButton.caption:SetText(recipient.buff.label .. " on " .. (recipient.name:match("^[^-]+") or recipient.name))
+    local caption = recipient.manual and ("Buff target: " .. recipient.buff.label)
+        or (recipient.buff.label .. " on " .. (recipient.name:match("^[^-]+") or recipient.name))
+    buffCastButton.caption:SetText(caption)
     placeNearbySecureButton(buffCastButton, panel, boss and 27 or 2)
 end
 

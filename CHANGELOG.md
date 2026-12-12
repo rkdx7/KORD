@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.52
+
+- Keep **Buff target** available in the Nearby signal panel for learned class buffs when no ally can be suggested. Select a friendly teammate and click to cast within the spell’s normal range.
+
 ## 1.0.51
 
 - Keep only the upper bronze trim and faction crests above the Alterac tower icons.
