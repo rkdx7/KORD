@@ -650,6 +650,49 @@ local function makeGreetingButton(panel)
     b:Hide()
     return b
 end
+-- Keep the secure button independent so the Nearby panel can still move and update in combat.
+local nearbyBossTarget
+local function refreshNearbyBossTarget(panel, boss)
+    if InCombatLockdown() or (panel and panel.dragging) then return end
+    if not boss then
+        if nearbyBossTarget then nearbyBossTarget:Hide() end
+        return
+    end
+    if not nearbyBossTarget then
+        nearbyBossTarget = button(UIParent, "Target boss", 0, 0, 214, nil, colors.gold,
+            "BackdropTemplate,SecureActionButtonTemplate")
+        nearbyBossTarget:SetHeight(23)
+        nearbyBossTarget:SetFrameStrata("HIGH")
+        nearbyBossTarget:SetClampedToScreen(true)
+        nearbyBossTarget:RegisterForClicks("LeftButtonUp")
+        nearbyBossTarget:SetAttribute("useOnKeyDown", false)
+        nearbyBossTarget:SetAttribute("type1", "macro")
+    end
+    local control = nearbyBossTarget
+    if control.boss ~= boss then
+        local name = boss.name
+        if boss.id == "vanndar" and GetLocale and GetLocale() == "frFR" then name = "Vanndar Foudrepique" end
+        control:SetAttribute("macrotext1", (SLASH_TARGETEXACT1 or "/targetexact") .. " " .. name)
+        control.caption:SetText("Target " .. boss.short)
+        control.boss = boss
+    end
+    local center = panel:GetCenter()
+    local bottom = panel:GetBottom()
+    if not center or not bottom then control:Hide(); return end
+    local scale = panel:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local x, y = center * scale, bottom * scale - 2
+    if control.x ~= x or control.y ~= y then
+        control:ClearAllPoints()
+        control:SetPoint("TOP", UIParent, "BOTTOMLEFT", x, y)
+        control.x, control.y = x, y
+    end
+    control:Show()
+end
+
+local function isFinalAlteracBoss(point)
+    return point and point.boss and not point.captain
+end
+
 local function buildNearbySignal()
     local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
     panel:SetSize(228, 51)
@@ -663,6 +706,7 @@ local function buildNearbySignal()
     surface(panel, colors.muted)
     panel:SetBackdropBorderColor(0.28, 0.42, 0.46, 0.9)
     panel.refreshPoint = K.RefreshNearbySignal
+    panel.dragging = false
 
     local header = CreateFrame("Frame", nil, panel)
     header:SetPoint("TOPLEFT", 5, -2)
@@ -704,7 +748,10 @@ local function buildNearbySignal()
             panel:SetPoint("TOP", UIParent, "CENTER", K.db.nearbyX, K.db.nearbyY)
         end
     end
-    header:SetScript("OnDragStop", stopDrag)
+    header:SetScript("OnDragStop", function()
+        stopDrag()
+        K.RefreshNearbySignal()
+    end)
     panel:SetScript("OnHide", stopDrag)
 
     panel.enemyButtons = {}
@@ -757,7 +804,7 @@ local function playerMapCoordinates(mapID)
     if (issecretvalue and issecretvalue(position)) or not position then return end
     return position:GetXY()
 end
-local function nearbyObjectiveByPosition(mapID, previous)
+local function nearbyObjectiveByPosition(mapID, previous, finalBossOnly)
     if not C_Map or not C_Map.GetPlayerMapPosition then return end
     local ok, x, y = pcall(playerMapCoordinates, mapID)
     if not ok or not usableNumber(x) or not usableNumber(y) or x < 0 or y < 0 or x > 1 or y > 1 then return end
@@ -770,7 +817,7 @@ local function nearbyObjectiveByPosition(mapID, previous)
     local nearest, nearestDistance
     for _, point in ipairs(K.maps[mapID].points) do
         local px, py = K.MarkerPosition(mapID, point)
-        if usableNumber(px) and usableNumber(py) then
+        if (not finalBossOnly or isFinalAlteracBoss(point)) and usableNumber(px) and usableNumber(py) then
             local dx, dy = (px - x) * width, (py - y) * height
             local distance = dx * dx + dy * dy
             local radius = point == previous and 90 or 75
@@ -829,7 +876,13 @@ function K.RefreshNearbySignal()
             if minimapZone ~= subzone then point = objectiveByLocationName(mapID, minimapZone) end
         end
     end
+    local boss
+    if mapID == 1459 and showEnemies then
+        boss = isFinalAlteracBoss(point) and point or nearbyObjectiveByPosition(mapID, nil, true)
+        point = point or boss
+    end
     if not point and not flagHeading and not preparing then
+        refreshNearbyBossTarget(nil)
         if panel then
             panel.mapID, panel.point = nil, nil
             panel.greeting:Hide()
@@ -844,7 +897,10 @@ function K.RefreshNearbySignal()
         K.nearbySignal = panel
     end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
-        and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing then return end
+        and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing then
+        refreshNearbyBossTarget(panel, boss)
+        return
+    end
     panel.title:SetText(point and (point.short or point.name) or (flagHeading and "KORD / Flag Calls" or "KORD"))
     panel.hint:SetText(flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or "Waiting for start"))
     local hintColor = (faction == "Alliance" and {0.43, 0.70, 1}) or (not flagHeading and not point and colors.teal) or colors.red
@@ -877,6 +933,7 @@ function K.RefreshNearbySignal()
     panel.greeting:SetShown(preparing == true)
     panel:SetHeight(offset + 4)
     panel:Show()
+    refreshNearbyBossTarget(panel, boss)
 end
 local function actionPanel(pin)
     if not K.BGEnabled(pin.mapID, "enabled") then return end

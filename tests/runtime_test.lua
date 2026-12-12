@@ -32,6 +32,12 @@ function methods:SetChecked(value) self.checked = value end
 function methods:GetChecked() return self.checked end
 function methods:GetLeft() return 400 end
 function methods:GetTop() return 300 end
+function methods:GetBottom() return 249 end
+function methods:SetAttribute(key, value)
+    local attributes = rawget(self, "attributes") or {}
+    self.attributes = attributes
+    attributes[key] = value
+end
 function methods:GetCenter() return 100, 100 end
 function methods:GetEffectiveScale() return 2 end
 function methods:SetPoint(...) self.anchor = {...} end
@@ -1441,4 +1447,35 @@ do
     K.RefreshETA()
     assert(not horde:IsShown())
     print("PASS Alterac tower timers: separate factions, latest deadline, defense and destruction")
+end
+
+do
+    local x, y = 0.423, 0.129
+    C_Map.GetPlayerMapPosition = function()
+        return { GetXY = function() return x, y end }
+    end
+    GetLocale = function() return "frFR" end
+    K.RefreshNearbySignal()
+    local bossButton
+    for _, candidate in ipairs(frames) do
+        if rawget(candidate, "caption") and candidate.caption:GetText() == "Target Vanndar" then
+            bossButton = candidate
+            break
+        end
+    end
+    assert(bossButton and bossButton:IsShown())
+    assert(bossButton.attributes.type1 == "macro")
+    assert(bossButton.attributes.macrotext1 == "/targetexact Vanndar Foudrepique")
+    inCombat = true
+    x, y = 0.472, 0.870
+    K.RefreshNearbySignal()
+    assert(bossButton.attributes.macrotext1 == "/targetexact Vanndar Foudrepique")
+    inCombat = false
+    K.RefreshNearbySignal()
+    assert(bossButton:IsShown() and bossButton.attributes.macrotext1 == "/targetexact Drek'Thar")
+    x, y = 0.488, 0.405
+    K.RefreshNearbySignal()
+    assert(not bossButton:IsShown(), "captains must not show the final boss target button")
+    GetLocale = nil
+    print("PASS nearby boss targeting: French Vanndar, Drek'Thar, combat lockdown and captain exclusion")
 end

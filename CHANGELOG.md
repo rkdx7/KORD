@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.37
+
+- Target Vanndar or Drek’Thar from the Nearby signal panel in Alterac Valley to see their health in WoW’s target frame. The button prepares outside combat and stays usable during combat once prepared.
+
 ## 1.0.36
 
 - Add top-of-screen Alterac Valley countdowns for each faction’s last tower or bunker to fall. A faction’s countdown appears when all its structures are under assault or destroyed and the remaining deadlines are known. Alliance bunkers use blue and Horde towers use red.
