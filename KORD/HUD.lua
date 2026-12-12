@@ -252,6 +252,52 @@ function K.BuildHUD()
     end
     f.rows = {}
     f.flagRows = {}
+    f.rolesRow = false
+end
+local function refreshFlagRoles(hud, mapID, offset)
+    local roles = mapID == 1460 and K.WarsongRoles()
+    if not roles or not K.FlagPlayerFaction() then
+        if hud.rolesRow then hud.rolesRow:Hide() end
+        return offset
+    end
+    if not hud.rolesRow then
+        local row = CreateFrame("Frame", nil, hud.content)
+        hud.rolesRow = row
+        row:SetSize(270, 26)
+        for index, role in ipairs({"Escort", "Return"}) do
+            local b = control(row, role, 0, function()
+                local current = K.DisplayMap() == 1460 and K.WarsongRoles()
+                if not current then return end
+                local sender, faction = K.Self(), K.FlagPlayerFaction()
+                local choice = current[sender] == role and "withdraw" or role
+                if not K.ApplyWarsongRole(faction, choice, sender) then return end
+                if not K.demo and not K.SendPeerPacket("W1;" .. faction .. ";role;" .. choice) then
+                    K.Print("Your role was recorded locally. Team sharing is unavailable.")
+                end
+                K.RefreshHUD()
+            end)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", (index - 1) * 137, 0)
+            b:SetSize(133, 26)
+            row[role] = b
+        end
+    end
+    local row = hud.rolesRow
+    local myself = K.Self()
+    local counts = {Escort = 0, Return = 0}
+    for sender, role in pairs(roles) do
+        if sender == myself or K.IsBattlegroundTeammate(sender) then counts[role] = counts[role] + 1
+        else roles[sender] = nil end
+    end
+    for role, count in pairs(counts) do
+        local chosen = roles[myself] == role
+        row[role].caption:SetText(role .. " · " .. count .. (chosen and " (you)" or ""))
+        row[role].caption:SetTextColor(unpack(chosen and warGold or warBlue))
+    end
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", 0, -offset)
+    row:Show()
+    return offset + 32
 end
 local function refreshFlagCarriers(hud, mapID, offset)
     for _, row in pairs(hud.flagRows) do row:Hide() end
@@ -366,7 +412,8 @@ function K.RefreshHUD()
     if shortcutsVisible then f.footer:Hide() else f.footer:Show() end
     for _, row in ipairs(f.rows) do row:Hide() end
     local gridEnd = map and (K.baseTray.layoutHeight + 8) or 0
-    local offset = refreshFlagCarriers(f,mapID,gridEnd)
+    local offset = refreshFlagRoles(f, mapID, gridEnd)
+    offset = refreshFlagCarriers(f, mapID, offset)
     for i, entry in ipairs(entries) do
         local row = f.rows[i]
         if not row then

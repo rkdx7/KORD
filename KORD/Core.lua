@@ -239,6 +239,7 @@ function K.SetMute(name, enabled)
         M.Mute(K.live, id); M.Mute(K.sim, id)
         for _, flag in pairs(K.warsongFlags or {}) do
             if flag.exit and flag.exit.sender == id then flag.exit = nil end
+            if flag.volunteers then flag.volunteers[id] = nil end
         end
     end
     K.RefreshMap()
@@ -411,8 +412,12 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if type(message) ~= "string" or (issecretvalue and issecretvalue(message)) then return end
         if message:sub(1, 3) == "W1;" then
             if mapID == 1460 and not K.demo then
-                local owner, exit = message:match("^W1;([A-Za-z]+);exit;([A-Za-z]+)$")
-                if owner and K.ApplyWarsongExit(owner, exit, identity) then K.RefreshNearbySignal(); K.RefreshHUD() end
+                local owner, kind, value = message:match("^W1;([A-Za-z]+);([a-z]+);([A-Za-z]+)$")
+                if kind == "exit" and K.ApplyWarsongExit(owner, value, identity) then
+                    K.RefreshNearbySignal(); K.RefreshHUD()
+                elseif kind == "role" and K.ApplyWarsongRole(owner, value, identity) then
+                    K.RefreshHUD()
+                end
             end
             return
         end

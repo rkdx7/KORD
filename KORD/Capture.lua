@@ -256,6 +256,27 @@ function K.ApplyWarsongExit(owner, name, sender)
     return true
 end
 
+-- Attach volunteers to this pair of flag pickups. A drop, return or new carrier ends the assignment.
+function K.WarsongRoles()
+    local flags = K.warsongFlags
+    local alliance, horde = flags and flags.Alliance, flags and flags.Horde
+    if not alliance or alliance.state ~= "Taken" or not horde or horde.state ~= "Taken" then return end
+    if alliance.oppositePickup ~= horde then
+        alliance.oppositePickup = horde
+        alliance.volunteers = {}
+    end
+    return alliance.volunteers
+end
+
+function K.ApplyWarsongRole(owner, role, sender)
+    local roles = K.WarsongRoles()
+    if not roles or not sender or K.db.muted[sender] or owner ~= K.FlagPlayerFaction() then return false end
+    if role == "withdraw" then roles[sender] = nil
+    elseif role == "Escort" or role == "Return" then roles[sender] = role
+    else return false end
+    return true
+end
+
 function K.WarsongQuickMode()
     local faction = K.FlagPlayerFaction()
     if not faction or not K.warsongFlags then return end

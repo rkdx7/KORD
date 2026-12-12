@@ -1097,9 +1097,21 @@ do
     assert(clickMacro(actions.exit[1]) == nil)
     assert(clickMacro(actions.carrier[1]) == "/i [KORD] Escort me! I have their flag.")
     assert(clickMacro(actions.carrier[2]) == "/i [KORD] Our flag carrier needs a healer!")
+    K.db.hudVisible = true
+    K.RefreshHUD()
+    local roles = K.hud.rolesRow
+    assert(roles:IsShown() and roles.Escort.caption:GetText() == "Escort · 0")
+    roles.Escort.scripts.OnClick()
+    assert(roles.Escort.caption:GetText() == "Escort · 1 (you)")
+    event("CHAT_MSG_ADDON","KORD1","W1;Alliance;role;Return","INSTANCE_CHAT","Friend-Realm")
+    assert(roles.Return.caption:GetText() == "Return · 1")
+    roles.Return.scripts.OnClick()
+    assert(roles.Escort.caption:GetText() == "Escort · 0" and roles.Return.caption:GetText() == "Return · 2 (you)")
+    roles.Return.scripts.OnClick()
+    assert(roles.Return.caption:GetText() == "Return · 1")
     event("CHAT_MSG_BG_SYSTEM_HORDE", "The Alliance flag was dropped by Test!")
     event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Alliance flag was returned to its base.")
-    assert(quickFlags.title:GetText() == "You can score!")
+    assert(quickFlags.title:GetText() == "You can score!" and not roles:IsShown())
     now = now + 3
     event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Alliance flag was returned to its base.")
     now = now + 1
