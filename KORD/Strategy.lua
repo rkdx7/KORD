@@ -241,6 +241,9 @@ local function drawRoute(board, map, plan, mapID, faction)
             node:SetSize(20, 20)
             node.icon = node:CreateTexture(nil, "ARTWORK")
             node.icon:SetAllPoints()
+            node.dot = node:CreateTexture(nil, "OVERLAY")
+            node.dot:SetPoint("CENTER")
+            node.dot:SetSize(5, 5)
             node.name = node:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             board.nodes[i] = node
         end
@@ -248,6 +251,11 @@ local function drawRoute(board, map, plan, mapID, faction)
         node:SetPoint("CENTER", board, "TOPLEFT", place[3], -place[4])
         local landmarkSide = place[6]
         node.icon:SetShown(not landmarkSide)
+        node.dot:SetShown(landmarkSide ~= nil)
+        if landmarkSide then
+            local color = landmarkSide == "Alliance" and {0.55, 0.77, 1} or {1, 0.46, 0.42}
+            node.dot:SetColorTexture(unpack(color))
+        end
         node.icon:SetTexture(media .. place[2])
         local side = place[5] == map.starts.Alliance and "Alliance" or place[5] == map.starts.Horde and "Horde"
         local stage = stages[id]

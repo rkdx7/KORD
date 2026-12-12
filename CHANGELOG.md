@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.64
+
+- Repositioned Warsong Gulch tunnel, ramp and graveyard markers using the full client map artwork. Strategy uses the same anchors and highlights each exact anchor with a dot.
+
 ## 1.0.63
 
 - Removed the dropped-flag recovery button from the Warsong Gulch quick panel.
