@@ -720,9 +720,7 @@ local function nearbyCastTarget(mapID)
     local now = GetTime()
     if buffScanMap ~= mapID or now >= buffScanAt then
         buffScanMap, buffScanAt = mapID, now + 1
-        local target, status, manual = K.FindNearbyBuffTarget()
-        buffTarget = target or manual
-        K.buffCastStatus = manual and (status .. " Use Buff target.") or status
+        buffTarget, K.buffCastStatus = K.FindNearbyBuffTarget()
     end
     return buffTarget
 end
@@ -754,13 +752,7 @@ local function refreshBuffCastButton(panel, recipient, boss)
             self:SetAttribute("macrotext1", nil)
             local mapID = K.CurrentMap()
             if K.demo or not mapID or not K.db.nearbySignals then return end
-            local target, reason
-            if self.recipient.manual then
-                target, reason = K.GetSelectedBuffTarget(self.recipient)
-                if reason then K.Print(reason) end
-            else
-                target = K.FindNearbyBuffTarget(self.recipient)
-            end
+            local target = K.FindNearbyBuffTarget(self.recipient)
             buffScanMap = nil
             if target then
                 self:SetAttribute("macrotext1", (SLASH_CAST1 or "/cast")
@@ -773,20 +765,14 @@ local function refreshBuffCastButton(panel, recipient, boss)
         control:HookScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             local target = self.recipient
-            if target.manual then
-                GameTooltip:SetText("Select a friendly teammate and click to cast " .. target.buff.name .. ".")
-            else
-                GameTooltip:SetText("Cast " .. target.buff.name .. " on " .. target.name .. ".")
-            end
+            GameTooltip:SetText("Cast " .. target.buff.name .. " on " .. target.name .. ".")
             GameTooltip:Show()
         end)
         control:HookScript("OnLeave", function() GameTooltip:Hide() end)
         buffCastButton = control
     end
     buffCastButton.recipient = recipient
-    local caption = recipient.manual and ("Buff target: " .. recipient.buff.label)
-        or (recipient.buff.label .. " on " .. (recipient.name:match("^[^-]+") or recipient.name))
-    buffCastButton.caption:SetText(caption)
+    buffCastButton.caption:SetText(recipient.buff.label .. " on " .. (recipient.name:match("^[^-]+") or recipient.name))
     placeNearbySecureButton(buffCastButton, panel, boss and 27 or 2)
 end
 

@@ -157,6 +157,7 @@ local buffRangeSquared = (10 / 0.9144)^2
 local function nearbyBuffDistance(unit)
     if UnitIsConnected and not UnitIsConnected(unit) then return end
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit) then return end
+    if not UnitDistanceSquared then return nil, true end
     local distance, checked = UnitDistanceSquared(unit)
     if not public(checked) or not public(distance) or not checked or type(distance) ~= "number" then return nil, true end
     if distance >= 0 and distance <= buffRangeSquared then return distance end
@@ -215,6 +216,10 @@ local function buffRecipientDistance(unit, spellName, groupName)
     local assist = UnitCanAssist("player", unit)
     if not public(assist) or not assist then return end
     local distance, unavailable = nearbyBuffDistance(unit)
+    if unavailable and CheckInteractDistance then
+        local ok, close = pcall(CheckInteractDistance, unit, 3)
+        if ok and public(close) and close == true then distance = buffRangeSquared end
+    end
     if not distance then return nil, unavailable end
     local buffs = readHelpfulAuras(unit)
     if not buffs then return nil, true end
@@ -227,12 +232,20 @@ function K.FindNearbyBuffTarget(expected)
     if not ok then return nil, "Spellbook read failed." end
     if not buff then return nil, spellName end
     if expected and expected.spellName ~= spellName then return end
-    local manual = { buff = buff, spellName = spellName, manual = true }
-    if not UnitDistanceSquared or not UnitCanAssist then return nil, "Proximity API unavailable.", manual end
+    if not UnitCanAssist or (not UnitDistanceSquared and not CheckInteractDistance) then
+        return nil, "Proximity API unavailable."
+    end
     local closest, unreadable
     for _, recipient in ipairs(K.GetOrderRecipients()) do
         if not expected or expected.identity == recipient.identity then
             local measured, distance, dataUnavailable = pcall(buffRecipientDistance, recipient.unit, spellName, groupName)
+            -- The target token can expose data that the raid token did not provide.
+            if (not measured or dataUnavailable) and UnitIsUnit then
+                local compared, sameUnit = pcall(UnitIsUnit, recipient.unit, "target")
+                if compared and public(sameUnit) and sameUnit == true then
+                    measured, distance, dataUnavailable = pcall(buffRecipientDistance, "target", spellName, groupName)
+                end
+            end
             unreadable = unreadable or not measured or dataUnavailable
             if measured and distance and (not closest or distance < closest.distance) then
                 recipient.distance, recipient.buff, recipient.spellName = distance, buff, spellName
@@ -241,31 +254,8 @@ function K.FindNearbyBuffTarget(expected)
         end
     end
     if closest then return closest, "Ready." end
-    if unreadable then return nil, "Range or buff data unavailable for one or more allies.", manual end
-    return nil, "No eligible ally within 10 m with a missing buff.", manual
-end
-
-local function isSelectedTeammate()
-    local assist = UnitCanAssist and UnitCanAssist("player", "target")
-    if not public(assist) or assist ~= true then return false end
-    local battlegroundIndex = UnitInBattleground and UnitInBattleground("target")
-    if public(battlegroundIndex) and type(battlegroundIndex) == "number" and battlegroundIndex > 0 then return true end
-    local raidIndex = UnitInRaid and UnitInRaid("target")
-    if public(raidIndex) and type(raidIndex) == "number" and raidIndex > 0 then return true end
-    local inParty = UnitInParty and UnitInParty("target")
-    return public(inParty) and inParty == true
-end
-
-function K.GetSelectedBuffTarget(expected)
-    local checked, eligible = pcall(isSelectedTeammate)
-    if not checked or not eligible then return nil, "Select a friendly teammate to buff." end
-    local ok, buff, spellName, groupName = pcall(knownClassBuff)
-    if not ok or not buff or spellName ~= expected.spellName then return nil, "Buff spell unavailable." end
-    local readable, buffs = pcall(readHelpfulAuras, "target")
-    if readable and buffs and (buffs[spellName] or buffs[groupName]) then
-        return nil, "Your target already has " .. buff.name .. "."
-    end
-    return { unit = "target", spellName = spellName }
+    if unreadable then return nil, "Range or buff data unavailable for one or more allies." end
+    return nil, "No eligible ally within 10 m with a missing buff."
 end
 
 function K.OrderMessage(mapID,pointID,verb,withIntel)
