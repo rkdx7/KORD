@@ -1479,3 +1479,48 @@ do
     GetLocale = nil
     print("PASS nearby boss targeting: French Vanndar, Drek'Thar, combat lockdown and captain exclusion")
 end
+
+do
+    local mapID, dead = 1460, false
+    K.CurrentMap = function() return mapID end
+    K.demo = false
+    K.db.nearbySignals = true
+    C_Map.GetPlayerMapPosition = function() return nil end
+    UnitIsDeadOrGhost = function(unit) assert(unit == "player"); return dead end
+    local panel = K.nearbySignal
+    event("PLAYER_ALIVE")
+    assert(not panel.buffs:IsShown())
+    dead = true
+    event("PLAYER_DEAD")
+    event("PLAYER_ALIVE")
+    assert(not panel.buffs:IsShown(), "releasing as a ghost must not start the timer")
+    dead = false
+    event("PLAYER_UNGHOST")
+    local respawnAt = now
+    assert(panel:IsShown() and panel.buffs:IsShown())
+    assert(clickMacro(panel.buffs) == "/i [KORD] Could I get some buffs, please?")
+    now = respawnAt + 19.9
+    event("PLAYER_ALIVE")
+    assert(panel.buffs:IsShown())
+    now = respawnAt + 20
+    assert(clickMacro(panel.buffs) == nil, "an expired button cannot send before the next refresh")
+    K.RefreshNearbySignal()
+    assert(not panel.buffs:IsShown() and not panel:IsShown())
+
+    dead = true
+    event("PLAYER_DEAD")
+    dead = false
+    event("PLAYER_ALIVE")
+    assert(panel.buffs:IsShown())
+    dead = true
+    event("PLAYER_DEAD")
+    assert(not panel.buffs:IsShown(), "another death immediately hides the request")
+    dead = false
+    event("PLAYER_UNGHOST")
+    assert(panel.buffs:IsShown())
+    mapID = nil
+    event("PLAYER_ENTERING_WORLD")
+    assert(not panel.buffs:IsShown() and clickMacro(panel.buffs) == nil)
+    UnitIsDeadOrGhost = nil
+    print("PASS respawn buffs: ghosts, live resurrection, 20-second expiry and reset on death or leaving")
+end

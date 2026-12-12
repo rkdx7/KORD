@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.38
+
+- Add a **Request buffs** button to the Nearby signal panel for 20 seconds after resurrecting in a battleground. It sends a request to instance chat on click.
+
 ## 1.0.37
 
 - Target Vanndar or Drek’Thar from the Nearby signal panel in Alterac Valley to see their health in WoW’s target frame. The button prepares outside combat and stays usable during combat once prepared.

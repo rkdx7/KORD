@@ -237,6 +237,17 @@ local function status()
     K.Print(K.RankStatus())
     K.Print("Map canvas: " .. tostring(WorldMapFrame and WorldMapFrame.GetCanvas ~= nil))
 end
+local respawnMap
+local function checkRespawn()
+    if not respawnMap then return end
+    if K.demo or K.CurrentMap() ~= respawnMap then
+        respawnMap = nil
+    elseif UnitIsDeadOrGhost and not UnitIsDeadOrGhost("player") then
+        K.buffRequest = { mapID = respawnMap, expires = GetTime() + 20 }
+        respawnMap = nil
+    end
+end
+
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
         local source, operation = ...
@@ -303,7 +314,16 @@ frame:SetScript("OnEvent", function(_, event, ...)
         end
         K.Print("Loaded. /kord for Settings; /kord test for local simulation.")
     elseif not K.db then return
+    elseif event == "PLAYER_DEAD" then
+        respawnMap = not K.demo and K.CurrentMap() or nil
+        K.buffRequest = nil
+        K.RefreshNearbySignal()
+    elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+        checkRespawn()
+        K.RefreshNearbySignal()
     elseif event == "PLAYER_ENTERING_WORLD" then
+        respawnMap = nil
+        K.buffRequest = nil
         K.ResetCaptures()
         if K.orders then K.orders:Hide() end
         K.BuildMinimapButton()
@@ -335,13 +355,14 @@ frame:SetScript("OnEvent", function(_, event, ...)
         end
     end
 end)
-for _, event in ipairs({ "ADDON_LOADED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON", "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE", "CHAT_MSG_BG_SYSTEM_NEUTRAL" }) do frame:RegisterEvent(event) end
+for _, event in ipairs({ "ADDON_LOADED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON", "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE", "CHAT_MSG_BG_SYSTEM_NEUTRAL" }) do frame:RegisterEvent(event) end
 local elapsed = 0
 frame:SetScript("OnUpdate", function(_, delta)
     if not K.db then return end
     elapsed = elapsed + delta
     if elapsed < 0.25 then return end
     elapsed = 0
+    checkRespawn()
     M.Prune(K.live, GetTime()); M.Prune(K.sim, GetTime())
     local captureOK, captureError = pcall(K.PollCaptures)
     if not captureOK then

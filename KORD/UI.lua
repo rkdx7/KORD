@@ -693,6 +693,13 @@ local function isFinalAlteracBoss(point)
     return point and point.boss and not point.captain
 end
 
+local function canRequestBuffs(mapID)
+    local request = K.buffRequest
+    return K.db.nearbySignals and not K.demo and mapID ~= nil
+        and not isBattlegroundPreparing(mapID) and request ~= nil
+        and request.mapID == mapID and GetTime() < request.expires
+end
+
 local function buildNearbySignal()
     local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
     panel:SetSize(228, 51)
@@ -793,6 +800,13 @@ local function buildNearbySignal()
     calls:Hide()
 
     panel.greeting = makeGreetingButton(panel)
+    panel.buffs = K.MakeChatButton(panel, "Request buffs", 7, -22, 214, "INSTANCE_CHAT", function()
+        if canRequestBuffs(K.CurrentMap()) then
+            return quickInstanceCall(K.FormatMessage(K.CalloutText("Could I get some buffs, please?", "Buffs please!")))
+        end
+    end)
+    panel.buffs:SetHeight(23)
+    panel.buffs:Hide()
     return panel
 end
 local function usableNumber(value)
@@ -881,11 +895,13 @@ function K.RefreshNearbySignal()
         boss = isFinalAlteracBoss(point) and point or nearbyObjectiveByPosition(mapID, nil, true)
         point = point or boss
     end
-    if not point and not flagHeading and not preparing then
+    local showBuffs = canRequestBuffs(mapID)
+    if not point and not flagHeading and not preparing and not showBuffs then
         refreshNearbyBossTarget(nil)
         if panel then
             panel.mapID, panel.point = nil, nil
             panel.greeting:Hide()
+            panel.buffs:Hide()
             panel.flagCalls:Hide()
             panel.flagCalls.Get:Hide()
             panel:Hide()
@@ -897,12 +913,13 @@ function K.RefreshNearbySignal()
         K.nearbySignal = panel
     end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
-        and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing then
+        and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing
+        and panel.buffs:IsShown() == showBuffs then
         refreshNearbyBossTarget(panel, boss)
         return
     end
     panel.title:SetText(point and (point.short or point.name) or (flagHeading and "KORD / Flag Calls" or "KORD"))
-    panel.hint:SetText(flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or "Waiting for start"))
+    panel.hint:SetText(flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or (showBuffs and "Respawned" or "Waiting for start")))
     local hintColor = (faction == "Alliance" and {0.43, 0.70, 1}) or (not flagHeading and not point and colors.teal) or colors.red
     panel.hint:SetTextColor(unpack(hintColor))
     panel:SetFrameStrata((flagHeading or preparing) and "HIGH" or "MEDIUM")
@@ -931,6 +948,12 @@ function K.RefreshNearbySignal()
     end
     if preparing then offset = offset + 25 end
     panel.greeting:SetShown(preparing == true)
+    if showBuffs then
+        panel.buffs:ClearAllPoints()
+        panel.buffs:SetPoint("TOPLEFT", 7, -offset)
+        offset = offset + 25
+    end
+    panel.buffs:SetShown(showBuffs)
     panel:SetHeight(offset + 4)
     panel:Show()
     refreshNearbyBossTarget(panel, boss)
