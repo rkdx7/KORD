@@ -20,7 +20,7 @@ Battleground chat announcements can reach teammates without KORD. Outside combat
 
 Open `/kord` for Settings and the in-game Guide, or `/kord test` for a local preview.
 
-Current version **1.0.56** · [Changelog](CHANGELOG.md)
+Current version **1.0.57** · [Changelog](CHANGELOG.md)
 
 ## Signal settings
 
@@ -40,13 +40,16 @@ Current version **1.0.56** · [Changelog](CHANGELOG.md)
 
 ## Coordination and base status
 
-- **On my way** responses are tracked once per player, per Help/Defend request. Use the same response control to withdraw. The HUD shows requested players and volunteers separately.
+- **On my way** and **I’m here** distinguish volunteers still traveling from those who have arrived. Each player counts once per request. Use **Withdraw** to cancel your response.
 - The request's author can **Cancel request** immediately. Renewed requests reset volunteers; late replies to the old request are rejected. Expiry and mute also remove responses.
 - **Incoming** and **Under attack** are manual tactical signals. **Flag carrier spotted** is available for Warsong Gulch and Darkspear Islands.
 - **Settings → Map & capture options** controls marker size (24/32/40), Edit positions, a one-time 10-second capture warning and its optional sound. Drag map markers while editing, then lock them. Positions are saved per map; edits do not change objective IDs used in messages.
 - Base emblems appear on the map and in the Bases section at the top of the battlefield panel. Full original color means controlled; half color / half grayscale means the displayed faction is capturing. A right-to-left sweep loops during capture: blue for Alliance, red for Horde. It respects Settings → Animations and indicates activity, not remaining time. Tooltips state the faction and whether it is ours or the enemy. KORD's logo means state unavailable/neutral, not friendly ownership. Clean only clears a manual enemy count.
 - Enemy counts retain their square with a small faction badge. The Bases section can open a report panel with the world map closed.
-- All participants should install this version to use volunteer responses and cancellations.
+- Hover over a map marker or Battlefield panel icon to see up to four signals received in the last two minutes.
+- Before a battleground starts, choose **Balanced plan** or **Fast push** in the Nearby panel to share an opening with your team.
+- In Arathi Basin, the estimate above the scoreboard shows how many bases your team needs to hold to reach the score cap first under steady base control.
+- Open **Settings → KORD Players** to see detected teammates in the current match. **Two-way confirmed** means both clients received addon messages. Click **Refresh** to check again. WoW’s addon communication restrictions can prevent detection and verification.
 
 ## Private player orders
 
@@ -74,6 +77,8 @@ The Bases section sits above the signal list and has clickable objective icons. 
 
 Drag the header to move it. **− / +** collapses or expands it; position and collapsed state are saved. Use **...** for Settings, or `/kord hud` to hide/show the panel. Settings has a **Battlefield panel: ON/OFF** option, saved across sessions. OFF hides the panel even in simulation; ending simulation outside a battleground hides it automatically. Long lists scroll; `/kord test` previews both faction colors. Use `/kord test wsg`, `/kord test av` or `/kord test di` to preview another map; runtime POI coordinates may be unavailable outside its battleground.
 
+**Settings → Display** has independent scale and opacity controls for the Battlefield panel, Nearby panel and Alterac tower display. **Preview panels** opens a local preview outside battlegrounds.
+
 ## Install and try
 
 Copy the `KORD` directory into your client's `Interface/AddOns/` directory. The resulting path must be `Interface/AddOns/KORD/KORD.toc`. Restart the client if the addon is newly installed, then enable KORD in the addon list.
@@ -83,6 +88,7 @@ Copy the `KORD` directory into your client's `Interface/AddOns/` directory. The 
 | `/kord` | Open Settings |
 | `/kord test` | Toggle local simulation and open Arathi Basin's map |
 | `/kord orders` | Open private player orders |
+| `/kord recap` | Reopen the last battleground recap in this session |
 | `/kord status` | Print client, map and communication diagnostics |
 | `/kord mute Player-Realm` | Mute a sender locally |
 | `/kord unmute Player-Realm` | Restore a sender's alerts |
@@ -100,7 +106,7 @@ python3 scripts/run_tests.py
 python3 scripts/package.py
 ```
 
-Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate consecutive reports, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.56.zip`.
+Tests use Lua 5.1/LuaJIT (the Python runner can use the system LuaJIT shared library on Linux). They validate consecutive reports, protocol handling, expiry, mute, initialization and transport boundaries with mocked WoW APIs. The package command writes `dist/KORD-1.0.57.zip`.
 
 - `KORD/`: installable addon, split into map data, model, UI and runtime/communication.
 - `tests/`: logic and simulated-runtime tests.

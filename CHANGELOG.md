@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.57
+
+- Added **Settings → KORD Players** to detect teammates using KORD and verify two-way addon communication in the current battleground.
+- Added **I'm here** for help and defense requests. The panel distinguishes teammates on their way from those already on site.
+- Objective tooltips show up to four signals from the last two minutes.
+- Added **Balanced plan** and **Fast push** to the Nearby panel before each battleground starts.
+- Arathi Basin estimates how many bases your team needs to hold to reach the score cap first.
+- Added separate scale and opacity controls for the Battlefield panel, Nearby panel and Alterac tower display, with a local preview.
+- Added a private match recap. Open the last recap of your current session with `/kord recap`.
+
 ## 1.0.56
 
 - Show more learned class buff icons side by side after resurrection. Group versions take priority, with single-target versions where the group spell is unavailable. The row also supports Fear Ward, Thorns, mage magic modifiers, shaman buff totems, and Battle Shout.

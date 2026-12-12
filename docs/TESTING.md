@@ -30,6 +30,9 @@ No real-client checks have been completed yet. Record client version, addons ena
 6. Send conflicting reports from A and B for the same point: last received value wins rather than summing counts.
 7. Leave and rejoin: old match reports must disappear. A report for a different map or a non-group sender must not be accepted.
 
+8. With both players on 1.0.57 or newer, open **Settings → KORD Players** on both clients. Click **Refresh** on A. Verify B is listed as **Two-way confirmed** on A, and A is shown the same way on B. There should be no chat announcement.
+9. Send help from A, click **On my way** and then **I'm here** on B. Verify the count moves from traveling to on site. Hover over the objective to check recent reports. On completion, verify both clients show a private recap.
+
 ## Outstanding scope
 
 - Validate communication and map APIs against the actual Forever client; mocks cannot establish compatibility.
