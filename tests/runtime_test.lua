@@ -1329,6 +1329,10 @@ do
 end
 
 do
+    assert(K.ArathiBasesToWin(0, 2000, 0, 2000) == 3)
+    assert(K.ArathiBasesToWin(1700, 2000, 1600, 2000) == 2)
+    assert(K.ArathiBasesToWin(0, 2000, 1999, 2000) == 5)
+    assert(not K.ArathiBasesToWin(2000, 2000, 1900, 2000))
     local switches, eta = {}, nil
     for _, frame in ipairs(frames) do
         local caption = rawget(frame, 'caption')

@@ -9,8 +9,44 @@ label:SetPoint("RIGHT",timer,"CENTER",-26,0)
 label:SetText("ETA")
 timer:SetClampedToScreen(true)
 timer:Hide()
+local baseGoal = timer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+baseGoal:SetPoint("BOTTOM", timer, "TOP", 0, 0)
+baseGoal:SetTextColor(0.55, 0.88, 0.81)
+baseGoal:Hide()
+
+function K.ArathiBasesToWin(ours, ourMax, theirs, theirMax)
+    if ours < 0 or theirs < 0 or ours >= ourMax or theirs >= theirMax then return end
+    for bases, rate in ipairs(rates) do
+        local enemyRate = rates[5 - bases]
+        local theirsETA = enemyRate and (theirMax - theirs) / enemyRate or math.huge
+        if (ourMax - ours) / rate < theirsETA then return bases end
+    end
+end
+
+local function refreshBaseGoal(info)
+    local faction = K.FlagPlayerFaction()
+    if not faction then return end
+    local owned = 0
+    for _, point in ipairs(K.maps[1461].points) do
+        local track = K.captureTracks[point.id]
+        if not track then return end
+        if track.faction == faction and not track.contested then owned = owned + 1 end
+    end
+    local goal
+    if faction == "Alliance" then
+        goal = K.ArathiBasesToWin(info.leftBarValue, info.leftBarMax, info.rightBarValue, info.rightBarMax)
+    else
+        goal = K.ArathiBasesToWin(info.rightBarValue, info.rightBarMax, info.leftBarValue, info.leftBarMax)
+    end
+    if not goal then return end
+    baseGoal:SetText(string.format("Projected win: %s %d %s", owned >= goal and "hold" or "hold at least",
+        goal, goal == 1 and "base" or "bases"))
+    baseGoal:Show()
+    return true
+end
 local function update()
     timer:Hide()
+    baseGoal:Hide()
     local api=C_UIWidgetManager
     if not K.db or not K.BGEnabled(1461,"eta") or K.demo or K.CurrentMap()~=1461 or not api or not UIWidgetTopCenterContainerFrame then return end
     local container=UIWidgetTopCenterContainerFrame
@@ -19,20 +55,25 @@ local function update()
     for _,entry in ipairs(api.GetAllWidgetsBySetID(set) or {}) do
         if entry.widgetType==Enum.UIWidgetVisualizationType.DoubleStatusBar then
             local info=api.GetDoubleStatusBarWidgetVisualizationInfo(entry.widgetID)
-            if info and info.shownState==1 and info.leftBarValue~=info.rightBarValue then
-                local left=info.leftBarValue>info.rightBarValue
-                local faction=left and "Alliance" or "Horde"
-                local bases=0
-                for _,track in pairs(K.captureTracks) do
-                    if track.faction==faction and not track.contested then bases=bases+1 end
+            if info and info.shownState == 1 then
+                local goalVisible = refreshBaseGoal(info)
+                local left = info.leftBarValue > info.rightBarValue
+                local faction = left and "Alliance" or "Horde"
+                local bases = 0
+                for _, point in ipairs(K.maps[1461].points) do
+                    local track = K.captureTracks[point.id]
+                    if track and track.faction == faction and not track.contested then bases = bases + 1 end
                 end
-                local rate=rates[bases]
-                local remaining=left and (info.leftBarMax-info.leftBarValue) or (info.rightBarMax-info.rightBarValue)
-                if remaining<=0 then return end
-                local seconds=rate and math.ceil(remaining/rate)
-                text:SetText(seconds and string.format("~%d:%02d",math.floor(seconds/60),seconds%60) or "--")
-                timer:ClearAllPoints(); timer:SetPoint("BOTTOM",container,"TOP",0,3)
-                timer:Show(); return
+                local rate = rates[bases]
+                local remaining = left and (info.leftBarMax - info.leftBarValue) or (info.rightBarMax - info.rightBarValue)
+                if remaining <= 0 then return end
+                local ahead = info.leftBarValue ~= info.rightBarValue
+                local seconds = rate and math.ceil(remaining / rate)
+                text:SetText(seconds and string.format("~%d:%02d", math.floor(seconds / 60), seconds % 60) or "--")
+                text:SetShown(ahead); label:SetShown(ahead)
+                timer:ClearAllPoints(); timer:SetPoint("BOTTOM", container, "TOP", 0, 3)
+                timer:SetShown(ahead or goalVisible == true)
+                return
             end
         end
     end
