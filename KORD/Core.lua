@@ -234,17 +234,47 @@ local function status()
     K.Print("Chat lockdown: " .. (chatLocked == nil and "unavailable" or tostring(chatLocked)) .. ".")
     if K.sync.lastSender then K.Print("Last shared report: " .. K.sync.lastSender .. " (" .. math.floor(GetTime()-K.sync.lastReceived) .. "s ago).") end
     if K.lastChat then K.Print("Last chat call: " .. K.lastChat .. ".") end
+    if K.buffRequest and K.buffRequest.mapID == K.CurrentMap() then
+        K.Print("Respawn buffs: " .. math.max(0, math.ceil(K.buffRequest.expires - GetTime())) .. "s remaining.")
+    end
     if K.buffCastStatus then K.Print("Nearby buff button: " .. K.buffCastStatus) end
     K.Print(K.RankStatus())
     K.Print("Map canvas: " .. tostring(WorldMapFrame and WorldMapFrame.GetCanvas ~= nil))
 end
-local respawnMap
-local function checkRespawn()
-    if not respawnMap then return end
-    if K.demo or K.CurrentMap() ~= respawnMap then
-        respawnMap = nil
-    elseif UnitIsDeadOrGhost and not UnitIsDeadOrGhost("player") then
-        K.buffRequest = { mapID = respawnMap, expires = GetTime() + 20 }
+local respawnMap, mapMissingSince
+local function readPlayerState(read)
+    if not read then return end
+    local ok, value = pcall(read, "player")
+    if ok and (not issecretvalue or not issecretvalue(value)) and type(value) == "boolean" then return value end
+end
+
+local function checkRespawn(deathEvent)
+    if K.demo then
+        respawnMap, mapMissingSince, K.buffRequest = nil, nil, nil
+        return
+    end
+    local now, mapID = GetTime(), K.CurrentMap(true)
+    if not mapID then
+        mapMissingSince = mapMissingSince or now
+        if now - mapMissingSince >= 2 then respawnMap, K.buffRequest = nil, nil end
+        return
+    end
+    mapMissingSince = nil
+    if respawnMap ~= mapID then respawnMap = nil end
+    if K.buffRequest and (K.buffRequest.mapID ~= mapID or now >= K.buffRequest.expires) then
+        K.buffRequest = nil
+    end
+
+    local dead = readPlayerState(UnitIsDeadOrGhost)
+    if dead == nil then
+        local corpse, ghost = readPlayerState(UnitIsDead), readPlayerState(UnitIsGhost)
+        if corpse == true or ghost == true then dead = true
+        elseif corpse == false and ghost == false then dead = false end
+    end
+    if deathEvent or dead == true then
+        respawnMap, K.buffRequest = mapID, nil
+    elseif dead == false and respawnMap == mapID then
+        K.buffRequest = { mapID = mapID, expires = now + 20 }
         respawnMap = nil
     end
 end
@@ -315,16 +345,13 @@ frame:SetScript("OnEvent", function(_, event, ...)
         end
         K.Print("Loaded. /kord for Settings; /kord test for local simulation.")
     elseif not K.db then return
-    elseif event == "PLAYER_DEAD" then
-        respawnMap = not K.demo and K.CurrentMap() or nil
-        K.buffRequest = nil
-        K.RefreshNearbySignal()
-    elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
-        checkRespawn()
+    elseif event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+        checkRespawn(event == "PLAYER_DEAD")
         K.RefreshNearbySignal()
     elseif event == "PLAYER_ENTERING_WORLD" then
-        respawnMap = nil
-        K.buffRequest = nil
+        local initialLogin, reload = ...
+        if initialLogin or reload then respawnMap, mapMissingSince, K.buffRequest = nil, nil, nil end
+        checkRespawn()
         K.ResetCaptures()
         if K.orders then K.orders:Hide() end
         K.BuildMinimapButton()

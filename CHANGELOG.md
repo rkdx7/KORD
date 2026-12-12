@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.55
+
+- Preserve the 20-second buff window across battleground loading transitions. Detect resurrection from the player’s return to life even if the corresponding UI event is missed, and show the remaining window in `/kord status`.
+
 ## 1.0.54
 
 - Show learned group buff spell icons for 20 seconds after resurrecting in a battleground. Click the spell icon to cast outside combat. Nearby ally aura checks are no longer required for casting.

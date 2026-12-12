@@ -1517,7 +1517,10 @@ do
     event("PLAYER_DEAD")
     event("PLAYER_ALIVE")
     assert(not panel.buffs:IsShown(), "releasing as a ghost must not start the timer")
-    dead = false
+    mapID = nil
+    event("PLAYER_ENTERING_WORLD", false, false)
+    assert(not panel.buffs:IsShown(), "loading must not open the buff window")
+    dead, mapID = false, 1460
     event("PLAYER_UNGHOST")
     local respawnAt = now
     assert(panel:IsShown() and panel.buffs:IsShown())
@@ -1531,7 +1534,8 @@ do
     assert(not panel.buffs:IsShown() and not panel:IsShown())
 
     dead = true
-    event("PLAYER_DEAD")
+    event("PLAYER_ENTERING_WORLD", false, false)
+    assert(not panel.buffs:IsShown())
     dead = false
     event("PLAYER_ALIVE")
     assert(panel.buffs:IsShown())

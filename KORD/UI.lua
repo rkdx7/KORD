@@ -700,7 +700,7 @@ end
 local function canRequestBuffs(mapID)
     local request = K.buffRequest
     return K.db.nearbySignals and not K.demo and mapID ~= nil
-        and not isBattlegroundPreparing(mapID) and request ~= nil
+        and request ~= nil
         and request.mapID == mapID and GetTime() < request.expires
 end
 
@@ -1000,16 +1000,21 @@ function K.RefreshNearbySignal()
         boss = isFinalAlteracBoss(point) and point or nearbyObjectiveByPosition(mapID, nil, true)
         point = point or boss
     end
-    local showBuffs = canRequestBuffs(mapID)
+    local respawnWindow = canRequestBuffs(mapID)
+    local showBuffs = respawnWindow
     local nearby = {}
     if showBuffs then
         local hasMissing
         nearby, hasMissing = K.NearbyBuffRecipients()
         showBuffs = hasMissing ~= false
     end
-    local spells = canRequestBuffs(mapID) and not InCombatLockdown() and K.RespawnGroupBuffs() or {}
+    local inCombat = InCombatLockdown()
+    local spells = respawnWindow and not inCombat and K.RespawnGroupBuffs() or {}
     local showCast = #spells > 0
-    K.buffCastStatus = showCast and "Group buffs ready." or "Available for learned group buffs after a battleground respawn, outside combat."
+    if not respawnWindow then K.buffCastStatus = "Waiting for a battleground respawn."
+    elseif inCombat then K.buffCastStatus = "Group buffs unavailable in combat."
+    elseif showCast then K.buffCastStatus = "Group buffs ready."
+    else K.buffCastStatus = "No supported group buff learned." end
     if not point and not flagHeading and not preparing and not showBuffs and not showCast then
         refreshNearbyBossTarget(nil)
         refreshGroupBuffRow(nil)
