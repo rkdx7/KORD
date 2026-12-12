@@ -104,14 +104,13 @@ local function usefulBuffs()
     }
 end
 
-local function missingBuffs()
+local function readHelpfulAuras(unit)
     local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
-    local getName = C_Spell and C_Spell.GetSpellName
-    if not getAura or not getName then return end
+    if not getAura then return end
     local buffs = {}
     local index = 1
     while true do
-        local aura = getAura("player", index, "HELPFUL")
+        local aura = getAura(unit, index, "HELPFUL")
         if not public(aura) then return end
         if not aura then break end
         local name = aura.name
@@ -120,6 +119,13 @@ local function missingBuffs()
         index = index + 1
     end
 
+    return buffs
+end
+
+local function missingBuffs()
+    local getName = C_Spell and C_Spell.GetSpellName
+    local buffs = readHelpfulAuras("player")
+    if not getName or not buffs then return end
     local missing = {}
     local knownBuffs = false
     for class, useful in pairs(usefulBuffs()) do
@@ -148,14 +154,13 @@ end
 
 -- UnitDistanceSquared uses yards.
 local buffRangeSquared = (10 / 0.9144)^2
-local function nearbyBuffClass(unit)
+local function nearbyBuffDistance(unit)
     if UnitIsConnected and not UnitIsConnected(unit) then return end
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit) then return end
     local distance, checked = UnitDistanceSquared(unit)
     if not public(checked) or not public(distance) or not checked
         or type(distance) ~= "number" or distance < 0 or distance > buffRangeSquared then return end
-    local _, class = UnitClass(unit)
-    if public(class) and type(class) == "string" then return class, distance end
+    return distance
 end
 
 function K.NearbyBuffRecipients()
@@ -166,7 +171,12 @@ function K.NearbyBuffRecipients()
     if not UnitDistanceSquared then return {}, true end
     local nearby = {}
     for _, recipient in ipairs(K.GetOrderRecipients()) do
-        local measured, class, distance = pcall(nearbyBuffClass, recipient.unit)
+        local measured, class, distance = pcall(function(unit)
+            local range = nearbyBuffDistance(unit)
+            if not range then return end
+            local _, token = UnitClass(unit)
+            if public(token) and type(token) == "string" then return token, range end
+        end, recipient.unit)
         if measured and missing[class] and (not nearby[class] or distance < nearby[class].distance) then
             recipient.distance = distance
             recipient.buff = missing[class]
@@ -174,6 +184,47 @@ function K.NearbyBuffRecipients()
         end
     end
     return nearby, true
+end
+
+local castBuffByClass = { PRIEST = fortitude, MAGE = intellect, DRUID = mark, PALADIN = kings }
+
+local function knownClassBuff()
+    if not UnitClass or not UnitDistanceSquared or not UnitCanAssist
+        or not C_SpellBook or not C_SpellBook.IsSpellKnown or not C_Spell or not C_Spell.GetSpellName then return end
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
+    local _, class = UnitClass("player")
+    local buff = public(class) and castBuffByClass[class]
+    if not buff or C_SpellBook.IsSpellKnown(buff.spells[1]) ~= true then return end
+    local spellName = C_Spell.GetSpellName(buff.spells[1])
+    if not public(spellName) or type(spellName) ~= "string" or spellName == "" or spellName:find("[%c;]") then return end
+    local groupName = C_Spell.GetSpellName(buff.spells[2])
+    if not public(groupName) then return end
+    return buff, spellName, groupName
+end
+
+local function buffRecipientDistance(unit, spellName, groupName)
+    local assist = UnitCanAssist("player", unit)
+    if not public(assist) or not assist then return end
+    local distance = nearbyBuffDistance(unit)
+    if not distance then return end
+    local buffs = readHelpfulAuras(unit)
+    if buffs and not buffs[spellName] and not buffs[groupName] then return distance end
+end
+
+function K.FindNearbyBuffTarget(expected)
+    local ok, buff, spellName, groupName = pcall(knownClassBuff)
+    if not ok or not buff or (expected and expected.spellName ~= spellName) then return end
+    local closest
+    for _, recipient in ipairs(K.GetOrderRecipients()) do
+        if not expected or expected.identity == recipient.identity then
+            local measured, distance = pcall(buffRecipientDistance, recipient.unit, spellName, groupName)
+            if measured and distance and (not closest or distance < closest.distance) then
+                recipient.distance, recipient.buff, recipient.spellName = distance, buff, spellName
+                closest = recipient
+            end
+        end
+    end
+    return closest
 end
 
 function K.OrderMessage(mapID,pointID,verb,withIntel)

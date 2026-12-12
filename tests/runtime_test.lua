@@ -1648,3 +1648,73 @@ do
     UnitFullName, GetNumGroupMembers = oldUnitFullName, oldCount
     print("PASS buff profiles: active talent group, caster/physical/tank requests and existing group auras")
 end
+
+do
+    K.CurrentMap = function() return 1460 end
+    K.buffRequest = nil
+    K.demo = false
+    K.db.nearbySignals = true
+    local oldUnitFullName = UnitFullName
+    local replacement, learned, blockedAura = false, true, false
+    local distance = 25
+    UnitFullName = function(unit)
+        if unit == "raid2" and replacement then return "Other", "Realm" end
+        return oldUnitFullName(unit)
+    end
+    UnitClass = function() return "Prêtre", "PRIEST" end
+    UnitCanAssist = function(_, unit) return unit == "raid2" end
+    UnitDistanceSquared = function() return distance, true end
+    C_SpellBook = {IsSpellKnown = function(id) return learned and id == 1243 end}
+    C_Spell.GetSpellName = function(id)
+        return ({[1243] = "Mot de pouvoir : Robustesse", [21562] = "Prière de robustesse"})[id]
+    end
+    local aura
+    C_UnitAuras.GetAuraDataByIndex = function(unit, index)
+        assert(unit == "raid2")
+        if blockedAura then error("aura data unavailable") end
+        if aura and index == 1 then return {name = aura} end
+    end
+    local castButton
+    RegisterStateDriver = function(control, state, condition)
+        assert(state == "kordcombat" and condition == "[combat] combat; ready")
+        castButton = control
+    end
+    K.RefreshNearbySignal()
+    assert(castButton and castButton:IsShown() and K.nearbySignal:IsShown())
+    assert(castButton.attributes.macrotext1 == nil, "preparing the UI must not arm a spell")
+    SLASH_CAST1 = "/lancer"
+    assert(clickMacro(castButton) == "/lancer [nocombat,@raid2,help,nodead] Mot de pouvoir : Robustesse")
+    replacement = true
+    assert(clickMacro(castButton) == nil, "a reused raid slot must not redirect a buff")
+    replacement = false
+    aura = "Prière de robustesse"
+    assert(clickMacro(castButton) == nil, "the group buff must count as already present")
+    K.RefreshNearbySignal()
+    assert(not castButton:IsShown())
+    aura, blockedAura = nil, true
+    now = now + 1
+    K.RefreshNearbySignal()
+    assert(not castButton:IsShown(), "an unreadable aura list is not an empty aura list")
+    blockedAura = false
+    distance = 120
+    now = now + 1
+    K.RefreshNearbySignal()
+    assert(not castButton:IsShown())
+    distance = 25
+    learned = false
+    now = now + 1
+    K.RefreshNearbySignal()
+    assert(not castButton:IsShown())
+    learned = true
+    now = now + 1
+    K.RefreshNearbySignal()
+    assert(castButton:IsShown())
+    inCombat = true
+    local runState = assert(loadstring("local self, newstate = ...\n" .. castButton.attributes["_onstate-kordcombat"]))
+    runState(castButton, "combat")
+    assert(clickMacro(castButton) == nil and not castButton:IsShown())
+    inCombat = false
+    SLASH_CAST1 = nil
+    UnitFullName = oldUnitFullName
+    print("PASS nearby ally buffs: learned spell, localized cast, existing aura, range, raid slot and combat")
+end

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.46
+
+- Add a Nearby signal button to cast a learned class buff on a teammate within 10 meters who is missing it. The button casts on click outside combat and supports Fortitude, Arcane Intellect, Mark of the Wild, and Blessing of Kings.
+
 ## 1.0.45
 
 - Send post-respawn buff requests in local Say chat. Class-specific requests mention the nearby teammate by name.

@@ -650,7 +650,21 @@ local function makeGreetingButton(panel)
     b:Hide()
     return b
 end
--- Keep the secure button independent so the Nearby panel can still move and update in combat.
+-- Anchor secure controls to UIParent so the Nearby panel stays movable in combat.
+local function placeNearbySecureButton(control, panel, offset)
+    local center = panel:GetCenter()
+    local bottom = panel:GetBottom()
+    if not center or not bottom then control:Hide(); return end
+    local scale = panel:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local x, y = center * scale, bottom * scale - offset
+    if control.x ~= x or control.y ~= y then
+        control:ClearAllPoints()
+        control:SetPoint("TOP", UIParent, "BOTTOMLEFT", x, y)
+        control.x, control.y = x, y
+    end
+    control:Show()
+end
+
 local nearbyBossTarget
 local function refreshNearbyBossTarget(panel, boss)
     if InCombatLockdown() or (panel and panel.dragging) then return end
@@ -676,17 +690,7 @@ local function refreshNearbyBossTarget(panel, boss)
         control.caption:SetText("Target " .. boss.short)
         control.boss = boss
     end
-    local center = panel:GetCenter()
-    local bottom = panel:GetBottom()
-    if not center or not bottom then control:Hide(); return end
-    local scale = panel:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local x, y = center * scale, bottom * scale - 2
-    if control.x ~= x or control.y ~= y then
-        control:ClearAllPoints()
-        control:SetPoint("TOP", UIParent, "BOTTOMLEFT", x, y)
-        control.x, control.y = x, y
-    end
-    control:Show()
+    placeNearbySecureButton(control, panel, 2)
 end
 
 local function isFinalAlteracBoss(point)
@@ -703,6 +707,71 @@ end
 local function prepareBuffSay(message)
     if K.ChatBlockedInCombat("SAY") then return end
     return true, (SLASH_SAY1 or "/say") .. " " .. K.FormatMessage(message)
+end
+
+local buffCastButton, buffScanAt, buffScanMap, buffTarget
+local function nearbyCastTarget(mapID)
+    if not mapID or not RegisterStateDriver or InCombatLockdown()
+        or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then
+        buffScanMap, buffTarget = nil, nil
+        return
+    end
+    local now = GetTime()
+    if buffScanMap ~= mapID or now >= buffScanAt then
+        buffScanMap, buffScanAt = mapID, now + 1
+        buffTarget = K.FindNearbyBuffTarget()
+    end
+    return buffTarget
+end
+
+local function refreshBuffCastButton(panel, recipient, boss)
+    if InCombatLockdown() or (panel and panel.dragging) then return end
+    if not recipient then
+        if buffCastButton then buffCastButton:Hide() end
+        return
+    end
+    if not buffCastButton then
+        local control = button(UIParent, "", 0, 0, 214, nil, colors.teal,
+            "BackdropTemplate,SecureActionButtonTemplate,SecureHandlerStateTemplate")
+        control:SetHeight(23)
+        control:SetFrameStrata("HIGH")
+        control:SetClampedToScreen(true)
+        control:RegisterForClicks("LeftButtonUp")
+        control:SetAttribute("useOnKeyDown", false)
+        control:SetAttribute("type1", "macro")
+        control:SetAttribute("_onstate-kordcombat", [[
+            if newstate == "combat" then
+                self:SetAttribute("macrotext1", nil)
+                self:Hide()
+            end
+        ]])
+        RegisterStateDriver(control, "kordcombat", "[combat] combat; ready")
+        control:SetScript("PreClick", function(self)
+            if InCombatLockdown() then return end
+            self:SetAttribute("macrotext1", nil)
+            local mapID = K.CurrentMap()
+            if K.demo or not mapID or not K.db.nearbySignals or isBattlegroundPreparing(mapID) then return end
+            local target = K.FindNearbyBuffTarget(self.recipient)
+            buffScanMap = nil
+            if target then
+                self:SetAttribute("macrotext1", (SLASH_CAST1 or "/cast")
+                    .. " [nocombat,@" .. target.unit .. ",help,nodead] " .. target.spellName)
+            end
+        end)
+        control:SetScript("PostClick", function(self)
+            if not InCombatLockdown() then self:SetAttribute("macrotext1", nil) end
+        end)
+        control:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Cast " .. self.recipient.buff.name .. " on " .. self.recipient.name .. ".")
+            GameTooltip:Show()
+        end)
+        control:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        buffCastButton = control
+    end
+    buffCastButton.recipient = recipient
+    buffCastButton.caption:SetText(recipient.buff.label .. " on " .. (recipient.name:match("^[^-]+") or recipient.name))
+    placeNearbySecureButton(buffCastButton, panel, boss and 27 or 2)
 end
 
 local function buildNearbyBuffButton(panel, class)
@@ -936,8 +1005,11 @@ function K.RefreshNearbySignal()
         nearby, hasMissing = K.NearbyBuffRecipients()
         showBuffs = hasMissing ~= false
     end
-    if not point and not flagHeading and not preparing and not showBuffs then
+    local castTarget = nearbyCastTarget(not preparing and not K.demo and mapID or nil)
+    local showCast = castTarget ~= nil
+    if not point and not flagHeading and not preparing and not showBuffs and not showCast then
         refreshNearbyBossTarget(nil)
+        refreshBuffCastButton(nil)
         if panel then
             panel.mapID, panel.point = nil, nil
             panel.greeting:Hide()
@@ -955,17 +1027,18 @@ function K.RefreshNearbySignal()
     end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
         and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing
-        and panel.showBuffs == showBuffs and not showBuffs then
+        and panel.showCast == showCast and panel.showBuffs == showBuffs and not showBuffs then
         refreshNearbyBossTarget(panel, boss)
+        refreshBuffCastButton(panel, castTarget, boss)
         return
     end
     panel.title:SetText(point and (point.short or point.name) or (flagHeading and "KORD / Flag Calls" or "KORD"))
-    panel.hint:SetText(flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or (showBuffs and "Respawned" or "Waiting for start")))
+    panel.hint:SetText(flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or (showBuffs and "Respawned" or (showCast and "Nearby ally" or "Waiting for start"))))
     local hintColor = (faction == "Alliance" and {0.43, 0.70, 1}) or (not flagHeading and not point and colors.teal) or colors.red
     panel.hint:SetTextColor(unpack(hintColor))
     panel:SetFrameStrata((flagHeading or preparing) and "HIGH" or "MEDIUM")
     panel.mapID, panel.point, panel.flagHeading, panel.faction = mapID, point, flagHeading, faction
-    panel.preparing, panel.showBuffs = preparing, showBuffs
+    panel.preparing, panel.showBuffs, panel.showCast = preparing, showBuffs, showCast
     for _, b in ipairs(panel.enemyButtons) do
         if point then b:Show() else b:Hide() end
     end
@@ -1013,6 +1086,7 @@ function K.RefreshNearbySignal()
     panel:SetHeight(offset + 4)
     panel:Show()
     refreshNearbyBossTarget(panel, boss)
+    refreshBuffCastButton(panel, castTarget, boss)
 end
 local function actionPanel(pin)
     if not K.BGEnabled(pin.mapID, "enabled") then return end
