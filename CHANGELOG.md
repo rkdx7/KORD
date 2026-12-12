@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.50
+
+- Remove the wood fill from the Alterac tower frames so the battlefield is visible behind the icons and countdowns.
+
 ## 1.0.49
 
 - Replace the Alterac tower borders with illustrated wood and bronze faction frames. The tower icons and countdowns remain live overlays.

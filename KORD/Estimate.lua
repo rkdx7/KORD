@@ -77,6 +77,8 @@ for _, side in ipairs({
     local countdown = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     countdown:SetPoint("CENTER", frame, "CENTER", 0, -1)
     countdown:SetTextColor(red, green, blue)
+    countdown:SetShadowColor(0, 0, 0, 1)
+    countdown:SetShadowOffset(1, -1)
     frame:Hide()
     towerTimers[side.faction] = { frame = frame, countdown = countdown }
 
