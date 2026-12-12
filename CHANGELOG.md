@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.58
+
+- Warsong Gulch’s Nearby panel now offers Tunnel, Ramp and Graveyard exit reports for 20 seconds. The carrier can call for an escort or a healer. A dropped home flag offers a return call and a confirmed return briefly tells the carrier they can score.
+- Flag calls show their combat lock before clicking and use the existing draggable panel.
+
 ## 1.0.57
 
 - Added **Settings → KORD Players** to detect teammates using KORD and verify two-way addon communication in the current battleground.

@@ -235,7 +235,12 @@ function K.SetMute(name, enabled)
     if not id then K.Print("Enter a valid Player-Realm name."); return end
     if id == K.Self() then K.Print("You cannot mute yourself."); return end
     K.db.muted[id] = enabled and true or nil
-    if enabled then M.Mute(K.live, id); M.Mute(K.sim, id) end
+    if enabled then
+        M.Mute(K.live, id); M.Mute(K.sim, id)
+        for _, flag in pairs(K.warsongFlags or {}) do
+            if flag.exit and flag.exit.sender == id then flag.exit = nil end
+        end
+    end
     K.RefreshMap()
     K.RefreshMuted()
     K.RefreshHUD()
@@ -404,6 +409,13 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if not roster[identity] then refreshRoster() end
         if not roster[identity] then return end
         if type(message) ~= "string" or (issecretvalue and issecretvalue(message)) then return end
+        if message:sub(1, 3) == "W1;" then
+            if mapID == 1460 and not K.demo then
+                local owner, exit = message:match("^W1;([A-Za-z]+);exit;([A-Za-z]+)$")
+                if owner and K.ApplyWarsongExit(owner, exit, identity) then K.RefreshNearbySignal(); K.RefreshHUD() end
+            end
+            return
+        end
         if message:sub(1, 3) == "E1;" then
             if not K.demo then K.ReceivePeerPacket(message, identity, sender, mapID) end
             return

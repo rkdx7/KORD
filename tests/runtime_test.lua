@@ -1070,30 +1070,50 @@ local carrierRow=K.hud.flagRows.Alliance
 local quickFlags=K.nearbySignal
 assert(quickFlags:IsShown() and quickFlags.flagCalls:IsShown() and not quickFlags.enemyButtons[1]:IsShown())
 local beforeFlagCalls = #sent
-assert(clickMacro(quickFlags.flagCalls.Catch) == nil and #sent == beforeFlagCalls)
-assert(printed[#printed]:find("[SIMULATION] [KORD] Catch the enemy carrying the Alliance flag!", 1, true))
-K.demo=false
-K.db.hudVisible = false
-K.RefreshHUD()
-assert(not K.hud:IsShown() and quickFlags:IsShown() and quickFlags.hint:GetText() == "Alliance")
-assert(clickMacro(quickFlags.flagCalls.Protect) == nil)
-assert(clickMacro(quickFlags.flagCalls.Recover) == "/i [KORD] Let's recover the Alliance flag!")
-event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was picked up by Test!")
-assert(quickFlags.flagHeading == "Both flags taken" and quickFlags.title:GetText() == "KORD / Flag Calls")
-assert(clickMacro(quickFlags.flagCalls.Protect) == "/i [KORD] Protect our flag carrier! We have the Horde flag.")
-event("CHAT_MSG_BG_SYSTEM_HORDE", "The Alliance flag was dropped by Test!")
-assert(quickFlags:IsShown() and quickFlags.flagHeading == "Horde flag taken")
-assert(clickMacro(quickFlags.flagCalls.Catch) == nil)
-GetPlayerFactionGroup = function(unit) if unit == "player" then return "Horde" end end
-K.RefreshNearbySignal()
-assert(quickFlags.hint:GetText() == "Horde")
-assert(clickMacro(quickFlags.flagCalls.Catch) == "/i [KORD] Catch the enemy carrying the Horde flag!")
-assert(clickMacro(quickFlags.flagCalls.Recover) == "/i [KORD] Let's recover the Horde flag!")
-assert(clickMacro(quickFlags.flagCalls.Protect) == nil)
-GetPlayerFactionGroup = nil
-event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was returned to its base.")
-assert(not quickFlags:IsShown() and clickMacro(quickFlags.flagCalls.Catch) == nil)
-assert(#sent == beforeFlagCalls)
+do
+    local actions = quickFlags.warsongButtons
+    K.db.chat = true
+    assert(quickFlags.title:GetText() == "Our flag taken" and actions.exit[1]:IsShown())
+    assert(clickMacro(actions.exit[1]) == nil and #sent == beforeFlagCalls)
+    assert(quickFlags.hint:GetText() == "Tunnel · 0s ago")
+    K.demo=false
+    K.db.hudVisible = false
+    K.RefreshHUD()
+    assert(not K.hud:IsShown() and quickFlags:IsShown())
+    assert(clickMacro(actions.exit[2]) == "/i [KORD] Enemy flag carrier leaving our base through ramp!")
+    assert(K.WarsongExitLabel("Alliance") == "Ramp · 0s ago")
+    now = now + 20
+    K.RefreshNearbySignal()
+    assert(quickFlags.hint:GetText() == "Report exit")
+    K.SetMute("Friend-Realm", false)
+    event("CHAT_MSG_ADDON","KORD1","W1;Alliance;exit;Graveyard","INSTANCE_CHAT","Friend-Realm")
+    assert(quickFlags.hint:GetText() == "Graveyard · 0s ago")
+    inCombat = true
+    K.RefreshNearbySignal()
+    assert(quickFlags.hint:GetText() == "Chat locked" and not clickMacro(actions.exit[3]))
+    inCombat = false
+    event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was picked up by Self!")
+    assert(quickFlags.warsongMode == "carrier" and not actions.exit[1]:IsShown())
+    assert(clickMacro(actions.exit[1]) == nil)
+    assert(clickMacro(actions.carrier[1]) == "/i [KORD] Escort me! I have their flag.")
+    assert(clickMacro(actions.carrier[2]) == "/i [KORD] Our flag carrier needs a healer!")
+    event("CHAT_MSG_BG_SYSTEM_HORDE", "The Alliance flag was dropped by Test!")
+    event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Alliance flag was returned to its base.")
+    assert(quickFlags.title:GetText() == "You can score!")
+    now = now + 3
+    event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Alliance flag was returned to its base.")
+    now = now + 1
+    K.RefreshNearbySignal()
+    assert(quickFlags.title:GetText() == "You have their flag")
+    GetPlayerFactionGroup = function() return "Horde" end
+    K.RefreshNearbySignal()
+    assert(quickFlags.warsongMode == "exit")
+    event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was dropped by Self!")
+    assert(clickMacro(actions.returnFlag[1]) == "/i [KORD] Our flag is down. Return it!")
+    event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was returned to its base.")
+    assert(not quickFlags:IsShown() and clickMacro(actions.returnFlag[1]) == nil)
+    GetPlayerFactionGroup = nil
+end
 K.db.hudVisible = true
 K.SetDemo(true,1460)
 carrierRow=K.hud.flagRows.Alliance

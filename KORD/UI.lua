@@ -277,7 +277,7 @@ local guideSections = {
         "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. Outside combat, the button uses a localized yell macro. KORD displays a local error for yells in combat. The War Cries button setting controls both menus." },
     { "Battleground-specific features",
         "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. The base goal estimates how many bases your team needs to hold to reach the score cap first. Both update as scores and base control change.",
-        "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. While a flag is carried, the Nearby signal panel offers Catch, Protect and Recover calls. The Battlefield panel shows the carrier when identified.",
+        "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. Report the enemy carrier’s exit with Tunnel, Ramp or Graveyard. Exit reports last 20 seconds. While carrying their flag, click Escort me or Need a healer. A returned home flag briefly shows You can score!. The Battlefield panel shows the carrier when identified.",
         "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Use Alliance or Horde under Announce tower timers to share the known destruction timers for that faction. Destroyed towers and bunkers get a red cross.",
         "|cff52d9cbDarkspear Islands.|r The Nearby signal panel offers Get the Flag when the center flag is expected at mid. When a team carries it, the panel offers calls to protect or intercept the carrier. /kord bases shows available base information during the match." },
     { "Customize KORD",
@@ -698,13 +698,6 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
     end)
     return b
 end
-local function warsongFlagHeading()
-    local alliance = K.WarsongFlagStatus("Alliance") == "Taken"
-    local horde = K.WarsongFlagStatus("Horde") == "Taken"
-    if alliance and horde then return "Both flags taken" end
-    if alliance then return "Alliance flag taken" end
-    if horde then return "Horde flag taken" end
-end
 local function flagCallMessage(action, faction)
     if K.DisplayMap() == 2524 then
         local state, carrier = K.DarkspearFlagStatus()
@@ -716,19 +709,7 @@ local function flagCallMessage(action, faction)
         elseif action == "Recover" then return K.CalloutText("Let's get the flag back!", "Get flag back!") end
         return
     end
-    if not faction then return end
-    local enemy = faction == "Alliance" and "Horde" or "Alliance"
-    if action == "Protect" then
-        if K.WarsongFlagStatus(enemy) == "Taken" then
-            return K.CalloutText("Protect our flag carrier! We have the " .. enemy .. " flag.",
-                "Cover our FC (" .. enemy .. " flag)!")
-        end
-    elseif K.WarsongFlagStatus(faction) == "Taken" then
-        if action == "Catch" then
-            return K.CalloutText("Catch the enemy carrying the " .. faction .. " flag!", "Stop EFC with " .. faction .. " flag!")
-        end
-        return K.CalloutText("Let's recover the " .. faction .. " flag!", "Return " .. faction .. " flag!")
-    end
+
 end
 local function quickInstanceCall(message)
     if K.demo then K.Print("[SIMULATION] " .. message); return true end
@@ -746,11 +727,50 @@ local function isBattlegroundPreparing(mapID)
 end
 local function flagCall(action)
     local mapID = K.DisplayMap()
-    if not K.db.nearbySignals or (mapID ~= 1460 and mapID ~= 2524) then return end
+    if not K.db.nearbySignals or mapID ~= 2524 then return end
     if isBattlegroundPreparing(mapID) then return end
     local call = flagCallMessage(action, K.FlagPlayerFaction())
     if call then return quickInstanceCall(K.FormatMessage(call)) end
 end
+local warsongActions = {
+    exit = {{"Tunnel"}, {"Ramp"}, {"Graveyard"}},
+    carrier = {{"Escort me", "Escort me! I have their flag.", "Escort me!"}, {"Need a healer", "Our flag carrier needs a healer!", "Heal our FC!"}},
+    returnFlag = {{"Return our flag", "Our flag is down. Return it!", "Return our flag!"}},
+    escort = {{"Protect carrier", "Protect our flag carrier!", "Cover our FC!"}},
+}
+
+local function buildWarsongButtons(parent)
+    local buttons = {}
+    for mode, actions in pairs(warsongActions) do
+        local group = {}
+        buttons[mode] = group
+        local width = (214 - (#actions - 1) * 2) / #actions
+        for index, action in ipairs(actions) do
+            local function prepare()
+                if K.DisplayMap() ~= 1460 or not K.db.nearbySignals or isBattlegroundPreparing(1460)
+                    or K.WarsongQuickMode() ~= mode or (not K.demo and InCombatLockdown()) then return end
+                if mode == "exit" then
+                    local faction = K.FlagPlayerFaction()
+                    if not K.ApplyWarsongExit(faction, action[1], K.Self()) then return end
+                    if not K.demo then K.SendPeerPacket("W1;" .. faction .. ";exit;" .. action[1]) end
+                    K.RefreshNearbySignal()
+                    K.RefreshHUD()
+                    if not K.db.chat and not K.demo then return true end
+                    return quickInstanceCall(K.FormatMessage(K.CalloutText("Enemy flag carrier leaving our base through "
+                        .. action[1]:lower() .. "!", "EFC out " .. action[1]:lower() .. "!")))
+                end
+                return quickInstanceCall(K.FormatMessage(K.CalloutText(action[2], action[3])))
+            end
+            local b = K.MakeChatButton(parent, action[1], 7 + (index - 1) * (width + 2), 0, width, "INSTANCE_CHAT", prepare)
+            b:SetHeight(23)
+            b.caption:SetFontObject(GameFontHighlightSmall)
+            b:Hide()
+            group[index] = b
+        end
+    end
+    return buttons
+end
+
 local greetings = {"Hello team!", "Hey everyone!", "Hey team!", "Hi all!", "Hey folks!", "Good to see you all!"}
 local preMatchMap, greetingIndex
 local function pickCall(count, previous)
@@ -980,6 +1000,17 @@ local function buildNearbySignal()
     panel.title:SetJustifyH("LEFT")
     panel.title:SetWordWrap(false)
     panel.title:SetTextColor(unpack(colors.gold))
+    panel.flagIcon = header:CreateTexture(nil, "ARTWORK")
+    panel.flagIcon:SetTexture("Interface\\AddOns\\KORD\\Media\\CenterFlag.tga")
+    panel.flagIcon:SetSize(14, 14)
+    panel.flagIcon:SetPoint("TOPLEFT", 1, -1)
+    panel.flagIcon:Hide()
+    panel.scoreGlow = header:CreateTexture(nil, "BACKGROUND")
+    panel.scoreGlow:SetTexture("Interface\\AddOns\\KORD\\Media\\FlagGlow.tga")
+    panel.scoreGlow:SetBlendMode("ADD")
+    panel.scoreGlow:SetSize(24, 24)
+    panel.scoreGlow:SetPoint("CENTER", panel.flagIcon)
+    panel.scoreGlow:Hide()
     panel.hint = label(header, "", 0, 0, "GameFontHighlightSmall")
     panel.hint:ClearAllPoints()
     panel.hint:SetPoint("TOPRIGHT", -3, -3)
@@ -1028,6 +1059,7 @@ local function buildNearbySignal()
     local calls = CreateFrame("Frame", nil, panel)
     calls:SetSize(228, 24)
     panel.flagCalls = calls
+    panel.warsongButtons = buildWarsongButtons(calls)
     local actions = {
         {"Catch", "Intercept the enemy carrying your flag.", colors.red},
         {"Protect", "Escort the teammate carrying the enemy flag.", colors.teal},
@@ -1130,7 +1162,8 @@ function K.RefreshNearbySignal()
     preMatchMap = waitingMap
     local mapID = K.db.nearbySignals and displayMap
     local preparing = mapID and waitingMap ~= nil
-    local flagHeading = not preparing and mapID == 1460 and warsongFlagHeading()
+    local warsongMode, flagHeading
+    if not preparing and mapID == 1460 then warsongMode, flagHeading = K.WarsongQuickMode() end
     local flagReady
     if not preparing and mapID == 2524 then
         local state, carrier = K.DarkspearFlagStatus()
@@ -1139,7 +1172,7 @@ function K.RefreshNearbySignal()
         elseif state == "Taken" then flagHeading = carrier .. " has the flag" end
     end
     local faction = flagHeading and K.FlagPlayerFaction()
-    local showEnemies = mapID and not preparing and not K.demo and (mapID ~= 1460 or flagHeading)
+    local showEnemies = mapID and not preparing and not K.demo and mapID ~= 1460
     local point = showEnemies and nearbyObjectiveByPosition(mapID, panel and panel.mapID == mapID and panel.point) or nil
     if mapID and K.appearancePreview then point = K.Point(1459, "stonebunker") end
     if showEnemies and not point then
@@ -1190,15 +1223,29 @@ function K.RefreshNearbySignal()
         K.nearbySignal = panel
     end
     K.ApplyPanelAppearance(panel, "nearby")
+    local chatLocked = warsongMode and not K.demo and inCombat
+    local status = warsongMode == "exit" and (K.WarsongExitLabel(faction) or "Report exit") or nil
+    if chatLocked then status = "Chat locked" end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
+        and panel.warsongStatus == status and panel.warsongMode == warsongMode
         and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing
         and panel.showCast == showCast and panel.showBuffs == showBuffs and not showBuffs then
         refreshNearbyBossTarget(panel, boss)
         refreshGroupBuffRow(panel, spells, boss)
         return
     end
-    panel.title:SetText(point and (point.short or point.name) or (flagHeading and "KORD / Flag Calls" or "KORD"))
-    panel.hint:SetText(flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or ((showBuffs or showCast) and "Respawned" or "Waiting for start")))
+    panel.warsongStatus, panel.warsongMode = status, warsongMode
+    panel.title:ClearAllPoints()
+    panel.title:SetPoint("TOPLEFT", warsongMode and 18 or 3, -3)
+    panel.flagIcon:SetShown(warsongMode ~= nil)
+    if warsongMode then
+        local ownFlag = warsongMode == "exit" or warsongMode == "returnFlag"
+        local blue = (faction == "Alliance") == ownFlag
+        panel.flagIcon:SetVertexColor(unpack(blue and {0.45, 0.72, 1} or colors.red))
+    end
+    panel.scoreGlow:SetShown(warsongMode == "carrier" and flagHeading == "You can score!" and K.db.animations)
+    panel.title:SetText(warsongMode and flagHeading or point and (point.short or point.name) or (flagHeading and "KORD / Flag Calls" or "KORD"))
+    panel.hint:SetText(status or flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or ((showBuffs or showCast) and "Respawned" or "Waiting for start")))
     local hintColor = (faction == "Alliance" and {0.43, 0.70, 1}) or (not flagHeading and not point and colors.teal) or colors.red
     panel.hint:SetTextColor(unpack(hintColor))
     panel:SetFrameStrata((flagHeading or preparing) and "HIGH" or "MEDIUM")
@@ -1208,10 +1255,17 @@ function K.RefreshNearbySignal()
         if point then b:Show() else b:Hide() end
     end
     local offset = point and 47 or 22
+    for mode, controls in pairs(panel.warsongButtons) do
+        for _, control in ipairs(controls) do
+            control:SetShown(mode == warsongMode)
+            if chatLocked then control:Disable() else control:Enable() end
+            control.caption:SetAlpha(chatLocked and 0.45 or 1)
+        end
+    end
     if flagHeading then
         for _, name in ipairs({"Catch", "Protect", "Recover"}) do
             local b = panel.flagCalls[name]
-            if flagReady then b:Hide() else b:Show() end
+            if flagReady or warsongMode then b:Hide() else b:Show() end
             local enabled = flagCallMessage(name, faction) ~= nil
             if enabled then b:Enable() else b:Disable() end
             b.caption:SetAlpha(enabled and 1 or 0.45)

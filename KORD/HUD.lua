@@ -276,6 +276,8 @@ local function refreshFlagCarriers(hud, mapID, offset)
                 hud.flagRows[owner] = row
             end
             row.detail:SetText(state == "Taken" and (carrier and "Carrier: " .. carrier or "Being carried") or state)
+            local exit = K.WarsongExitLabel(owner)
+            if exit then row.detail:SetText(exit) end
             local showAction = state=="Taken" and K.db.warCries and (faction=="Alliance" or faction=="Horde")
             if showAction then
                 local ownFlag = owner==faction

@@ -232,9 +232,48 @@ function K.DarkspearFlagStatus()
     return "Ready"
 end
 
+local exitNames = {Tunnel = true, Ramp = true, Graveyard = true}
+
+local function selfCarries(flag)
+    if not flag or flag.state ~= "Taken" or not flag.carrier then return false end
+    local name = UnitFullName("player")
+    if not publicValue(name) or not name then return false end
+    return flag.carrier == name or (K.Identity(flag.carrier) ~= nil and K.Identity(flag.carrier) == K.Self())
+end
+
+function K.WarsongExitLabel(owner)
+    local flag = K.warsongFlags and K.warsongFlags[owner]
+    if not flag or not flag.exit then return end
+    local age = math.floor(GetTime() - flag.exit.at)
+    if age < 20 then return flag.exit.name .. " · " .. age .. "s ago" end
+end
+
+function K.ApplyWarsongExit(owner, name, sender)
+    local flag = K.warsongFlags and K.warsongFlags[owner]
+    if not sender or not flag or flag.state ~= "Taken" or owner ~= K.FlagPlayerFaction()
+        or not exitNames[name] or K.db.muted[sender] then return false end
+    flag.exit = {name = name, at = GetTime(), sender = sender}
+    return true
+end
+
+function K.WarsongQuickMode()
+    local faction = K.FlagPlayerFaction()
+    if not faction or not K.warsongFlags then return end
+    local own = K.warsongFlags[faction]
+    local enemy = K.warsongFlags[faction == "Alliance" and "Horde" or "Alliance"]
+    if selfCarries(enemy) then
+        local ready = own and own.scoreUntil and GetTime() < own.scoreUntil
+        return "carrier", ready and "You can score!" or "You have their flag"
+    end
+    if own and own.state == "Dropped" then return "returnFlag", "Our flag dropped" end
+    if own and own.state == "Taken" then return "exit", "Our flag taken" end
+    if enemy and enemy.state == "Taken" then return "escort", "Team has their flag" end
+end
+
 -- Warsong uses battleground announcements for flag pickups, drops and scores.
 function K.ObserveWarsongFlag(message)
     if K.demo or K.CurrentMap() ~= 1460 then return end
+    if K.captureMap ~= 1460 then K.ResetCaptures(); K.captureMap = 1460 end
     local text = objectiveText(message):gsub("’", " ")
     local flag = text:find("flag",1,true) or text:find("drapeau",1,true)
     if not flag then return end
@@ -254,16 +293,26 @@ function K.ObserveWarsongFlag(message)
     local carrier
     if state=="Taken" then
         local plain = message:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")
-        carrier = plain:match("picked up by ([^%s!]+)") or plain:match("ramassé par ([^%s!]+)")
-            or plain:match("^([^%s!]+) a pris ") or plain:match("^([^%s!]+) picked up ")
-        if carrier and not K.Identity(carrier) then carrier=nil end
+        plain = plain:gsub("[%s!%.]+$", "")
+        carrier = plain:match("picked up by (.+)$") or plain:match("ramassé par (.+)$")
+            or plain:match("^(.-) a pris ") or plain:match("^(.-) picked up ")
+        if carrier and (#carrier > 100 or carrier:find("[|;%c]")) then carrier = nil end
     end
     -- Match the named flag, independent of the faction that sent the announcement.
     for _, faction in ipairs({"Alliance","Horde"}) do
         local name = faction:lower()
         if text:find(name .. " flag",1,true) or text:find(name .. " s flag",1,true)
             or text:find("drapeau de l " .. name,1,true) or text:find("drapeau de la " .. name,1,true) then
-            K.warsongFlags[faction] = {state=state,at=GetTime(),carrier=carrier}
+            local old = K.warsongFlags[faction]
+            if not old or old.state ~= state or (carrier and carrier ~= old.carrier) then
+                local updated = {state=state, at=GetTime(), carrier=carrier}
+                local other = K.warsongFlags[faction == "Alliance" and "Horde" or "Alliance"]
+                if state == "At base" and old and (old.state == "Taken" or old.state == "Dropped")
+                    and faction == K.FlagPlayerFaction() and selfCarries(other) then
+                    updated.scoreUntil = GetTime() + 4
+                end
+                K.warsongFlags[faction] = updated
+            end
         elseif state == "At base" and (text:find("flags",1,true) or text:find("drapeaux",1,true)) then
             K.warsongFlags[faction] = {state=state,at=GetTime()}
         end
