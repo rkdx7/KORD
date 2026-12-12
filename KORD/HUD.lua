@@ -336,8 +336,7 @@ function K.RefreshHUD()
             if value and value.expires > now then
                 local content = (spec[1]=="tank" or spec[1]=="heal" or spec[1] == "rally" or spec[1] == "avoid" or spec[1] == "target" or spec[1] == "incoming" or spec[1] == "attack" or spec[1] == "flag") and spec[2] or (spec[2] .. ": " .. value.count)
                 if spec[1]=="help" or spec[1]=="defend" then
-                    local count=K.Model.Responders(K.State(),mapID,point.id,spec[1],now)
-                    content=content .. " needed / " .. count .. " on way"
+                    content = spec[2] .. ": " .. K.Model.RequestProgress(K.State(),mapID,point.id,spec[1],now,value.count)
                 end
                 details[#details + 1] = "|c" .. spec[3] .. content .. "|r  |cff8799a6" .. secondsLeft(value, now) .. "|r"
             end

@@ -1119,12 +1119,13 @@ local function actionPanel(pin)
         f.responseButtons = {}
         for i, category in ipairs({"help","defend"}) do
             local y = -338 - (i-1)*34
-            local join = signalButton(f, "On my way", 16, y, 150, function()
+            local join = signalButton(f, "On my way", 16, y, 128, function()
                 local _,joined=K.Model.Responders(K.State(),f.mapID,f.point.id,category,GetTime(),K.Self())
                 return (joined and "leave" or "onway") .. category
             end, 0)
             local cancel = signalButton(f,"Cancel request",174,y,108, "cancel" .. category, 0,colors.muted)
-            f.responseButtons[category]={join=join,cancel=cancel}
+            local arrive = signalButton(f, "I'm here", 154, y, 128, "arrived" .. category, 0, colors.green)
+            f.responseButtons[category]={join=join,cancel=cancel,arrive=arrive}
         end
         f.tank=signalButton(f,"Need tank",16,0,128, "tank", 0)
         f.heal=signalButton(f,"Need healer",154,0,128, "heal", 0)
@@ -1161,13 +1162,15 @@ function K.RefreshAction()
         local buttons=f.responseButtons[category]
         local request=row and row[category]
         if request and request.expires>GetTime() then
-            local count,joined=K.Model.Responders(K.State(),f.mapID,f.point.id,category,GetTime(),K.Self())
-            buttons.join.caption:SetText((joined and "Cancel my response" or ("Join " .. category)) .. " (" .. count .. ")")
-            place(buttons.join,16); place(buttons.cancel,174)
-            y=y-34
+            local _, joined, _, arrived = K.Model.Responders(K.State(), f.mapID, f.point.id, category, GetTime(), K.Self())
+            buttons.join.caption:SetText(joined and "Withdraw" or ("Join " .. category))
+            place(buttons.join,16); place(buttons.arrive,154); y=y-34
             buttons.join:Show()
-            if request.sender==K.Self() then buttons.cancel:Show() else buttons.cancel:Hide() end
-        else buttons.join:Hide(); buttons.cancel:Hide() end
+            buttons.arrive:SetShown(not arrived)
+            if request.sender==K.Self() then
+                place(buttons.cancel,16); buttons.cancel:Show(); y=y-34
+            else buttons.cancel:Hide() end
+        else buttons.join:Hide(); buttons.arrive:Hide(); buttons.cancel:Hide() end
     end
     place(f.avoidButton,16); place(f.rallyButton,154); y=y-34
     place(f.incomingButton,16); place(f.attackButton,154)
@@ -1485,8 +1488,8 @@ function K.RefreshMap()
         signal("flag", "Flag carrier spotted")
         signal("tank", "Need tank")
         signal("heal", "Need healer")
-        if help then signal("help", "Help: " .. help.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"help",GetTime()) .. " on way") end
-        if row and row.defend then signal("defend", "Defend: " .. row.defend.count .. " / " .. K.Model.Responders(K.State(),mapID,point.id,"defend",GetTime()) .. " on way") end
+        if help then signal("help", "Help: " .. K.Model.RequestProgress(K.State(),mapID,point.id,"help",GetTime(),help.count)) end
+        if row and row.defend then signal("defend", "Defend: " .. K.Model.RequestProgress(K.State(),mapID,point.id,"defend",GetTime(),row.defend.count)) end
         if mapID == K.DisplayMap() then
             local capture = K.CaptureLabel(point.id, true)
             if capture then

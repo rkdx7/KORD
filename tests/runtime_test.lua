@@ -209,7 +209,7 @@ event('CHAT_MSG_ADDON', 'KORD1', '1;objective;1461;mine;target;0', 'INSTANCE_CHA
 assert(K.live.reports['1461:mine'].target)
 assert(K.pins[2].help:GetText():find('TARGET', 1, true))
 event('CHAT_MSG_ADDON', 'KORD1', '1;defense;1461;farm;defend;3', 'INSTANCE_CHAT', 'Friend-Realm')
-assert(K.pins[5].help:GetText() == 'Defend: 3 / 0 on way')
+assert(K.pins[5].help:GetText() == 'Defend: 0/3 on site / 0 on way')
 K.SetMute('Friend-Realm', true)
 assert(not K.live.reports['1461:mine'] and not K.live.reports['1461:farm'])
 print('PASS runtime: target and defense transport, markers and mute')
@@ -274,7 +274,7 @@ for _, row in ipairs(K.hud.rows) do
     if row:IsShown() then
         shownRows = shownRows + 1
         assert(row.nameLabel:GetText() == 'Farm', 'captures alone must not create signal rows')
-        assert(row.details:GetText():find('Defend: 3',1,true))
+        assert(row.details:GetText():find('Defend: 0/3',1,true))
         assert(rawget(row, 'bar') == nil, 'signal rows must not contain capture bars')
     end
 end
@@ -319,7 +319,7 @@ assert(K.CaptureLabel('farm', true) == 'Secured')
 K.Model.Apply(K.live, {serial='renew-defense', map=1461, point='farm', kind='defend', count=3}, 'friend-realm', now, {}, 30)
 now = 204; K.RefreshHUD()
 assert(not K.CaptureLabel('farm', true))
-assert(K.hud.rows[1]:IsShown() and K.hud.rows[1].details:GetText():find('Defend: 3',1,true))
+assert(K.hud.rows[1]:IsShown() and K.hud.rows[1].details:GetText():find('Defend: 0/3',1,true))
 local initial = K.CaptureSnapshot({}, {mine={contested=false, faction='Alliance'}}, now)
 assert(not initial.mine.completedAt, 'initially owned bases must not appear as newly secured')
 local renewed = K.CaptureSnapshot(K.captureTracks, {farm={contested=true, faction='Alliance'}}, now)
@@ -365,6 +365,9 @@ assert(K.action.responseButtons.defend.join:IsShown())
 assert(K.action.responseButtons.defend.cancel:IsShown())
 assert(clickMacro(K.action.responseButtons.defend.join) == nil)
 assert(K.Model.Responders(K.sim,1461,'stables','defend',now,K.Self())==1)
+assert(clickMacro(K.action.responseButtons.defend.arrive) == nil)
+local travelling, _, onSite = K.Model.Responders(K.sim,1461,'stables','defend',now,K.Self())
+assert(travelling == 0 and onSite == 1)
 assert(clickMacro(K.action.responseButtons.defend.cancel) == nil)
 assert(not K.sim.reports['1461:stables'])
 K.OpenMapOptions()
@@ -564,7 +567,7 @@ local networkBefore=#sent
 local shared='1;sharedhud;1461;farm;defend;7'
 event('CHAT_MSG_ADDON','KORD1',shared,'INSTANCE_CHAT','Friend-Realm')
 assert(K.sync.received==received+1 and K.sync.lastSender=='friend-realm')
-assert(K.hud.rows[1].details:GetText():find('Defend: 7',1,true))
+assert(K.hud.rows[1].details:GetText():find('Defend: 0/7',1,true))
 assert(#sent==networkBefore, 'receiving must not rebroadcast')
 event('CHAT_MSG_ADDON','KORD1',shared,'INSTANCE_CHAT','Friend-Realm')
 assert(K.sync.received==received+1, 'duplicates cannot count as new shared reports')
@@ -802,7 +805,7 @@ K.Send(1459,"icewing","target",0)
 for i,point in ipairs(K.maps[1459].points) do
     if point.id=="icewing" then
         local text=K.pins[i].help:GetText()
-        assert(text:find("Help: 3",1,true) and text:find("Defend: 2",1,true) and text:find("TARGET",1,true))
+        assert(text:find("Help: 0/3",1,true) and text:find("Defend: 0/2",1,true) and text:find("TARGET",1,true))
         assert(text:find("~5:01",1,true), "AV timer must coexist with shared reports")
     end
 end

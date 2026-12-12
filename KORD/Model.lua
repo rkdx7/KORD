@@ -43,11 +43,17 @@ function M.Responders(state, mapID, pointID, category, now, selfName)
     local request = row and row[category]
     local entry = state.responses[key] and state.responses[key][category]
     if not request or request.expires <= now or not entry or entry.token ~= request.token then return 0, false end
-    local count, joined = 0, false
-    for sender, expires in pairs(entry.players) do
-        if expires > now then count = count + 1; if sender == selfName then joined = true end end
+    local onWay, onSite = 0, 0
+    for _, status in pairs(entry.players) do
+        if status == "arrive" then onSite = onSite + 1
+        else onWay = onWay + 1 end
     end
-    return count, joined
+    local status = selfName and entry.players[selfName]
+    return onWay, status ~= nil, onSite, status == "arrive"
+end
+function M.RequestProgress(state, mapID, pointID, category, now, requested)
+    local onWay, _, onSite = M.Responders(state, mapID, pointID, category, now)
+    return string.format("%d/%d on site / %d on way", onSite or 0, requested, onWay)
 end
 function M.Apply(state, report, sender, now, muted, ttl)
     if not sender or (muted and muted[sender]) then return false, "muted" end
@@ -72,7 +78,8 @@ function M.Apply(state, report, sender, now, muted, ttl)
             row[category] = nil; state.responses[id][category] = nil
             if not next(row) then state.reports[id] = nil end
         else
-            entry.players[sender] = verb == "join" and request.expires or nil
+            if verb == "leave" then entry.players[sender] = nil
+            elseif verb == "arrive" or entry.players[sender] ~= "arrive" then entry.players[sender] = verb end
             state.responses[id][category] = entry
         end
         return true

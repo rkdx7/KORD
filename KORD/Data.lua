@@ -78,6 +78,8 @@ K.text = {
     flag = "%s: flag carrier spotted",
     onwayhelp = "%s: on my way to help",
     onwaydefend = "%s: on my way to defend",
+    arrivedhelp = "%s: on site to help",
+    arriveddefend = "%s: on site to defend",
     leavehelp = "%s: no longer on my way to help",
     leavedefend = "%s: no longer on my way to defend",
     cancelhelp = "%s: help request cancelled",
@@ -103,6 +105,8 @@ K.shortSignals = {
     flag = "FC spotted at %s",
     onwayhelp = "OMW %s to help",
     onwaydefend = "OMW %s to def",
+    arrivedhelp = "On site at %s",
+    arriveddefend = "On site at %s",
     leavehelp = "%s: can't help",
     leavedefend = "%s: can't def",
     cancelhelp = "%s: backup call off",
@@ -125,6 +129,7 @@ end
 
 K.requestActions = {
     onwayhelp={"help","join"}, onwaydefend={"defend","join"},
+    arrivedhelp={"help","arrive"}, arriveddefend={"defend","arrive"},
     leavehelp={"help","leave"}, leavedefend={"defend","leave"},
     cancelhelp={"help","cancel"}, canceldefend={"defend","cancel"},
 }
