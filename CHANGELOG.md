@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.35
+
+- Add a **KORD: ON/OFF** button to the world map for each supported battleground. It uses the same saved preference as Settings and stays visible when KORD is off for that map.
+
 ## 1.0.34
 
 - Show Alliance or Horde colors on Irondeep Mine and Coldtooth Mine in Alterac Valley when the game reports ownership.

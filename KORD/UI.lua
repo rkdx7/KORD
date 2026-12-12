@@ -316,6 +316,12 @@ local function buildGuide(page)
     end)
     scroll:SetScript("OnMouseWheel", function(_, delta) moveTo(offset - delta * 56) end)
 end
+local battlegroundSwitches = {}
+local function updateBattlegroundSwitch(control, mapID)
+    local enabled = K.BGEnabled(mapID, "enabled")
+    control.caption:SetText(enabled and "KORD: ON" or "KORD: OFF")
+    control.caption:SetTextColor(unpack(enabled and colors.teal or colors.gold))
+end
 local function refreshBattlegroundToggle(mapID)
     local current = K.CurrentMap(true) == mapID
     if not K.BGEnabled(mapID, "enabled") then
@@ -338,6 +344,13 @@ local function refreshBattlegroundToggle(mapID)
     K.RefreshHUD()
     K.RefreshNearbySignal()
 end
+local function toggleBattleground(mapID)
+    local options = K.db.bgOptions[mapID]
+    options.enabled = options.enabled == false
+    updateBattlegroundSwitch(battlegroundSwitches[mapID], mapID)
+    refreshBattlegroundToggle(mapID)
+end
+
 function K.BuildSettings()
     local f = window("KORDSettings", "KORD / Settings", 580, 420)
     K.settings = f
@@ -409,15 +422,17 @@ function K.BuildSettings()
             nextY=nextY-38
             return y
         end
-        local function option(title,key,refresh)
+        local function option(title,key)
             local function caption() return title .. (options[key]==false and ": OFF" or ": ON") end
             button(panel,caption(),20,nextRow(),400,function(self)
                 options[key]=options[key]==false
                 self.caption:SetText(caption())
-                if refresh then refresh(mapID) else K.RefreshMap() end
+                K.RefreshMap()
             end)
         end
-        option("KORD", "enabled", refreshBattlegroundToggle)
+        local enabledSwitch = button(panel, "", 20, nextRow(), 400, function() toggleBattleground(mapID) end)
+        battlegroundSwitches[mapID] = enabledSwitch
+        updateBattlegroundSwitch(enabledSwitch, mapID)
         option("World map objective markers","markers")
         if mapID==1461 then option("Estimated finish time","eta")
         elseif mapID==2524 then option("Overlay native objective icons","overlay")
@@ -984,11 +999,37 @@ local function markerLayer(canvas)
     return strata, level
 end
 
+local mapBattlegroundSwitch
+local function refreshMapBattlegroundSwitch(map, mapID)
+    if not K.maps[mapID] then
+        if mapBattlegroundSwitch then mapBattlegroundSwitch:Hide() end
+        return
+    end
+    if not mapBattlegroundSwitch then
+        local control = button(map, "", 0, 0, 100, function()
+            local displayed = map:GetMapID()
+            if K.maps[displayed] then toggleBattleground(displayed) end
+        end)
+        control:ClearAllPoints()
+        control:SetPoint("TOPRIGHT", map, "TOPRIGHT", -16, -64)
+        control:SetFrameStrata(map:GetFrameStrata() or "HIGH")
+        control:SetFrameLevel(map:GetFrameLevel() + 10)
+        mapBattlegroundSwitch = control
+    end
+    updateBattlegroundSwitch(mapBattlegroundSwitch, mapID)
+    mapBattlegroundSwitch:Show()
+end
+
 function K.RefreshMap()
     K.RefreshAction()
     local map = WorldMapFrame
-    if not K.db or not map or not map:IsShown() or not map.GetCanvas or not map.GetMapID then hidePins(); return end
+    if not K.db or not map or not map:IsShown() or not map.GetCanvas or not map.GetMapID then
+        if mapBattlegroundSwitch then mapBattlegroundSwitch:Hide() end
+        hidePins()
+        return
+    end
     local mapID = map:GetMapID()
+    refreshMapBattlegroundSwitch(map, mapID)
     local data = K.maps[mapID]
     if not data or not K.BGEnabled(mapID,"enabled") or #data.points == 0
         or (not (K.demo and K.demoMap==mapID) and not K.BGEnabled(mapID,"markers")) then hidePins(); return end

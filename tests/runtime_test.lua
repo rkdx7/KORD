@@ -1318,7 +1318,7 @@ do
     local switches, eta = {}, nil
     for _, frame in ipairs(frames) do
         local caption = rawget(frame, 'caption')
-        if caption and caption:GetText() == 'KORD: ON' then switches[#switches + 1] = frame end
+        if caption and caption:GetText() == 'KORD: ON' and frame.anchor[1] == 'TOPLEFT' then switches[#switches + 1] = frame end
         if frame:GetText() == 'ETA' then eta = frame.parent end
     end
     assert(#switches == 4 and eta)
@@ -1351,8 +1351,18 @@ do
     K.OpenOrders('friend-realm')
     assert(K.hud:IsShown() and K.nearbySignal:IsShown() and K.pins[5]:IsShown() and eta:IsShown())
     assert(K.objectives:IsShown() and K.action:IsShown() and K.orders:IsShown() and baseAlpha == 0)
+    local mapSwitch
+    for _, candidate in ipairs(frames) do
+        if rawget(candidate, "anchor") and candidate.anchor[1] == "TOPRIGHT" and candidate.anchor[2] == WorldMapFrame
+            and rawget(candidate, "caption") and candidate.caption:GetText() == "KORD: ON" then
+            mapSwitch = candidate
+            break
+        end
+    end
+    assert(mapSwitch and mapSwitch:IsShown())
     local ab = switches[1]
-    ab.scripts.OnClick(ab)
+    mapSwitch.scripts.OnClick(mapSwitch)
+    assert(mapSwitch:IsShown() and mapSwitch.caption:GetText() == "KORD: OFF")
     assert(ab.caption:GetText() == 'KORD: OFF' and saved.bgOptions[1461].enabled == false)
     assert(K.CurrentMap() == nil and K.CurrentMap(true) == 1461)
     assert(not K.hud:IsShown() and not K.nearbySignal:IsShown() and not K.pins[5]:IsShown() and not eta:IsShown())
@@ -1374,8 +1384,14 @@ do
         switch.scripts.OnClick(switch)
         assert(K.CurrentMap() == id and saved.bgOptions[1461].enabled == false)
     end
+    mapID = 947
+    K.RefreshMap()
+    assert(not mapSwitch:IsShown())
     mapID = 1461
+    K.RefreshMap()
+    assert(mapSwitch:IsShown() and mapSwitch.caption:GetText() == "KORD: OFF")
     ab.scripts.OnClick(ab)
+    assert(mapSwitch.caption:GetText() == "KORD: ON")
     assert(K.CurrentMap() == 1461 and K.hud:IsShown() and K.pins[5]:IsShown() and eta:IsShown())
     assert(K.SetDemo(true, 1461) and K.demo)
     ab.scripts.OnClick(ab)
