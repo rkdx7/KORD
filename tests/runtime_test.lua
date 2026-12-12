@@ -425,8 +425,24 @@ assert(K.Point(1459, "stormpike").liveName == "Cimetière Foudrepique")
 C_AreaPoiInfo.GetAreaPOIInfo=function() return {name='Cimetière Foudrepique',textureIndex=14} end
 now=now+2; K.PollCaptures()
 assert(K.captureTracks.stormpike.deadline==now+301 and K.captureTracks.stormpike.faction=='Horde')
-local mine=K.CaptureSnapshot({mine={contested=false}}, {mine={contested=true,faction='Alliance',noTimer=true}}, now)
-assert(mine.mine.contested and not mine.mine.deadline)
+local mineIcons = {1, 2}
+C_AreaPoiInfo.GetAreaPOIForMap = function() return {801, 802} end
+C_AreaPoiInfo.GetAreaPOIInfo = function(_, id)
+    local point = K.Point(1459, id == 801 and "irondeep" or "coldtooth")
+    return {name = id == 801 and "Mine de Gouffrefer" or point.name,
+        textureIndex = mineIcons[id - 800], position = {GetXY = function()
+            return point.fallbackX, point.fallbackY
+        end}}
+end
+now = now + 2; K.PollCaptures()
+assert(not K.captureTracks.irondeep.faction and K.captureTracks.coldtooth.faction == "Horde")
+mineIcons = {3, 3}
+now = now + 2; K.PollCaptures()
+assert(K.captureTracks.irondeep.faction == "Alliance" and K.captureTracks.coldtooth.faction == "Alliance")
+mineIcons = {2, 1}
+now = now + 2; K.PollCaptures()
+assert(K.captureTracks.irondeep.faction == "Horde" and not K.captureTracks.coldtooth.faction)
+assert(not K.captureTracks.irondeep.contested and not K.captureTracks.irondeep.deadline)
 K.CurrentMap=currentMap
 print('PASS Alterac: localized POI positions, ownership, 301-second estimate and no invented mine timer')
 
@@ -728,10 +744,31 @@ WorldMapFrame.GetPinFrameLevelsManager=function()
         return 500
     end}
 end
+local enumerateWithoutPlayers = WorldMapFrame.EnumeratePinsByTemplate
+WorldMapFrame.EnumeratePinsByTemplate = function() return function() end end
 local raised
 K.pins[1].SetFrameLevel=function(_,level) raised=level end
 K.RefreshMap()
 assert(raised==502 and K.pins[1]:IsShown())
+local players = frame()
+players:Show()
+players.GetFrameLevel = function() return 500 end
+players.GetFrameStrata = function() return "MEDIUM" end
+WorldMapFrame.EnumeratePinsByTemplate = function(_, template)
+    local pin = template == "GroupMembersPinTemplate" and players or nil
+    return function()
+        local result = pin
+        pin = nil
+        return result
+    end
+end
+local objectiveStrata
+K.pins[1].SetFrameStrata = function(_, strata) objectiveStrata = strata end
+WorldMapFrame.GetFrameStrata = function() return "HIGH" end
+K.RefreshMap()
+assert(raised == 494 and objectiveStrata == "MEDIUM" and K.pins[1]:IsShown())
+WorldMapFrame.GetFrameStrata = nil
+WorldMapFrame.EnumeratePinsByTemplate = enumerateWithoutPlayers
 C_AddOns=oldAddOns
 
 -- Darkspear icons must render even when outside the BG with neither pins nor POI data.
@@ -1295,7 +1332,7 @@ do
     K.db.hideNativeObjectives = true
     WorldMapFrame.GetMapID = function() return mapID end
     WorldMapFrame.EnumeratePinsByTemplate = function(_, template)
-        local nextPin = template == 'AreaPOIPinTemplate' and basePin
+        local nextPin = template == 'AreaPOIPinTemplate' and basePin or nil
         return function() local pin = nextPin; nextPin = nil; return pin end
     end
     C_Map.GetPlayerMapPosition = function() return {GetXY = function() return 0.60, 0.60 end} end

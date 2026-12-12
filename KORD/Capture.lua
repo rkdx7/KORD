@@ -79,6 +79,8 @@ local iconStates = {
     [9]={"Alliance",true},[11]={"Alliance",false},[12]={"Horde",true},[10]={"Horde",false},
     [17]={"Alliance",true},[18]={"Alliance",false},[19]={"Horde",true},[20]={"Horde",false},
 }
+-- Alterac's mine icons have their own neutral, Horde and Alliance entries.
+local mineOwners = { [2] = "Horde", [3] = "Alliance" }
 -- Explicit destroyed tower entries in the client's POI icon sheet.
 local function destroyedTowerPOI(info)
     local icon = info.textureIndex
@@ -105,12 +107,13 @@ function K.MatchObjectivePOI(mapID, poiID, info)
     if mapID ~= 1459 or not info.position or not info.position.GetXY then return end
     local tower = icon == 9 or icon == 10 or icon == 11 or icon == 12 or destroyedTowerPOI(info)
     local graveyard = icon == 4 or icon == 13 or icon == 14 or icon == 15
-    if not tower and not graveyard then return end
+    local mine = icon == 1 or mineOwners[icon] ~= nil
+    if not tower and not graveyard and not mine then return end
     local x, y = info.position:GetXY()
     if type(x) ~= "number" or type(y) ~= "number" then return end
     local closest, distance = nil, 0.025^2
     for _, point in ipairs(K.maps[mapID].points) do
-        if (tower and point.tower) or (graveyard and point.graveyard) then
+        if (tower and point.tower) or (graveyard and point.graveyard) or (mine and point.mine) then
             local d = (x - point.fallbackX)^2 + (y - point.fallbackY)^2
             if d < distance then closest, distance = point, d end
         end
@@ -368,8 +371,12 @@ function K.PollCaptures()
                 if status then
                     faction = (status==1 or status==2) and "Alliance" or ((status==3 or status==4) and "Horde" or nil)
                     contested = status==1 or status==3
-                elseif mapID == 1459 and iconStates[info.textureIndex] then
-                    faction,contested = unpack(iconStates[info.textureIndex])
+                elseif mapID == 1459 then
+                    if point.mine then
+                        faction = mineOwners[info.textureIndex]
+                    elseif iconStates[info.textureIndex] then
+                        faction,contested = unpack(iconStates[info.textureIndex])
+                    end
                 end
                 if mapID ~= 2524 and mapID ~= 1460 then
                     local seconds, estimated = remaining(api,poiID)

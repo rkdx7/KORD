@@ -1008,6 +1008,18 @@ function K.RefreshMap()
         local ok,level=pcall(levels.GetValidFrameLevel,levels,key)
         if ok and type(level)=="number" then pinLevel=math.max(pinLevel,level+2) end
     end
+    local playerLevel, playerStrata
+    if map.EnumeratePinsByTemplate then
+        for players in map:EnumeratePinsByTemplate("GroupMembersPinTemplate") do
+            if players:IsShown() then
+                playerLevel, playerStrata = players:GetFrameLevel(), players:GetFrameStrata()
+                break
+            end
+        end
+    end
+    if playerStrata and strataOrder[playerStrata] and strataOrder[playerStrata] <= (strataOrder[strata] or 0) then
+        strata = playerStrata
+    end
     local objectives, nativeByPoint, hideArt = {}, {}, {}
     local hideNative = K.db.hideNativeObjectives and not K.editPositions and K.BGEnabled(mapID,"markers")
     if (mapID==2524 or hideNative) and map.EnumeratePinsByTemplate then
@@ -1123,6 +1135,10 @@ function K.RefreshMap()
         pin:SetParent(canvas)
         if strata and pin:GetFrameStrata()~=strata then pin:SetFrameStrata(strata) end
         local wanted=math.max(pinLevel,native and native:GetFrameLevel()+2 or 0)
+        -- Leave room for the destroyed-objective overlay at pin level + 5.
+        if playerLevel and strata == playerStrata then
+            wanted = math.min(wanted, math.max(0, playerLevel - 6))
+        end
         if pin:GetFrameLevel()~=wanted then pin:SetFrameLevel(wanted) end
         -- A preview outside the instance can still query individual map POIs.
         if mapID==2524 and point.poi and not native and not point.liveX and C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIInfo then
@@ -1186,7 +1202,7 @@ function K.RefreshMap()
         K.PaintEmblem(pin.emblem,track,K.db.markerSize-6,point)
         if enemies then pin.emblem:Hide() else pin.emblem:Show() end
         if enemies and track and track.faction then
-            K.PaintEmblem(pin.ownershipBadge,track,16,(point.icon or point.tower) and point or nil); pin.ownershipBadge:Show()
+            K.PaintEmblem(pin.ownershipBadge,track,16,(point.icon or point.tower or point.mine) and point or nil); pin.ownershipBadge:Show()
         else pin.ownershipBadge:Hide() end
         pin.count:SetTextColor(unpack(color))
         local mapLabel = point.short or point.name

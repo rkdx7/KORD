@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.34
+
+- Show Alliance or Horde colors on Irondeep Mine and Coldtooth Mine in Alterac Valley when the game reports ownership.
+- Draw battleground objective markers below native player markers on the world map.
+
 ## 1.0.33
 
 - Show only **Hello team!** in the Nearby signal panel before a battleground starts. In Darkspear Islands, **Get the Flag** appears once the match starts and the flag is available.
