@@ -11,7 +11,8 @@ function M.Identity(name, realm)
     return name:lower()
 end
 function M.New()
-    return { reports = {}, seen = {}, responses = {}, history = {} }
+    return {reports = {}, seen = {}, responses = {}, history = {},
+        objectives = {}, answeredRequests = {}, confirmedArrivals = {}}
 end
 function M.Valid(mapID, pointID, kind, count)
     if not K.Point(mapID, pointID) or not K.text[kind] or type(count) ~= "number" or count ~= math.floor(count) then return false end
@@ -55,7 +56,7 @@ function M.RequestProgress(state, mapID, pointID, category, now, requested)
     local onWay, _, onSite = M.Responders(state, mapID, pointID, category, now)
     return string.format("%d/%d on site / %d on way", onSite or 0, requested, onWay)
 end
-function M.Apply(state, report, sender, now, muted, ttl)
+function M.Apply(state, report, sender, now, muted, ttl, localReport)
     if not sender or (muted and muted[sender]) then return false, "muted" end
     if not M.Valid(report.map, report.point, report.kind, report.count) then return false, "invalid" end
     local id = report.map .. ":" .. report.point
@@ -71,6 +72,11 @@ function M.Apply(state, report, sender, now, muted, ttl)
     state.seen[key] = now
     if action then
         local category, verb = action[1], action[2]
+        if verb == "join" or verb == "arrive" then
+            local requestKey = id .. ":" .. category .. ":" .. request.token
+            if localReport then state.answeredRequests[requestKey] = true end
+            if verb == "arrive" then state.confirmedArrivals[requestKey .. "/" .. sender] = true end
+        end
         state.responses[id] = state.responses[id] or {}
         local entry = state.responses[id][category]
         if not entry or entry.token ~= request.token then entry = {token=request.token, players={}} end
@@ -107,11 +113,24 @@ function M.Apply(state, report, sender, now, muted, ttl)
     row[field] = { count = report.count, sender = sender, at = now, token = sender .. "/" .. report.serial,
         expires = now + lifetime }
     state.reports[id] = row
+    state.objectives[id] = true
     local history = state.history[id] or {}
     table.insert(history, 1, {kind = report.kind, count = report.count, sender = sender, at = now})
     if #history > 4 then table.remove(history) end
     state.history[id] = history
     return true
+end
+local function countKeys(entries)
+    local total = 0
+    for _ in pairs(entries) do total = total + 1 end
+    return total
+end
+function M.MatchRecap(state)
+    return {
+        objectives = countKeys(state.objectives),
+        answered = countKeys(state.answeredRequests),
+        arrivals = countKeys(state.confirmedArrivals),
+    }
 end
 function M.History(state, mapID, pointID, now)
     local recent = {}

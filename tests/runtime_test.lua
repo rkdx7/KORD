@@ -1781,3 +1781,29 @@ do
     assert(#sent == sentBefore)
     print('PASS display: independent scale, opacity and offline preview')
 end
+
+do
+    K.CurrentMap = currentMapForInstance
+    inBG = true
+    K.db.bgOptions[1461].enabled = true
+    event('PLAYER_ENTERING_WORLD')
+    local model = K.Model
+    local help = {serial='recap-help', map=1461, point='farm', kind='help', count=2}
+    assert(model.Apply(K.live, help, 'friend-realm', now, nil, 30))
+    local response = {serial='recap-way', map=1461, point='farm', kind='onwayhelp', count=0, reference='friend-realm/recap-help'}
+    assert(model.Apply(K.live, response, K.Self(), now, nil, 30, true))
+    response.kind, response.serial = 'arrivedhelp', 'recap-arrive'
+    assert(model.Apply(K.live, response, K.Self(), now, nil, 30, true))
+    response.serial = 'recap-arrive-again'
+    assert(model.Apply(K.live, response, K.Self(), now, nil, 30, true))
+    local sentBefore = #sent
+    event('PVP_MATCH_COMPLETE')
+    assert(K.matchRecap:IsShown() and K.lastMatchRecap.mapName == 'Arathi Basin')
+    assert(K.lastMatchRecap.objectives == 1 and K.lastMatchRecap.answered == 1 and K.lastMatchRecap.arrivals == 1)
+    K.matchRecap:Hide()
+    event('PVP_MATCH_COMPLETE')
+    assert(not K.matchRecap:IsShown())
+    SlashCmdList.KORD('recap')
+    assert(K.matchRecap:IsShown() and #sent == sentBefore)
+    print('PASS match recap: accepted activity counted once, duplicate completion ignored, local reopening')
+end

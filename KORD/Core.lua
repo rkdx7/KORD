@@ -151,7 +151,7 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
         local row = K.State().reports[mapID .. ":" .. pointID]
         report.reference = row and row[action[1]] and row[action[1]].token
     end
-    local ok, reason = M.Apply(K.State(), report, K.Self(), GetTime(), nil, K.db.ttl)
+    local ok, reason = M.Apply(K.State(), report, K.Self(), GetTime(), nil, K.db.ttl, true)
     if not ok then
         K.Print(reason)
         return
@@ -344,6 +344,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
                 K.SetDemo(argument ~= "" or not K.demo, maps[argument] or 1461)
             elseif command == "orders" then K.OpenOrders()
             elseif command == "objectives" then K.OpenObjectives()
+            elseif command == "recap" then K.OpenMatchRecap()
             elseif command == "edit" then K.editPositions = not K.editPositions; K.Print(K.editPositions and "Drag map markers to reposition. /kord edit to lock." or "Map positions locked.")
             elseif command == "hud" then K.db.hudVisible = K.db.hudVisible == false; K.RefreshHUD()
             elseif command == "ranks" then
@@ -377,6 +378,14 @@ frame:SetScript("OnEvent", function(_, event, ...)
         end
         if K.demo then K.SetDemo(false) else K.RefreshNearbySignal() end
         refreshRoster()
+    elseif event == "PVP_MATCH_COMPLETE" then
+        local mapID = K.CurrentMap()
+        if not K.demo and mapID and not K.live.finished then
+            K.live.finished = true
+            K.lastMatchRecap = M.MatchRecap(K.live)
+            K.lastMatchRecap.mapName = K.maps[mapID].name
+            K.OpenMatchRecap()
+        end
     elseif event == "GROUP_ROSTER_UPDATE" then refreshRoster()
     elseif event == "CHAT_MSG_BG_SYSTEM_ALLIANCE" or event == "CHAT_MSG_BG_SYSTEM_HORDE"
         or event == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then
@@ -407,7 +416,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         end
     end
 end)
-for _, event in ipairs({ "ADDON_LOADED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON", "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE", "CHAT_MSG_BG_SYSTEM_NEUTRAL" }) do frame:RegisterEvent(event) end
+for _, event in ipairs({ "ADDON_LOADED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PVP_MATCH_COMPLETE", "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON", "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE", "CHAT_MSG_BG_SYSTEM_NEUTRAL" }) do frame:RegisterEvent(event) end
 local elapsed = 0
 frame:SetScript("OnUpdate", function(_, delta)
     if not K.db then return end

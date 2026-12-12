@@ -103,6 +103,34 @@ local function window(name, title, width, height)
     f:Hide()
     return f
 end
+function K.OpenMatchRecap()
+    local recap = K.lastMatchRecap
+    if not recap then K.Print("No finished battleground to recap."); return end
+    local f = K.matchRecap
+    if not f then
+        f = window("KORDMatchRecap", "KORD / Match recap", 350, 205)
+        K.matchRecap = f
+        f.map = label(f, "", 18, -57, "GameFontNormalLarge")
+        f.counts = {}
+        local rows = {
+            {"objectives", "Objectives with KORD reports"},
+            {"answered", "Requests you answered"},
+            {"arrivals", "Arrivals confirmed by the team"},
+        }
+        for index, row in ipairs(rows) do
+            local y = -88 - (index - 1) * 28
+            label(f, row[2], 18, y, "GameFontHighlight")
+            local value = label(f, "", 0, 0, "GameFontNormal")
+            value:ClearAllPoints()
+            value:SetPoint("TOPRIGHT", -18, y)
+            value:SetTextColor(unpack(colors.teal))
+            f.counts[row[1]] = value
+        end
+    end
+    f.map:SetText(recap.mapName)
+    for key, value in pairs(f.counts) do value:SetText(tostring(recap[key])) end
+    f:Show()
+end
 function K.HideInstanceChatDraft()
     if K.instanceChatDraft then K.instanceChatDraft:Hide() end
 end
@@ -236,7 +264,7 @@ local guideSections = {
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
         "The Nearby signal panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the header to move the panel. Turn it off in Settings > General.",
         "Before a battleground starts, click Hello team! in the Nearby signal panel. Hover over Hello team!, Balanced plan or Fast push to preview the text. Click a plan to share a suggested opening in team chat.",
-        "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
+        "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer, I'm here to confirm arrival, and Withdraw to cancel your response. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
         "Current signals update for teammates using KORD. With Battleground chat enabled, clicking a signal also sends an announcement directly to team chat." },
@@ -256,12 +284,14 @@ local guideSections = {
         "|cff52d9cbGeneral.|r Choose how KORD sends and displays messages. Short PvP callouts uses terms like inc (incoming), def (defenders) and EFC (enemy flag carrier). Enable Hide [KORD] prefix to remove the tag. Introduce KORD to team invites teammates to search for KORD on CurseForge.",
         "|cff52d9cbBattlegrounds.|r Each map has a KORD switch, a preview, and map-specific options. Turn KORD off for a map to pause its markers, panels, and messages. Common has the Battlefield panel toggle, the objective list, and Map & capture options.",
         "|cff52d9cbPlayers.|r Mute a player's KORD alerts locally using Player-Realm. Unmute restores their alerts. The optional killing-blow rank shows on portraits and nameplates when WoW provides readable scores. Tied players share a rank.",
+        "|cff52d9cbKORD Players.|r See teammates detected in the current battleground. Two-way confirmed means the addons exchanged messages in both directions. Use Refresh to check again.",
         "|cff52d9cbDisplay.|r Adjust scale and opacity for the Battlefield panel, Nearby panel and Alterac tower display. Preview the panels outside battlegrounds.",
         "|cff52d9cbDebug.|r Hide Blizzard base icons removes matching native objective art where a visible KORD marker can replace it. Turn it off to show the original icons." },
     { "Command reference",
         "|cff52d9cb/kord|r opens Settings. |cff52d9cb/kord hud|r toggles the Battlefield panel. |cff52d9cb/kord objectives|r opens the objective list. |cff52d9cb/kord orders|r opens private orders.",
         "|cff52d9cb/kord test ab, wsg, av or di|r previews the named battleground. Enter one code, such as /kord test av. Use /kord test on its own to leave the preview.",
         "|cff52d9cb/kord edit|r unlocks map markers so you can drag them. Run it again to lock them. |cff52d9cb/kord mute Player-Realm|r and |cff52d9cb/kord unmute Player-Realm|r manage muted players.",
+        "KORD shows a private recap of coordination activity at the end of the match. Use |cff52d9cb/kord recap|r to reopen your latest recap this session.",
         "|cff52d9cb/kord status|r shows sharing diagnostics. |cff52d9cb/kord ranks|r checks rank availability. Add on or off to toggle rank badges." },
 }
 local function buildGuide(page)
