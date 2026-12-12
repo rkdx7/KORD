@@ -739,7 +739,7 @@ end
 local warsongActions = {
     exit = {{"Tunnel"}, {"Ramp"}, {"Graveyard"}},
     carrier = {{"Escort me", "Escort me! I have their flag.", "Escort me!"}, {"Need a healer", "Our flag carrier needs a healer!", "Heal our FC!"}},
-    returnFlag = {{"Return our flag", "Our flag is down. Return it!", "Return our flag!"}},
+    returnFlag = {{"Ask team to recover", "Our flag was dropped. Please recover it!", "Our flag dropped. Return it!"}},
     escort = {{"Protect carrier", "Protect our flag carrier!", "Cover our FC!"}},
 }
 
@@ -1229,6 +1229,7 @@ function K.RefreshNearbySignal()
     K.ApplyPanelAppearance(panel, "nearby")
     local chatLocked = warsongMode and not K.demo and inCombat
     local status = warsongMode == "exit" and (K.WarsongExitLabel(faction) or "Report exit") or nil
+    if warsongMode == "returnFlag" then status = "" end
     if chatLocked then status = "Chat locked" end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
         and panel.warsongStatus == status and panel.warsongMode == warsongMode

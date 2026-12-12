@@ -1122,7 +1122,14 @@ do
     K.RefreshNearbySignal()
     assert(quickFlags.warsongMode == "exit")
     event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was dropped by Self!")
-    assert(clickMacro(actions.returnFlag[1]) == "/i [KORD] Our flag is down. Return it!")
+    assert(quickFlags.title:GetText() == "Our flag dropped" and quickFlags.hint:GetText() == "")
+    assert(actions.returnFlag[1].caption:GetText() == "Ask team to recover")
+    inCombat = true
+    K.RefreshNearbySignal()
+    assert(quickFlags.hint:GetText() == "Chat locked" and clickMacro(actions.returnFlag[1]) == nil)
+    inCombat = false
+    K.RefreshNearbySignal()
+    assert(clickMacro(actions.returnFlag[1]) == "/i [KORD] Our flag was dropped. Please recover it!")
     event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was returned to its base.")
     assert(not quickFlags:IsShown() and clickMacro(actions.returnFlag[1]) == nil)
     GetPlayerFactionGroup = nil

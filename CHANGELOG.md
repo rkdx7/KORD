@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.61
+
+- Clarified the dropped flag call in Warsong Gulch. Ask team to recover announces the drop in team chat. The header shows combat restrictions when applicable.
+
 ## 1.0.60
 
 - Show the four native battleground maps in Strategy with color-coded arrows, sequenced objectives and Alliance and Horde views.
