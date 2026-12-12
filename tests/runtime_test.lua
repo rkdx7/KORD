@@ -77,7 +77,7 @@ C_ChatInfo = {
 }
 SendChatMessage = function(...) sent[#sent + 1] = {...} end
 local K = {}
-for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Ranks', 'Estimate', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
+for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Ranks', 'Estimate', 'Peers', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
 local currentMapForInstance = K.CurrentMap
 local function event(name, ...)
     for _, f in ipairs(frames) do
@@ -1719,4 +1719,33 @@ do
     inCombat = false
     SLASH_CAST1 = nil
     print("PASS respawn buff spells: group priority, individual fallback, multiple buffs, class targeting and expiry")
+end
+
+do
+    K.demo, inBG = false, true
+    K.CurrentMap = function() return 1461 end
+    K.ResetPeers()
+    event("GROUP_ROSTER_UPDATE")
+    K.ScanPeers()
+    local nonce = sent[#sent][2]:match("^E1;H;1461;([%d%-]+);")
+    assert(nonce and sent[#sent][3] == "INSTANCE_CHAT")
+    event("CHAT_MSG_ADDON", "KORD1", "E1;A;1461;" .. nonce .. ";1.0.57;self-realm", "INSTANCE_CHAT", "Stranger-Realm")
+    assert(#K.PeerList() == 0)
+    event("CHAT_MSG_ADDON", "KORD1", "E1;A;1461;bad;1.0.57;self-realm", "INSTANCE_CHAT", "Friend-Realm")
+    assert(#K.PeerList() == 0)
+    event("CHAT_MSG_ADDON", "KORD1", "E1;A;1461;" .. nonce .. ";1.0.57;self-realm", "INSTANCE_CHAT", "Friend-Realm")
+    assert(K.PeerList()[1].confirmed and sent[#sent][2]:match("^E1;C;"))
+    K.ResetPeers()
+    event("CHAT_MSG_ADDON", "KORD1", "E1;H;1461;abc;1.0.57;-", "INSTANCE_CHAT", "Friend-Realm")
+    assert(K.PeerList()[1] and not K.PeerList()[1].confirmed and sent[#sent][2]:match("^E1;A;"))
+    event("CHAT_MSG_ADDON", "KORD1", "E1;C;1461;abc;1.0.57;self-realm", "INSTANCE_CHAT", "Friend-Realm")
+    assert(K.PeerList()[1].confirmed)
+    now = now + 121
+    assert(#K.PeerList() == 0)
+    local networkBefore = #sent
+    K.demo = true
+    K.ScanPeers()
+    assert(#sent == networkBefore)
+    K.demo = false
+    print("PASS KORD discovery: roster validation, matching challenge, two-way proof, expiry and simulation")
 end

@@ -15,4 +15,5 @@ Orders.lua
 HUD.lua
 Ranks.lua
 Estimate.lua
+Peers.lua
 Core.lua

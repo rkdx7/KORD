@@ -62,6 +62,17 @@ local function route()
     if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
     return "BATTLEGROUND"
 end
+function K.IsBattlegroundTeammate(identity)
+    return roster[identity] == true and identity ~= K.Self()
+end
+
+function K.SendPeerPacket(message)
+    if K.demo or not K.CurrentMap() or not K.registered or K.SyncRestricted()
+        or not C_ChatInfo or not C_ChatInfo.SendAddonMessage then return false end
+    local ok, result = pcall(C_ChatInfo.SendAddonMessage, K.prefix, message, route())
+    return ok and (not issecretvalue or not issecretvalue(result)) and result ~= false and (type(result) ~= "number" or result == 0)
+end
+
 local function chatMessagingLockdown()
     local check = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
     if not check then return end
@@ -356,7 +367,12 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if K.orders then K.orders:Hide() end
         K.BuildMinimapButton()
         local instance = select(8, GetInstanceInfo())
-        if activeInstance ~= instance then K.live = M.New(); K.sync={submitted=0,received=0,failures=0}; activeInstance = instance end
+        if activeInstance ~= instance then
+            K.live = M.New()
+            K.sync = {submitted=0, received=0, failures=0}
+            K.ResetPeers()
+            activeInstance = instance
+        end
         if K.demo then K.SetDemo(false) else K.RefreshNearbySignal() end
         refreshRoster()
     elseif event == "GROUP_ROSTER_UPDATE" then refreshRoster()
@@ -372,12 +388,18 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if not identity or identity == K.Self() then return end
         if not roster[identity] then refreshRoster() end
         if not roster[identity] then return end
+        if type(message) ~= "string" or (issecretvalue and issecretvalue(message)) then return end
+        if message:sub(1, 3) == "E1;" then
+            if not K.demo then K.ReceivePeerPacket(message, identity, sender, mapID) end
+            return
+        end
         local report = M.Decode(message)
         if not report or report.map ~= mapID then return end
         if M.Apply(K.live, report, identity, GetTime(), K.db.muted, K.db.ttl) then
             K.sync.received=K.sync.received+1
             K.sync.lastSender,K.sync.lastReceived=identity,GetTime()
             if not K.demo then
+                K.NotePeer(identity, sender, mapID)
                 K.Notify(report, identity); K.RefreshMap(); K.RefreshHUD(); K.RefreshOrderPreview(); K.PlayEffect(report)
             end
         end

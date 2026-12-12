@@ -351,6 +351,41 @@ local function toggleBattleground(mapID)
     refreshBattlegroundToggle(mapID)
 end
 
+local function buildPeerPage(page)
+    local summary = label(page, "", 20, -45, "GameFontHighlightSmall")
+    summary:SetWidth(395)
+    local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 20, -75)
+    scroll:SetPoint("BOTTOMRIGHT", -36, 55)
+    local content = CreateFrame("Frame", nil, scroll)
+    scroll:SetScrollChild(content)
+    local rows = {}
+    local function refresh()
+        local peers, message = K.PeerList()
+        summary:SetText(message)
+        for index, peer in ipairs(peers) do
+            local row = rows[index]
+            if not row then
+                row = label(content, "", 0, -(index - 1) * 22, "GameFontHighlightSmall")
+                rows[index] = row
+            end
+            local version = peer.version and ("  v" .. peer.version) or ""
+            row:SetText(peer.name .. version .. (peer.confirmed and "  |  Two-way confirmed" or "  |  Detected"))
+            row:SetTextColor(unpack(peer.confirmed and colors.teal or colors.gold))
+            row:Show()
+        end
+        for index = #peers + 1, #rows do rows[index]:Hide() end
+        content:SetSize(370, math.max(1, #peers * 22))
+    end
+    button(page, "Refresh", 20, -327, 100, function() K.ScanPeers(); refresh() end)
+    page:HookScript("OnShow", function() K.ScanPeers(); refresh() end)
+    local elapsed = 0
+    page:SetScript("OnUpdate", function(_, delta)
+        elapsed = elapsed + delta
+        if elapsed >= 0.5 then elapsed = 0; refresh() end
+    end)
+end
+
 function K.BuildSettings()
     local f = window("KORDSettings", "KORD / Settings", 580, 420)
     K.settings = f
@@ -391,6 +426,7 @@ function K.BuildSettings()
     local players=page("Players",3)
     local guide=page("Guide",4)
     local debugPanel=page("Debug",5)
+    buildPeerPage(page("KORD Players",6))
     selectPage(1)
     local sections, sectionTabs={},{}
     local function section(title,index)
