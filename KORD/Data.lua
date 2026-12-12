@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.64"
+K.version = "1.0.65"
 K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
@@ -48,14 +48,14 @@ K.maps = {
         {id="centerflag",name="Center Flag",short="Flag",flagMarker=true,x=0.514,y=0.525},
     } },
 }
--- Landmarks measured on the full 1002 x 668 Warsong map, including the side artwork.
+-- Field-side callouts from the marked screenshot, mapped to the full 1002 x 668 artwork.
 K.warsongLandmarks = {
-    at = {516 / 1002, 178 / 668, "Tunnel", "Alliance"},
-    ar = {580 / 1002, 148 / 668, "Ramp", "Alliance"},
-    ag = {358 / 1002, 147 / 668, "Graveyard", "Alliance"},
-    ht = {499 / 1002, 518 / 668, "Tunnel", "Horde"},
-    hr = {410 / 1002, 564 / 668, "Ramp", "Horde"},
-    hg = {658 / 1002, 539 / 668, "Graveyard", "Horde"},
+    at = {508 / 1002, 237 / 668, "Tunnel", "Alliance"},
+    ar = {585 / 1002, 222 / 668, "Ramp", "Alliance"},
+    ag = {420 / 1002, 187 / 668, "Graveyard", "Alliance"},
+    ht = {506 / 1002, 459 / 668, "Tunnel", "Horde"},
+    hr = {432 / 1002, 484 / 668, "Ramp", "Horde"},
+    hg = {606 / 1002, 499 / 668, "Graveyard", "Horde"},
 }
 K.openingPlans = {
     [1461] = {

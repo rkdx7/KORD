@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.65
+
+- Moved all six Warsong Gulch exit callouts to the field-side positions marked in the in-game reference screenshot. Strategy arrows use the same positions.
+
 ## 1.0.64
 
 - Repositioned Warsong Gulch tunnel, ramp and graveyard markers using the full client map artwork. Strategy uses the same anchors and highlights each exact anchor with a dot.
