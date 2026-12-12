@@ -37,6 +37,14 @@ local function update()
         end
     end
 end
+local towerHeading = CreateFrame("Frame", "KORDTowerTimerHeading", UIParent)
+towerHeading:SetSize(250, 16)
+towerHeading:SetPoint("TOP", UIParent, "TOP", 0, -5)
+local towerHeadingText = towerHeading:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+towerHeadingText:SetAllPoints(towerHeading)
+towerHeadingText:SetText("Time until all towers fall")
+towerHeading:Hide()
+
 local towerTimers = {}
 for _, side in ipairs({
     { faction = "Alliance", x = -150, color = {0.45, 0.72, 1} },
@@ -76,16 +84,19 @@ end
 
 local function refreshTowerTimers()
     local inAlterac = K.db and not K.demo and K.CurrentMap() == 1459
+    local anyVisible = false
     for faction, display in pairs(towerTimers) do
         local lastID = inAlterac and lastTowerUnderAttack(faction)
         local remaining = lastID and K.CaptureLabel(lastID, true)
         if remaining then
+            anyVisible = true
             display.countdown:SetText(remaining)
             display.frame:Show()
         else
             display.frame:Hide()
         end
     end
+    towerHeading:SetShown(anyVisible)
 end
 
 function K.RefreshETA()

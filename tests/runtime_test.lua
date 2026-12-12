@@ -1410,6 +1410,7 @@ do
     K.CurrentMap = function() return 1459 end
     K.demo = false
     local alliance, horde = KORDAllianceTowerTimer, KORDHordeTowerTimer
+    local heading = KORDTowerTimerHeading
     local allianceText, hordeText
     for _, candidate in ipairs(frames) do
         if candidate.parent == alliance then allianceText = candidate end
@@ -1426,7 +1427,7 @@ do
         westfrostwolf = {destroyed = true},
     }
     K.RefreshETA()
-    assert(not alliance:IsShown() and horde:IsShown() and hordeText:GetText() == "0:46")
+    assert(heading:IsShown() and not alliance:IsShown() and horde:IsShown() and hordeText:GetText() == "0:46")
     K.captureTracks.stonebunker = {contested = true}
     K.RefreshETA()
     assert(not alliance:IsShown(), "an unknown deadline might belong to the last bunker")
@@ -1445,7 +1446,7 @@ do
     assert(horde:IsShown() and hordeText:GetText() == "Confirming")
     K.captureTracks.eastfrostwolf = {destroyed = true}
     K.RefreshETA()
-    assert(not horde:IsShown())
+    assert(not horde:IsShown() and not heading:IsShown())
     print("PASS Alterac tower timers: separate factions, latest deadline, defense and destruction")
 end
 

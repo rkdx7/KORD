@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.41
+
+- Add a centered **Time until all towers fall** heading above the Alterac Valley countdowns while either faction’s timer is visible.
+
 ## 1.0.40
 
 - Tailor post-respawn whispers to your class and active specialization. Casters can request missing Fortitude and Divine Spirit together. Arcane Intellect is offered to casters and hunters. Paladin requests favor Wisdom for casters, Might for physical damage, and Kings for tanks or unspecified roles.
