@@ -1656,7 +1656,8 @@ do
     K.db.nearbySignals = true
     local oldUnitFullName = UnitFullName
     local replacement, learned, blockedAura = false, true, false
-    local distance = 25
+    local distance, knownRankSlot = 25, 4
+    C_PvP.GetActiveMatchState = function() return Enum.PvPMatchState.StartUp end
     UnitFullName = function(unit)
         if unit == "raid2" and replacement then return "Other", "Realm" end
         return oldUnitFullName(unit)
@@ -1664,7 +1665,13 @@ do
     UnitClass = function() return "Prêtre", "PRIEST" end
     UnitCanAssist = function(_, unit) return unit == "raid2" end
     UnitDistanceSquared = function() return distance, true end
-    C_SpellBook = {IsSpellKnown = function(id) return learned and id == 1243 end}
+    C_SpellBook = {
+        IsSpellKnown = function() return false end,
+        FindSpellBookSlotForSpell = function(name, hidden, flyouts, future, offSpec)
+            assert(name == "Mot de pouvoir : Robustesse" and not hidden and not flyouts and not future and not offSpec)
+            if learned then return knownRankSlot end
+        end,
+    }
     C_Spell.GetSpellName = function(id)
         return ({[1243] = "Mot de pouvoir : Robustesse", [21562] = "Prière de robustesse"})[id]
     end
@@ -1680,7 +1687,7 @@ do
         castButton = control
     end
     K.RefreshNearbySignal()
-    assert(castButton and castButton:IsShown() and K.nearbySignal:IsShown())
+    assert(castButton and castButton:IsShown() and K.nearbySignal.greeting:IsShown())
     assert(castButton.attributes.macrotext1 == nil, "preparing the UI must not arm a spell")
     SLASH_CAST1 = "/lancer"
     assert(clickMacro(castButton) == "/lancer [nocombat,@raid2,help,nodead] Mot de pouvoir : Robustesse")
@@ -1695,6 +1702,7 @@ do
     now = now + 1
     K.RefreshNearbySignal()
     assert(not castButton:IsShown(), "an unreadable aura list is not an empty aura list")
+    assert(K.buffCastStatus == "Range or buff data unavailable for one or more allies.")
     blockedAura = false
     distance = 120
     now = now + 1
@@ -1716,5 +1724,5 @@ do
     inCombat = false
     SLASH_CAST1 = nil
     UnitFullName = oldUnitFullName
-    print("PASS nearby ally buffs: learned spell, localized cast, existing aura, range, raid slot and combat")
+    print("PASS nearby ally buffs: before the start, learned rank by name, localized cast, existing aura, range, raid slot and combat")
 end

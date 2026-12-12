@@ -711,15 +711,17 @@ end
 
 local buffCastButton, buffScanAt, buffScanMap, buffTarget
 local function nearbyCastTarget(mapID)
-    if not mapID or not RegisterStateDriver or InCombatLockdown()
-        or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then
+    if not mapID or not RegisterStateDriver or InCombatLockdown() then
         buffScanMap, buffTarget = nil, nil
+        if not mapID then K.buffCastStatus = "Requires the Nearby signal panel in a live battleground."
+        elseif not RegisterStateDriver then K.buffCastStatus = "Secure button API unavailable."
+        else K.buffCastStatus = "Unavailable in combat." end
         return
     end
     local now = GetTime()
     if buffScanMap ~= mapID or now >= buffScanAt then
         buffScanMap, buffScanAt = mapID, now + 1
-        buffTarget = K.FindNearbyBuffTarget()
+        buffTarget, K.buffCastStatus = K.FindNearbyBuffTarget()
     end
     return buffTarget
 end
@@ -750,7 +752,7 @@ local function refreshBuffCastButton(panel, recipient, boss)
             if InCombatLockdown() then return end
             self:SetAttribute("macrotext1", nil)
             local mapID = K.CurrentMap()
-            if K.demo or not mapID or not K.db.nearbySignals or isBattlegroundPreparing(mapID) then return end
+            if K.demo or not mapID or not K.db.nearbySignals then return end
             local target = K.FindNearbyBuffTarget(self.recipient)
             buffScanMap = nil
             if target then
@@ -1005,7 +1007,7 @@ function K.RefreshNearbySignal()
         nearby, hasMissing = K.NearbyBuffRecipients()
         showBuffs = hasMissing ~= false
     end
-    local castTarget = nearbyCastTarget(not preparing and not K.demo and mapID or nil)
+    local castTarget = nearbyCastTarget(not K.demo and mapID or nil)
     local showCast = castTarget ~= nil
     if not point and not flagHeading and not preparing and not showBuffs and not showCast then
         refreshNearbyBossTarget(nil)

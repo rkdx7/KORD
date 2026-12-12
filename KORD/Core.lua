@@ -234,6 +234,7 @@ local function status()
     K.Print("Chat lockdown: " .. (chatLocked == nil and "unavailable" or tostring(chatLocked)) .. ".")
     if K.sync.lastSender then K.Print("Last shared report: " .. K.sync.lastSender .. " (" .. math.floor(GetTime()-K.sync.lastReceived) .. "s ago).") end
     if K.lastChat then K.Print("Last chat call: " .. K.lastChat .. ".") end
+    if K.buffCastStatus then K.Print("Nearby buff button: " .. K.buffCastStatus) end
     K.Print(K.RankStatus())
     K.Print("Map canvas: " .. tostring(WorldMapFrame and WorldMapFrame.GetCanvas ~= nil))
 end

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.47
+
+- Show the nearby ally buff button during battleground preparation, recognize learned spell ranks by name in the spellbook, and report why the button is unavailable in `/kord status`.
+
 ## 1.0.46
 
 - Add a Nearby signal button to cast a learned class buff on a teammate within 10 meters who is missing it. The button casts on click outside combat and supports Fortitude, Arcane Intellect, Mark of the Wild, and Blessing of Kings.
