@@ -1653,94 +1653,58 @@ do
 end
 
 do
+    local playerClass = "PRIEST"
     K.CurrentMap = function() return 1460 end
     K.buffRequest = nil
     K.demo = false
     K.db.nearbySignals = true
-    local oldUnitFullName = UnitFullName
-    local replacement, learned, blockedAura = false, true, false
-    local distance, knownRankSlot, checkedDistance = 25, 4, true
-    C_PvP.GetActiveMatchState = function() return Enum.PvPMatchState.StartUp end
-    UnitFullName = function(unit)
-        if unit == "raid2" and replacement then return "Other", "Realm" end
-        return oldUnitFullName(unit)
-    end
-    UnitClass = function() return "Prêtre", "PRIEST" end
-    local selectedTeammate = false
-    UnitCanAssist = function(_, unit) return unit == "raid2" or (unit == "target" and selectedTeammate) end
-    UnitIsUnit = function(unit, other) return selectedTeammate and unit == "raid2" and other == "target" end
-    UnitDistanceSquared = function() return distance, checkedDistance end
+    C_PvP.GetActiveMatchState = function() return Enum.PvPMatchState.Engaged end
+    UnitClass = function() return "Test", playerClass end
+    local known = {[21562] = true, [25898] = true}
+    local names = {[21562] = "Prière de robustesse", [27681] = "Prière d’esprit",
+        [27683] = "Prière de protection contre l’Ombre", [25898] = "Bénédiction des rois supérieure"}
     C_SpellBook = {
-        IsSpellKnown = function() return false end,
-        FindSpellBookSlotForSpell = function(name, hidden, flyouts, future, offSpec)
-            assert(name == "Mot de pouvoir : Robustesse" and not hidden and not flyouts and not future and not offSpec)
-            if learned then return knownRankSlot end
+        IsSpellKnown = function(id) return known[id] == true end,
+        FindSpellBookSlotForSpell = function(name)
+            if name == names[27681] then return 7 end
         end,
     }
-    C_Spell.GetSpellName = function(id)
-        return ({[1243] = "Mot de pouvoir : Robustesse", [21562] = "Prière de robustesse"})[id]
-    end
-    local aura
-    C_UnitAuras.GetAuraDataByIndex = function(unit, index)
-        assert(unit == "raid2" or unit == "target")
-        if blockedAura and unit == "raid2" then error("aura data unavailable") end
-        if aura and index == 1 then return {name = aura} end
-    end
-    local castButton
-    RegisterStateDriver = function(control, state, condition)
+    C_Spell.GetSpellName = function(id) return names[id] end
+    C_Spell.GetSpellTexture = function(id) return id + 100000 end
+    local row
+    RegisterStateDriver = function(frame, state, condition)
         assert(state == "kordcombat" and condition == "[combat] combat; ready")
-        castButton = control
+        row = frame
     end
     K.RefreshNearbySignal()
-    assert(castButton and castButton:IsShown() and K.nearbySignal.greeting:IsShown())
-    assert(castButton.attributes.macrotext1 == nil, "preparing the UI must not arm a spell")
+    assert(not row, "group buffs only appear after respawn")
+    K.buffRequest = {mapID = 1460, expires = now + 20}
+    K.RefreshNearbySignal()
+    assert(row:IsShown() and #row.buttons == 2, "show only learned group spells")
+    local fortitude, spirit = row.buttons[1], row.buttons[2]
+    assert(fortitude.spellIcon.texture == 121562 and spirit.spellIcon.texture == 127681)
+    assert(fortitude.attributes.macrotext1 == nil, "preparing icons must not arm a spell")
     SLASH_CAST1 = "/lancer"
-    assert(clickMacro(castButton) == "/lancer [nocombat,@raid2,help,nodead] Mot de pouvoir : Robustesse")
-    replacement = true
-    assert(clickMacro(castButton) == nil, "a reused raid slot must not redirect a buff")
-    replacement = false
-    aura = "Prière de robustesse"
-    assert(clickMacro(castButton) == nil, "the group buff must count as already present")
+    assert(clickMacro(fortitude) == "/lancer [nocombat,@player] " .. names[21562])
+    assert(clickMacro(spirit) == "/lancer [nocombat,@player] " .. names[27681])
+
+    playerClass = "PALADIN"
     K.RefreshNearbySignal()
-    assert(not castButton:IsShown())
-    aura, blockedAura = nil, true
-    now = now + 1
+    assert(row.buttons[1].spell.id == 25898 and not row.buttons[2]:IsShown())
+    assert(clickMacro(row.buttons[1]) == "/lancer [nocombat,@target,help,nodead][nocombat,@player] " .. names[25898])
+    now = now + 20
+    assert(clickMacro(row.buttons[1]) == nil, "an expired icon cannot cast before the next refresh")
     K.RefreshNearbySignal()
-    assert(not castButton:IsShown(), "an unreadable aura list is not an empty aura list")
-    assert(K.buffCastStatus == "Range or buff data unavailable for one or more allies.")
-    selectedTeammate = true
-    now = now + 1
+    assert(not row:IsShown())
+
+    K.buffRequest = {mapID = 1460, expires = now + 20}
     K.RefreshNearbySignal()
-    assert(castButton:IsShown() and castButton.caption:GetText() == "Fortitude on Friend")
-    assert(clickMacro(castButton) == "/lancer [nocombat,@raid2,help,nodead] Mot de pouvoir : Robustesse")
-    aura = "Prière de robustesse"
-    assert(clickMacro(castButton) == nil, "the selected teammate must also be missing the buff")
-    aura, blockedAura = nil, false
-    distance = 120
-    now = now + 1
-    K.RefreshNearbySignal()
-    assert(not castButton:IsShown(), "selecting a distant teammate must not show the button")
-    selectedTeammate, checkedDistance = false, false
-    CheckInteractDistance = function(unit, index) return unit == "raid2" and index == 3 end
-    now = now + 1
-    K.RefreshNearbySignal()
-    assert(castButton:IsShown(), "a confirmed short interaction range can be used when exact distance is unavailable")
-    CheckInteractDistance = nil
-    distance, checkedDistance = 25, true
-    learned = false
-    now = now + 1
-    K.RefreshNearbySignal()
-    assert(not castButton:IsShown())
-    learned = true
-    now = now + 1
-    K.RefreshNearbySignal()
-    assert(castButton:IsShown())
+    assert(row:IsShown())
     inCombat = true
-    local runState = assert(loadstring("local self, newstate = ...\n" .. castButton.attributes["_onstate-kordcombat"]))
-    runState(castButton, "combat")
-    assert(clickMacro(castButton) == nil and not castButton:IsShown())
+    local runState = assert(loadstring("local self, newstate = ...\n" .. row.attributes["_onstate-kordcombat"]))
+    runState(row, "combat")
+    assert(clickMacro(row.buttons[1]) == nil and not row:IsShown())
     inCombat = false
     SLASH_CAST1 = nil
-    UnitFullName = oldUnitFullName
-    print("PASS nearby ally buffs: before the start, learned rank by name, localized cast, existing aura, range, raid slot, selected ally verification and combat")
+    print("PASS respawn group spells: learned spell icons, localized clicks, class targeting, expiry and combat")
 end

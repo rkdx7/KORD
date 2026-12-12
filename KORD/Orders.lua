@@ -157,9 +157,8 @@ local buffRangeSquared = (10 / 0.9144)^2
 local function nearbyBuffDistance(unit)
     if UnitIsConnected and not UnitIsConnected(unit) then return end
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit) then return end
-    if not UnitDistanceSquared then return nil, true end
     local distance, checked = UnitDistanceSquared(unit)
-    if not public(checked) or not public(distance) or not checked or type(distance) ~= "number" then return nil, true end
+    if not public(checked) or not public(distance) or not checked or type(distance) ~= "number" then return end
     if distance >= 0 and distance <= buffRangeSquared then return distance end
 end
 
@@ -186,76 +185,52 @@ function K.NearbyBuffRecipients()
     return nearby, true
 end
 
-local castBuffByClass = { PRIEST = fortitude, MAGE = intellect, DRUID = mark, PALADIN = kings }
+local groupBuffsByClass = {
+    PRIEST = {
+        {id = fortitude.spells[2], label = "Prayer of Fortitude"},
+        {id = spirit.spells[2], label = "Prayer of Spirit"},
+        {id = 27683, label = "Prayer of Shadow Protection"},
+    },
+    MAGE = {{id = intellect.spells[2], label = "Arcane Brilliance"}},
+    DRUID = {{id = mark.spells[2], label = "Gift of the Wild"}},
+    PALADIN = {
+        {id = kings.spells[2], label = "Greater Blessing of Kings", classTarget = true},
+        {id = might.spells[2], label = "Greater Blessing of Might", classTarget = true},
+        {id = wisdom.spells[2], label = "Greater Blessing of Wisdom", classTarget = true},
+    },
+}
 
-local function knownClassBuff()
-    if not UnitClass or not C_SpellBook or not C_Spell or not C_Spell.GetSpellName then
-        return nil, "Spellbook API unavailable."
-    end
+local function getRespawnGroupBuffs()
     local _, class = UnitClass("player")
-    local buff = public(class) and castBuffByClass[class]
-    if not buff then return nil, "No supported buff for this class." end
-    local spellName = C_Spell.GetSpellName(buff.spells[1])
-    if not public(spellName) or type(spellName) ~= "string" or spellName == "" or spellName:find("[%c;]") then
-        return nil, "Spell name unavailable."
-    end
-    local isKnown = C_SpellBook.IsSpellKnownOrInSpellBook or C_SpellBook.IsSpellKnown
-    local learned = isKnown and isKnown(buff.spells[1])
-    if learned ~= true then
-        local find = C_SpellBook.FindSpellBookSlotForSpell
-        local slot = find and find(spellName, false, false, false, false)
-        if not public(slot) or type(slot) ~= "number" or slot < 1 then
-            return nil, "Supported buff is missing from the spellbook."
-        end
-    end
-    local groupName = C_Spell.GetSpellName(buff.spells[2])
-    return buff, spellName, public(groupName) and groupName or nil
-end
-
-local function buffRecipientDistance(unit, spellName, groupName)
-    local assist = UnitCanAssist("player", unit)
-    if not public(assist) or not assist then return end
-    local distance, unavailable = nearbyBuffDistance(unit)
-    if unavailable and CheckInteractDistance then
-        local ok, close = pcall(CheckInteractDistance, unit, 3)
-        if ok and public(close) and close == true then distance = buffRangeSquared end
-    end
-    if not distance then return nil, unavailable end
-    local buffs = readHelpfulAuras(unit)
-    if not buffs then return nil, true end
-    if not buffs[spellName] and not buffs[groupName] then return distance end
-end
-
-function K.FindNearbyBuffTarget(expected)
-    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return nil, "Player is dead or a ghost." end
-    local ok, buff, spellName, groupName = pcall(knownClassBuff)
-    if not ok then return nil, "Spellbook read failed." end
-    if not buff then return nil, spellName end
-    if expected and expected.spellName ~= spellName then return end
-    if not UnitCanAssist or (not UnitDistanceSquared and not CheckInteractDistance) then
-        return nil, "Proximity API unavailable."
-    end
-    local closest, unreadable
-    for _, recipient in ipairs(K.GetOrderRecipients()) do
-        if not expected or expected.identity == recipient.identity then
-            local measured, distance, dataUnavailable = pcall(buffRecipientDistance, recipient.unit, spellName, groupName)
-            -- The target token can expose data that the raid token did not provide.
-            if (not measured or dataUnavailable) and UnitIsUnit then
-                local compared, sameUnit = pcall(UnitIsUnit, recipient.unit, "target")
-                if compared and public(sameUnit) and sameUnit == true then
-                    measured, distance, dataUnavailable = pcall(buffRecipientDistance, "target", spellName, groupName)
+    local available = {}
+    local book = C_SpellBook
+    local isKnown = book.IsSpellKnownOrInSpellBook or book.IsSpellKnown
+    for _, buff in ipairs(public(class) and groupBuffsByClass[class] or {}) do
+        local name = C_Spell.GetSpellName(buff.id)
+        if public(name) and type(name) == "string" and name ~= "" and not name:find("[%c;]") then
+            local known = isKnown and isKnown(buff.id)
+            if not public(known) or known ~= true then
+                local slot = book.FindSpellBookSlotForSpell and book.FindSpellBookSlotForSpell(name, false, false, false, false)
+                known = public(slot) and type(slot) == "number" and slot > 0
+            end
+            if known then
+                local icon = C_Spell.GetSpellTexture(buff.id)
+                if public(icon) and (type(icon) == "number" or type(icon) == "string") then
+                    available[#available + 1] = {id = buff.id, name = name, label = buff.label,
+                        icon = icon, classTarget = buff.classTarget}
                 end
             end
-            unreadable = unreadable or not measured or dataUnavailable
-            if measured and distance and (not closest or distance < closest.distance) then
-                recipient.distance, recipient.buff, recipient.spellName = distance, buff, spellName
-                closest = recipient
-            end
         end
     end
-    if closest then return closest, "Ready." end
-    if unreadable then return nil, "Range or buff data unavailable for one or more allies." end
-    return nil, "No eligible ally within 10 m with a missing buff."
+    return available
+end
+
+function K.RespawnGroupBuffs()
+    if not UnitClass or not C_SpellBook or not C_Spell or not C_Spell.GetSpellName or not C_Spell.GetSpellTexture then
+        return {}
+    end
+    local ok, buffs = pcall(getRespawnGroupBuffs)
+    return ok and buffs or {}
 end
 
 function K.OrderMessage(mapID,pointID,verb,withIntel)

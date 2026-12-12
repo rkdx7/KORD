@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.54
+
+- Show learned group buff spell icons for 20 seconds after resurrecting in a battleground. Click the spell icon to cast outside combat. Nearby ally aura checks are no longer required for casting.
+
 ## 1.0.53
 
 - Show the ally buff button only when KORD can confirm that a nearby teammate is missing the player’s buff. When the raid token lacks data, a verified matching target can be checked instead.
