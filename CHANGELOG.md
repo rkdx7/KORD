@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.42
+
+- Show Alterac Valley’s eight towers and bunkers in an icon row at the top of the screen. Alliance is on the left and Horde is on the right, with each side ordered from midfield toward its base. Hover over an icon to see its name.
+
 ## 1.0.41
 
 - Add a centered **Time until all towers fall** heading above the Alterac Valley countdowns while either faction’s timer is visible.

@@ -65,6 +65,48 @@ for _, side in ipairs({
     towerTimers[side.faction] = { frame = frame, countdown = countdown }
 end
 
+-- Both sides read from the center of the map toward their starting base.
+local towerRow = CreateFrame("Frame", "KORDAlteracTowerRow", UIParent)
+towerRow:SetSize(384, 22)
+towerRow:SetPoint("TOP", UIParent, "TOP", 0, -46)
+towerRow:Hide()
+towerRow.icons = {}
+for _, side in ipairs({
+    { direction = -1, ids = {"stonebunker", "icewing", "southbunker", "northbunker"} },
+    { direction = 1, ids = {"icebloodtower", "towerpoint", "westfrostwolf", "eastfrostwolf"} },
+}) do
+    for index, id in ipairs(side.ids) do
+        local point = K.Point(1459, id)
+        local icon = K.CreateEmblem(towerRow, 19)
+        icon:SetPoint("CENTER", towerRow, "CENTER", side.direction * (112 + (index - 1) * 23), 0)
+        icon:EnableMouse(true)
+        icon:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(point.name)
+            GameTooltip:Show()
+        end)
+        icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        icon:SetScript("OnHide", function(self)
+            if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        end)
+        icon.destroyed = K.CreateDestroyedMark(icon, icon)
+        icon.destroyed:SetSize(17, 17)
+        towerRow.icons[#towerRow.icons + 1] = {point = point, icon = icon}
+    end
+end
+
+local function refreshTowerRow()
+    local visible = K.db and K.DisplayMap() == 1459 and K.BGEnabled(1459, "enabled")
+    if visible then
+        for _, entry in ipairs(towerRow.icons) do
+            local track = K.captureTracks[entry.point.id]
+            K.PaintEmblem(entry.icon, track, 19, entry.point)
+            entry.icon.destroyed:SetShown(track and track.destroyed == true or false)
+        end
+    end
+    towerRow:SetShown(visible == true)
+end
+
 local function lastTowerUnderAttack(faction)
     local lastID, lastDeadline
     for _, point in ipairs(K.maps[1459].points) do
@@ -102,6 +144,7 @@ end
 function K.RefreshETA()
     if not pcall(update) then timer:Hide() end
     refreshTowerTimers()
+    refreshTowerRow()
 end
 local poll=CreateFrame("Frame")
 local elapsed=0

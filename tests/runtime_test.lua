@@ -1411,6 +1411,18 @@ do
     K.demo = false
     local alliance, horde = KORDAllianceTowerTimer, KORDHordeTowerTimer
     local heading = KORDTowerTimerHeading
+    local towerRow = KORDAlteracTowerRow
+    local order = {"stonebunker", "icewing", "southbunker", "northbunker",
+        "icebloodtower", "towerpoint", "westfrostwolf", "eastfrostwolf"}
+    assert(#towerRow.icons == #order)
+    for index, entry in ipairs(towerRow.icons) do
+        assert(entry.point.id == order[index])
+        local side = index <= 4 and -1 or 1
+        assert(entry.icon.anchor[4] == side * (112 + ((index - 1) % 4) * 23))
+    end
+    towerRow.icons[1].icon.scripts.OnEnter(towerRow.icons[1].icon)
+    assert(GameTooltip:GetText() == "Stonehearth Bunker")
+    towerRow.icons[1].icon.scripts.OnLeave()
     local allianceText, hordeText
     for _, candidate in ipairs(frames) do
         if candidate.parent == alliance then allianceText = candidate end
@@ -1427,6 +1439,7 @@ do
         westfrostwolf = {destroyed = true},
     }
     K.RefreshETA()
+    assert(towerRow:IsShown() and towerRow.icons[2].icon.destroyed:IsShown())
     assert(heading:IsShown() and not alliance:IsShown() and horde:IsShown() and hordeText:GetText() == "0:46")
     K.captureTracks.stonebunker = {contested = true}
     K.RefreshETA()
@@ -1446,7 +1459,11 @@ do
     assert(horde:IsShown() and hordeText:GetText() == "Confirming")
     K.captureTracks.eastfrostwolf = {destroyed = true}
     K.RefreshETA()
-    assert(not horde:IsShown() and not heading:IsShown())
+    assert(not horde:IsShown() and not heading:IsShown() and towerRow:IsShown())
+    K.CurrentMap = function() return 1461 end
+    K.RefreshETA()
+    assert(not towerRow:IsShown())
+    K.CurrentMap = function() return 1459 end
     print("PASS Alterac tower timers: separate factions, latest deadline, defense and destruction")
 end
 
