@@ -1524,3 +1524,48 @@ do
     UnitIsDeadOrGhost = nil
     print("PASS respawn buffs: ghosts, live resurrection, 20-second expiry and reset on death or leaving")
 end
+
+do
+    K.CurrentMap = function() return 1461 end
+    K.buffRequest = { mapID = 1461, expires = now + 20 }
+    local oldUnitFullName = UnitFullName
+    local oldCount = GetNumGroupMembers
+    UnitFullName = function(unit)
+        if unit == "raid4" then return "Another", "Realm" end
+        return oldUnitFullName(unit)
+    end
+    GetNumGroupMembers = function() return 4 end
+    local distances = { raid2 = 25, raid3 = 120, raid4 = 119 }
+    UnitDistanceSquared = function(unit) return distances[unit], distances[unit] ~= nil end
+    UnitClass = function(unit) return "Test", unit == "raid3" and "MAGE" or "PRIEST" end
+    C_Spell = { GetSpellName = function(id)
+        return ({[1243] = "Mot de pouvoir : Robustesse", [21562] = "Prière de robustesse",
+            [1459] = "Intelligence des Arcanes"})[id]
+    end }
+    local activeAura
+    C_UnitAuras = { GetAuraDataByIndex = function(unit, index, filter)
+        assert(unit == "player" and filter == "HELPFUL")
+        if activeAura and index == 1 then return {name = activeAura, spellId = 9999} end
+    end }
+    local panel = K.nearbySignal
+    K.RefreshNearbySignal()
+    local fortitude = panel.privateBuffs.PRIEST
+    assert(fortitude:IsShown() and not panel.privateBuffs.MAGE:IsShown() and not panel.buffs:IsShown())
+    assert(clickMacro(fortitude) == "/w Friend-Realm [KORD] Could I get Power Word: Fortitude, please?")
+    activeAura = "Prière de robustesse"
+    assert(clickMacro(fortitude) == nil, "recheck the player's buff before sending")
+    K.RefreshNearbySignal()
+    assert(not fortitude:IsShown() and panel.buffs:IsShown())
+    activeAura = nil
+    K.RefreshNearbySignal()
+    distances.raid2 = nil
+    assert(clickMacro(fortitude) == nil, "the current button must not redirect to another player")
+    K.RefreshNearbySignal()
+    assert(clickMacro(fortitude) == "/w Another-Realm [KORD] Could I get Power Word: Fortitude, please?")
+    now = now + 20
+    assert(clickMacro(fortitude) == nil)
+    K.RefreshNearbySignal()
+    assert(not fortitude:IsShown())
+    UnitFullName, GetNumGroupMembers = oldUnitFullName, oldCount
+    print("PASS private buff requests: nearest teammate, range boundary, localized aura and stale click validation")
+end

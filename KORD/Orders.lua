@@ -23,6 +23,76 @@ function K.GetOrderRecipients()
     table.sort(recipients,function(a,b) return a.name<b.name end)
     return recipients
 end
+-- Rank variants share the localized spell name. Include the group version where available.
+K.buffTypes = {
+    { class = "PRIEST", label = "Fortitude", name = "Power Word: Fortitude", spells = {1243, 21562} },
+    { class = "MAGE", label = "Intellect", name = "Arcane Intellect", spells = {1459, 23028} },
+    { class = "DRUID", label = "Mark of the Wild", name = "Mark of the Wild", spells = {1126, 21849} },
+    { class = "PALADIN", label = "Kings", name = "Blessing of Kings", spells = {20217, 25898} },
+}
+
+local function public(value)
+    return not issecretvalue or not issecretvalue(value)
+end
+
+local function missingBuffs()
+    local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    local getName = C_Spell and C_Spell.GetSpellName
+    if not getAura or not getName then return end
+    local buffs = {}
+    local index = 1
+    while true do
+        local aura = getAura("player", index, "HELPFUL")
+        if not public(aura) then return end
+        if not aura then break end
+        local name = aura.name
+        if not public(name) or type(name) ~= "string" then return end
+        buffs[name] = true
+        index = index + 1
+    end
+
+    local missing = {}
+    for _, buff in ipairs(K.buffTypes) do
+        local hasBuff, known = false, false
+        for _, spellID in ipairs(buff.spells) do
+            local name = getName(spellID)
+            if public(name) and type(name) == "string" and name ~= "" then
+                known = true
+                if buffs[name] then hasBuff = true; break end
+            end
+        end
+        if known and not hasBuff then missing[buff.class] = true end
+    end
+    return missing
+end
+
+-- UnitDistanceSquared uses yards.
+local buffRangeSquared = (10 / 0.9144)^2
+local function nearbyBuffClass(unit)
+    if UnitIsConnected and not UnitIsConnected(unit) then return end
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit) then return end
+    local distance, checked = UnitDistanceSquared(unit)
+    if not public(checked) or not public(distance) or not checked
+        or type(distance) ~= "number" or distance < 0 or distance > buffRangeSquared then return end
+    local _, class = UnitClass(unit)
+    if public(class) and type(class) == "string" then return class, distance end
+end
+
+function K.NearbyBuffRecipients()
+    if not UnitDistanceSquared or not UnitClass then return {} end
+    local ok, missing = pcall(missingBuffs)
+    if not ok or not missing or not next(missing) then return {} end
+    local nearby = {}
+    for _, recipient in ipairs(K.GetOrderRecipients()) do
+        local measured, class, distance = pcall(nearbyBuffClass, recipient.unit)
+        if measured and missing[class] and (not nearby[class] or distance < nearby[class].distance) then
+            recipient.distance = distance
+            nearby[class] = recipient
+        end
+    end
+    return nearby
+end
+
 function K.OrderMessage(mapID,pointID,verb,withIntel)
     local point=K.Point(mapID,pointID)
     if not point or not verbs[verb] then return nil end

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.39
+
+- After respawning, request missing Fortitude, Arcane Intellect, Mark of the Wild, or Blessing of Kings from nearby teammates by private whisper. Each button picks the closest eligible teammate. The general team request is available when there are no eligible private requests.
+
 ## 1.0.38
 
 - Add a **Request buffs** button to the Nearby signal panel for 20 seconds after resurrecting in a battleground. It sends a request to instance chat on click.

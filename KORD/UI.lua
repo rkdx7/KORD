@@ -700,6 +700,29 @@ local function canRequestBuffs(mapID)
         and request.mapID == mapID and GetTime() < request.expires
 end
 
+local function buildPrivateBuffButton(panel, buff)
+    local control = K.MakeChatButton(panel, buff.label, 7, -22, 105, "WHISPER", function(self)
+        if not self.recipient or not canRequestBuffs(K.CurrentMap()) or K.ChatBlockedInCombat("WHISPER") then return end
+        local recipient = K.NearbyBuffRecipients()[buff.class]
+        if not recipient or recipient.identity ~= self.recipient.identity then
+            K.Print("That buff request is no longer available.")
+            return
+        end
+        local message = K.FormatMessage(K.CalloutText("Could I get " .. buff.name .. ", please?", buff.label .. " please!"))
+        return true, (SLASH_WHISPER1 or "/w") .. " " .. recipient.name .. " " .. message
+    end)
+    control:SetHeight(23)
+    control:HookScript("OnEnter", function(self)
+        if not self.recipient then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Whisper " .. self.recipient.name .. " for " .. buff.name .. ".")
+        GameTooltip:Show()
+    end)
+    control:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    control:Hide()
+    return control
+end
+
 local function buildNearbySignal()
     local panel = CreateFrame("Frame", "KORDNearbySignal", UIParent, "BackdropTemplate")
     panel:SetSize(228, 51)
@@ -807,6 +830,10 @@ local function buildNearbySignal()
     end)
     panel.buffs:SetHeight(23)
     panel.buffs:Hide()
+    panel.privateBuffs = {}
+    for _, buff in ipairs(K.buffTypes) do
+        panel.privateBuffs[buff.class] = buildPrivateBuffButton(panel, buff)
+    end
     return panel
 end
 local function usableNumber(value)
@@ -902,6 +929,7 @@ function K.RefreshNearbySignal()
             panel.mapID, panel.point = nil, nil
             panel.greeting:Hide()
             panel.buffs:Hide()
+            for _, control in pairs(panel.privateBuffs) do control:Hide() end
             panel.flagCalls:Hide()
             panel.flagCalls.Get:Hide()
             panel:Hide()
@@ -914,7 +942,7 @@ function K.RefreshNearbySignal()
     end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
         and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing
-        and panel.buffs:IsShown() == showBuffs then
+        and panel.showBuffs == showBuffs and not showBuffs then
         refreshNearbyBossTarget(panel, boss)
         return
     end
@@ -924,7 +952,7 @@ function K.RefreshNearbySignal()
     panel.hint:SetTextColor(unpack(hintColor))
     panel:SetFrameStrata((flagHeading or preparing) and "HIGH" or "MEDIUM")
     panel.mapID, panel.point, panel.flagHeading, panel.faction = mapID, point, flagHeading, faction
-    panel.preparing = preparing
+    panel.preparing, panel.showBuffs = preparing, showBuffs
     for _, b in ipairs(panel.enemyButtons) do
         if point then b:Show() else b:Hide() end
     end
@@ -948,12 +976,27 @@ function K.RefreshNearbySignal()
     end
     if preparing then offset = offset + 25 end
     panel.greeting:SetShown(preparing == true)
-    if showBuffs then
+    local nearby = showBuffs and K.NearbyBuffRecipients() or {}
+    local privateCount = 0
+    for _, buff in ipairs(K.buffTypes) do
+        local control = panel.privateBuffs[buff.class]
+        control.recipient = nearby[buff.class] or false
+        control:SetShown(control.recipient ~= false)
+        if control.recipient then
+            control:ClearAllPoints()
+            control:SetPoint("TOPLEFT", 7 + privateCount % 2 * 109, -offset - math.floor(privateCount / 2) * 25)
+            privateCount = privateCount + 1
+        end
+    end
+    local showTeamRequest = showBuffs and privateCount == 0
+    panel.buffs:SetShown(showTeamRequest)
+    if showTeamRequest then
         panel.buffs:ClearAllPoints()
         panel.buffs:SetPoint("TOPLEFT", 7, -offset)
         offset = offset + 25
+    else
+        offset = offset + math.ceil(privateCount / 2) * 25
     end
-    panel.buffs:SetShown(showBuffs)
     panel:SetHeight(offset + 4)
     panel:Show()
     refreshNearbyBossTarget(panel, boss)
