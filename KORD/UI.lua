@@ -272,6 +272,9 @@ local guideSections = {
         "Alliance objectives are blue, Horde objectives are red and neutral objectives are gray. A partly colored icon shows a capture in progress. Enable Animations for the capture sweep and signal effects.",
         "Capture countdowns appear above the objective icons in the Battlefield panel. A timer with ~ is an estimate. The icon switches to its final state when the game confirms the outcome.",
         "Below the icons, the Battlefield panel groups active signals by objective and shows how long they have left. H3 asks for three helpers and D2 asks for two defenders. Hover over a map marker or an objective in the panel for up to four recent signals sent in the last two minutes." },
+    { "Strategy",
+        "Open Strategy at the bottom of the Battlefield panel or type /kord strategy. Choose a battleground and a plan. The numbered objectives and arrows show the suggested route.",
+        "Read the English message under the diagram. Share in BG chat sends it with one click in the matching battleground outside combat. In simulation, Preview locally shows it only to you." },
     { "Cries and Tactics",
         "|cff52d9cbCries|r lets you shout a faction rallying cry or a quick line such as Hold the line! The faction cry follows your character's faction.",
         "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. Outside combat, the button uses a localized yell macro. KORD displays a local error for yells in combat. The War Cries button setting controls both menus." },
@@ -365,6 +368,7 @@ local function updateBattlegroundSwitch(control, mapID)
     control.caption:SetTextColor(unpack(enabled and colors.teal or colors.gold))
 end
 local function refreshBattlegroundToggle(mapID)
+    if K.strategy then K.strategy:Hide() end
     local current = K.CurrentMap(true) == mapID
     if not K.BGEnabled(mapID, "enabled") then
         for _, panel in pairs({K.action, K.orders, K.objectives}) do

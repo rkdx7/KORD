@@ -23,6 +23,7 @@ function methods:SetTexCoord(...) self.texCoords={...} end
 function methods:SetScale(value) self.scale = value end
 function methods:SetAlpha(value) self.alpha = value end
 function methods:CreateTexture() return frame() end
+function methods:CreateLine() return frame() end
 function methods:SetText(text) self.text = text end
 function methods:GetText() return self.text end
 function methods:GetStringHeight() return 20 end
@@ -79,7 +80,7 @@ C_ChatInfo = {
 }
 SendChatMessage = function(...) sent[#sent + 1] = {...} end
 local K = {}
-for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Ranks', 'Estimate', 'Peers', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
+for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Strategy', 'Ranks', 'Estimate', 'Peers', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
 local currentMapForInstance = K.CurrentMap
 local function event(name, ...)
     for _, f in ipairs(frames) do
@@ -1838,4 +1839,50 @@ do
     SlashCmdList.KORD('recap')
     assert(K.matchRecap:IsShown() and #sent == sentBefore)
     print('PASS match recap: accepted activity counted once, duplicate completion ignored, local reopening')
+end
+
+do
+    local ids = {1461, 1460, 1459, 2524}
+    local current = 1460
+    K.CurrentMap = function() return current end
+    K.demo, inBG, inCombat = false, true, false
+    for _, id in ipairs(ids) do K.db.bgOptions[id].enabled = true end
+    K.db.warCries, K.db.hudVisible = false, true
+    K.RefreshHUD()
+    assert(K.hud.strategyButton:IsShown() and not K.hud.warCryButton:IsShown())
+    K.hud.strategyButton.scripts.OnClick()
+    local f = K.strategy
+    local before = #sent
+    assert(f:IsShown() and f.mapID == 1460)
+    local texts = {}
+    for i, id in ipairs(ids) do
+        f.maps[i].scripts.OnClick()
+        for j = 1, 3 do
+            f.plans[j].scripts.OnClick()
+            local message = f.preview:GetText()
+            assert(#message < 255 and not texts[message])
+            texts[message] = true
+            assert(f.mapID == id and f.index == j and f.board.lines[1]:IsShown())
+            local expected = id == current and ("/i " .. message) or nil
+            assert(clickMacro(f.share) == expected)
+        end
+    end
+    assert(#sent == before)
+    f.maps[2].scripts.OnClick()
+    inCombat = true
+    event("PLAYER_REGEN_DISABLED")
+    assert(f.share.caption:GetText() == "Chat locked" and clickMacro(f.share) == nil)
+    inCombat = false
+    current = nil
+    event("PLAYER_ENTERING_WORLD")
+    assert(not f:IsShown())
+    SlashCmdList.KORD("strategy")
+    assert(f:IsShown() and f.share.caption:GetText() == "Preview only" and clickMacro(f.share) == nil)
+    K.SetDemo(true, 1460)
+    K.OpenStrategy()
+    f.plans[3].scripts.OnClick()
+    assert(clickMacro(f.share) == nil and printed[#printed]:find("[SIMULATION]", 1, true) and #sent == before)
+    K.db.bgOptions[1460].enabled = false
+    assert(clickMacro(f.share) == nil)
+    print("PASS strategy: twelve diagrams and previews, matching BG, locked combat and local simulation")
 end

@@ -237,15 +237,18 @@ function K.BuildHUD()
     f.footer = text(f, "Drag header to move", 12, 0)
     f.footer:ClearAllPoints(); f.footer:SetPoint("BOTTOMLEFT", 12, 9)
     f.footer:SetTextColor(0.46, 0.55, 0.62)
-    f.warCryButton = K.MakeButton(f, "Cries", 0, 0, 139, function() openWarCries(false) end)
+    f.warCryButton = K.MakeButton(f, "Cries", 0, 0, 92, function() openWarCries(false) end)
     f.warCryButton:ClearAllPoints()
     f.warCryButton:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",12,8)
     styleWarButton(f.warCryButton, warGold)
-    f.tacticsButton = K.MakeButton(f, "Tactics", 0, 0, 139, function() openWarCries(true) end)
+    f.tacticsButton = K.MakeButton(f, "Tactics", 0, 0, 92, function() openWarCries(true) end)
     f.tacticsButton:ClearAllPoints()
-    f.tacticsButton:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,8)
+    f.tacticsButton:SetPoint("BOTTOM",f,"BOTTOM",0,8)
     styleWarButton(f.tacticsButton, warBlue)
-    for _,button in ipairs({f.warCryButton,f.tacticsButton}) do
+    f.strategyButton = K.MakeButton(f, "Strategy", 0, 0, 92, function() K.OpenStrategy() end)
+    f.strategyButton:ClearAllPoints()
+    f.strategyButton:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 8)
+    for _,button in ipairs({f.warCryButton, f.tacticsButton, f.strategyButton}) do
         button:EnableMouse(true)
         button:RegisterForClicks("LeftButtonUp")
         button:Hide()
@@ -364,6 +367,7 @@ function K.RefreshHUD()
     end
     local mapID = K.DisplayMap()
     local map = K.maps[mapID]
+    f.strategyButton:SetShown(map ~= nil)
     if map and K.db.warCries then
         f.warCryButton:Show(); f.tacticsButton:Show()
     else
@@ -396,7 +400,7 @@ function K.RefreshHUD()
     end
     f.subtitle:SetText((K.demo and "SIMULATION / " or (map and "LIVE / " or "READY / ")) .. #entries .. " ACTIVE BASES")
     f.minimize.caption:SetText(K.db.hudCollapsed and "+" or "-")
-    local shortcutsVisible = f.warCryButton:IsShown()
+    local shortcutsVisible = f.strategyButton:IsShown()
     if K.db.hudCollapsed then
         f.towerAnnouncements:Hide()
         f.scroll:Hide(); f.footer:Hide(); f:SetHeight(shortcutsVisible and 84 or 46); f:Show(); return

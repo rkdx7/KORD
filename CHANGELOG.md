@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.59
+
+- Open **Strategy** from the Battlefield panel or type `/kord strategy` to browse four tactical maps with three plans per battleground. Arrows and numbered objectives show each suggested route.
+- Preview a plan’s English explanation before sharing it with one click in the matching battleground. Simulation previews stay local.
+
 ## 1.0.58
 
 - Warsong Gulch’s Nearby panel now offers Tunnel, Ramp and Graveyard exit reports for 20 seconds. The carrier can call for an escort or a healer. A dropped home flag offers a return call and a confirmed return briefly tells the carrier they can score.
