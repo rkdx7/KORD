@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.48
+
+- Frame Alliance and Horde towers in their faction colors and align their countdowns below the two icon groups.
+
 ## 1.0.47
 
 - Show the nearby ally buff button during battleground preparation, recognize learned spell ranks by name in the spellbook, and report why the button is unavailable in `/kord status`.

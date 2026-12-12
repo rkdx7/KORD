@@ -45,34 +45,46 @@ towerHeadingText:SetAllPoints(towerHeading)
 towerHeadingText:SetText("Time until all towers fall")
 towerHeading:Hide()
 
-local towerTimers = {}
-for _, side in ipairs({
-    { faction = "Alliance", color = {0.45, 0.72, 1} },
-    { faction = "Horde", color = {1, 0.45, 0.43} },
-}) do
-    local frame = CreateFrame("Frame", "KORD" .. side.faction .. "TowerTimer", UIParent)
-    frame:SetSize(90, 16)
-    local countdown = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    countdown:SetPoint("CENTER")
-    countdown:SetTextColor(unpack(side.color))
-    frame:Hide()
-    towerTimers[side.faction] = { frame = frame, countdown = countdown }
-end
-
 -- Both sides read from the center of the map toward their starting base.
 local towerRow = CreateFrame("Frame", "KORDAlteracTowerRow", UIParent)
 towerRow:SetSize(384, 22)
 towerRow:SetPoint("TOP", UIParent, "TOP", 0, -3)
 towerRow:Hide()
 towerRow.icons = {}
+local towerTimers = {}
+local white = "Interface\\Buttons\\WHITE8X8"
 for _, side in ipairs({
-    { direction = -1, ids = {"stonebunker", "icewing", "southbunker", "northbunker"} },
-    { direction = 1, ids = {"icebloodtower", "towerpoint", "westfrostwolf", "eastfrostwolf"} },
+    { faction = "Alliance", direction = -1, color = {0.45, 0.72, 1},
+        ids = {"stonebunker", "icewing", "southbunker", "northbunker"} },
+    { faction = "Horde", direction = 1, color = {1, 0.45, 0.43},
+        ids = {"icebloodtower", "towerpoint", "westfrostwolf", "eastfrostwolf"} },
 }) do
+    local red, green, blue = unpack(side.color)
+    local group = CreateFrame("Frame", nil, towerRow, "BackdropTemplate")
+    group:SetSize(98, 26)
+    group:SetPoint("TOP", towerRow, "TOP", side.direction * 146.5, 0)
+    group:SetBackdrop({bgFile = white, edgeFile = white, edgeSize = 1})
+    group:SetBackdropColor(red * 0.11, green * 0.11, blue * 0.11, 0.88)
+    group:SetBackdropBorderColor(red, green, blue, 0.85)
+
+    local frame = CreateFrame("Frame", "KORD" .. side.faction .. "TowerTimer", group)
+    frame:SetSize(90, 17)
+    frame:SetPoint("TOP", group, "TOP", 0, -26)
+    local divider = frame:CreateTexture(nil, "ARTWORK")
+    divider:SetPoint("TOPLEFT", frame, "TOPLEFT", 5, 0)
+    divider:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -5, 0)
+    divider:SetHeight(1)
+    divider:SetColorTexture(red, green, blue, 0.30)
+    local countdown = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    countdown:SetPoint("CENTER", frame, "CENTER", 0, -1)
+    countdown:SetTextColor(red, green, blue)
+    frame:Hide()
+    towerTimers[side.faction] = { frame = frame, countdown = countdown, group = group }
+
     for index, id in ipairs(side.ids) do
         local point = K.Point(1459, id)
-        local icon = K.CreateEmblem(towerRow, 19)
-        icon:SetPoint("CENTER", towerRow, "CENTER", side.direction * (112 + (index - 1) * 23), 0)
+        local icon = K.CreateEmblem(group, 19)
+        icon:SetPoint("TOP", group, "TOP", side.direction * (index - 2.5) * 23, -3)
         icon:EnableMouse(true)
         icon:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -127,14 +139,11 @@ local function refreshTowerTimers()
         local remaining = lastTower and K.CaptureLabel(lastTower.point.id, true)
         if remaining then
             anyVisible = true
-            if display.anchor ~= lastTower.icon then
-                display.frame:ClearAllPoints()
-                display.frame:SetPoint("TOP", lastTower.icon, "BOTTOM", 0, -2)
-                display.anchor = lastTower.icon
-            end
             display.countdown:SetText(remaining)
+            display.group:SetHeight(46)
             display.frame:Show()
         else
+            display.group:SetHeight(26)
             display.frame:Hide()
         end
     end

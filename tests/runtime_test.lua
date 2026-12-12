@@ -1418,7 +1418,9 @@ do
     for index, entry in ipairs(towerRow.icons) do
         assert(entry.point.id == order[index])
         local side = index <= 4 and -1 or 1
-        assert(entry.icon.anchor[4] == side * (112 + ((index - 1) % 4) * 23))
+        local group = entry.icon.anchor[2]
+        assert(group.anchor[2] == towerRow and group.anchor[4] == side * 146.5)
+        assert(entry.icon.anchor[4] == side * (((index - 1) % 4) - 1.5) * 23)
     end
     towerRow.icons[1].icon.scripts.OnEnter(towerRow.icons[1].icon)
     assert(GameTooltip:GetText() == "Stonehearth Bunker")
@@ -1441,17 +1443,18 @@ do
     K.RefreshETA()
     assert(towerRow:IsShown() and towerRow.icons[2].icon.destroyed:IsShown())
     assert(heading:IsShown() and not alliance:IsShown() and horde:IsShown() and hordeText:GetText() == "0:46")
-    assert(horde.anchor[2] == towerRow.icons[5].icon and horde.anchor[3] == "BOTTOM")
+    assert(horde.anchor[2] == towerRow.icons[5].icon.anchor[2] and horde.anchor[3] == "TOP")
     K.captureTracks.stonebunker = {contested = true}
     K.RefreshETA()
     assert(not alliance:IsShown(), "an unknown deadline might belong to the last bunker")
     K.captureTracks.stonebunker.deadline = now + 21
     K.RefreshETA()
     assert(alliance:IsShown() and allianceText:GetText() == "~1:12")
-    assert(alliance.anchor[2] == towerRow.icons[3].icon)
+    assert(alliance.anchor[2] == towerRow.icons[1].icon.anchor[2])
+    assert(alliance.anchor[4] == 0 and horde.anchor[4] == 0 and alliance.anchor[5] == horde.anchor[5])
     K.captureTracks.southbunker = {destroyed = true}
     K.RefreshETA()
-    assert(allianceText:GetText() == "0:30" and alliance.anchor[2] == towerRow.icons[4].icon)
+    assert(allianceText:GetText() == "0:30" and alliance.anchor[2] == towerRow.icons[1].icon.anchor[2])
     K.captureTracks.northbunker = {contested = false}
     K.RefreshETA()
     assert(not alliance:IsShown(), "a defended bunker cancels the group countdown")
