@@ -60,6 +60,17 @@ function K.MakeChatButton(parent, caption, x, y, width, channel, prepare, onAcce
     end)
     return control
 end
+function K.AddObjectiveHistory(mapID, pointID)
+    local now = GetTime()
+    local history = K.Model.History(K.State(), mapID, pointID, now)
+    if #history == 0 then return end
+    GameTooltip:AddLine("Recent signals", unpack(colors.teal))
+    for _, entry in ipairs(history) do
+        local message = string.format(K.text[entry.kind], K.Point(mapID, pointID).name, entry.count)
+        GameTooltip:AddLine(string.format("%ds ago: %s (%s)", math.floor(now - entry.at), message, entry.sender),
+            0.85, 0.88, 0.9, true)
+    end
+end
 local function window(name, title, width, height)
     local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
     f:SetSize(width, height); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
@@ -232,7 +243,7 @@ local guideSections = {
     { "Read the map and Battlefield panel",
         "Alliance objectives are blue, Horde objectives are red and neutral objectives are gray. A partly colored icon shows a capture in progress. Enable Animations for the capture sweep and signal effects.",
         "Capture countdowns appear above the objective icons in the Battlefield panel. A timer with ~ is an estimate. The icon switches to its final state when the game confirms the outcome.",
-        "Below the icons, the Battlefield panel groups active signals by objective and shows how long they have left. H3 asks for three helpers and D2 asks for two defenders. Hover over the map markers for details." },
+        "Below the icons, the Battlefield panel groups active signals by objective and shows how long they have left. H3 asks for three helpers and D2 asks for two defenders. Hover over a map marker or an objective in the panel for up to four recent signals sent in the last two minutes." },
     { "Cries and Tactics",
         "|cff52d9cbCries|r lets you shout a faction rallying cry or a quick line such as Hold the line! The faction cry follows your character's faction.",
         "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. Outside combat, the button uses a localized yell macro. KORD displays a local error for yells in combat. The War Cries button setting controls both menus." },
@@ -1415,12 +1426,7 @@ function K.RefreshMap()
                     if capture then GameTooltip:AddLine("Capture: " .. capture, unpack(colors.teal)) end
                 end
                 GameTooltip:AddLine("Click to send a signal. The KORD icon means no recent enemy report.", 1, 1, 1)
-                GameTooltip:AddLine("Alpha: verify placement in game.", 1, 0.7, 0.2)
-                local row = K.State().reports[self.mapID .. ":" .. self.point.id]
-                for _, field in ipairs({ "enemies", "help", "defend", "target" }) do
-                    local value = row and row[field]
-                    if value then GameTooltip:AddLine(field .. ": " .. value.count .. " (" .. value.sender .. ")", 0.7, 0.8, 0.8) end
-                end
+                K.AddObjectiveHistory(self.mapID, self.point.id)
                 GameTooltip:Show()
             end)
             pin:SetScript("OnLeave", function(self)

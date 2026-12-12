@@ -11,7 +11,7 @@ function M.Identity(name, realm)
     return name:lower()
 end
 function M.New()
-    return { reports = {}, seen = {}, responses = {} }
+    return { reports = {}, seen = {}, responses = {}, history = {} }
 end
 function M.Valid(mapID, pointID, kind, count)
     if not K.Point(mapID, pointID) or not K.text[kind] or type(count) ~= "number" or count ~= math.floor(count) then return false end
@@ -107,9 +107,29 @@ function M.Apply(state, report, sender, now, muted, ttl)
     row[field] = { count = report.count, sender = sender, at = now, token = sender .. "/" .. report.serial,
         expires = now + lifetime }
     state.reports[id] = row
+    local history = state.history[id] or {}
+    table.insert(history, 1, {kind = report.kind, count = report.count, sender = sender, at = now})
+    if #history > 4 then table.remove(history) end
+    state.history[id] = history
     return true
 end
+function M.History(state, mapID, pointID, now)
+    local recent = {}
+    for _, report in ipairs(state.history[mapID .. ":" .. pointID] or {}) do
+        if now - report.at < 120 then recent[#recent + 1] = report end
+    end
+    return recent
+end
+local function removeHistory(state, shouldRemove)
+    for id, entries in pairs(state.history) do
+        for i = #entries, 1, -1 do
+            if shouldRemove(entries[i]) then table.remove(entries, i) end
+        end
+        if #entries == 0 then state.history[id] = nil end
+    end
+end
 function M.Prune(state, now)
+    if next(state.history) then removeHistory(state, function(entry) return now - entry.at >= 120 end) end
     for id, row in pairs(state.reports) do
         for field, value in pairs(row) do
             if now >= value.expires then row[field] = nil end
@@ -128,6 +148,7 @@ function M.Prune(state, now)
     end
 end
 function M.Mute(state, sender)
+    removeHistory(state, function(entry) return entry.sender == sender end)
     for _, categories in pairs(state.responses) do
         for _, entry in pairs(categories) do entry.players[sender] = nil end
     end

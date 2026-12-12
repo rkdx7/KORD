@@ -252,6 +252,7 @@ function K.RefreshMinimapBases()
                     end
                 end
                 GameTooltip:AddLine("Click to coordinate this objective.",0.3,0.85,0.77)
+                K.AddObjectiveHistory(self.mapID, self.point.id)
                 GameTooltip:Show()
             end)
             b:SetScript("OnLeave",function() GameTooltip:Hide() end)
