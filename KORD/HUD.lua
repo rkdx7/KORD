@@ -306,6 +306,7 @@ function K.RefreshHUD()
     K.RefreshMinimapBases()
     if K.RefreshHUDSetting then K.RefreshHUDSetting() end
     local f = K.hud
+    K.ApplyPanelAppearance(f, "hud")
     local _, instanceType = IsInInstance()
     local liveHidden = not K.demo and (instanceType ~= "pvp" or not K.BGEnabled(K.CurrentMap(true), "enabled"))
     if liveHidden or K.db.hudVisible == false then

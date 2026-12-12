@@ -130,6 +130,21 @@ K.shortSignals = {
     cancelhelp = "%s: backup call off",
     canceldefend = "%s: def call off",
 }
+K.panelOptions = {scale = {0.8, 0.9, 1, 1.1, 1.2}, alpha = {0.6, 0.8, 1}}
+function K.PanelValue(key, property)
+    local options = K.db.panelAppearance
+    local entry = options and options[key]
+    local saved = type(entry) == "table" and entry[property]
+    for _, value in ipairs(K.panelOptions[property]) do
+        if saved == value then return value end
+    end
+    return 1
+end
+function K.ApplyPanelAppearance(frame, key)
+    local scale, alpha = K.PanelValue(key, "scale"), K.PanelValue(key, "alpha")
+    if frame.kordScale ~= scale then frame:SetScale(scale); frame.kordScale = scale end
+    if frame.kordAlpha ~= alpha then frame:SetAlpha(alpha); frame.kordAlpha = alpha end
+end
 function K.CalloutText(standard, short)
     return (K.db and K.db.shortCallouts and short) or standard
 end

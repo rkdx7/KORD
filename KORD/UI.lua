@@ -256,6 +256,7 @@ local guideSections = {
         "|cff52d9cbGeneral.|r Choose how KORD sends and displays messages. Short PvP callouts uses terms like inc (incoming), def (defenders) and EFC (enemy flag carrier). Enable Hide [KORD] prefix to remove the tag. Introduce KORD to team invites teammates to search for KORD on CurseForge.",
         "|cff52d9cbBattlegrounds.|r Each map has a KORD switch, a preview, and map-specific options. Turn KORD off for a map to pause its markers, panels, and messages. Common has the Battlefield panel toggle, the objective list, and Map & capture options.",
         "|cff52d9cbPlayers.|r Mute a player's KORD alerts locally using Player-Realm. Unmute restores their alerts. The optional killing-blow rank shows on portraits and nameplates when WoW provides readable scores. Tied players share a rank.",
+        "|cff52d9cbDisplay.|r Adjust scale and opacity for the Battlefield panel, Nearby panel and Alterac tower display. Preview the panels outside battlegrounds.",
         "|cff52d9cbDebug.|r Hide Blizzard base icons removes matching native objective art where a visible KORD marker can replace it. Turn it off to show the original icons." },
     { "Command reference",
         "|cff52d9cb/kord|r opens Settings. |cff52d9cb/kord hud|r toggles the Battlefield panel. |cff52d9cb/kord objectives|r opens the objective list. |cff52d9cb/kord orders|r opens private orders.",
@@ -397,6 +398,53 @@ local function buildPeerPage(page)
     end)
 end
 
+local function buildDisplayPage(page)
+    local function refresh()
+        K.RefreshHUD()
+        K.RefreshNearbySignal()
+        K.RefreshETA()
+    end
+    local function cycleControl(key, property, title, x, y)
+        local function caption(control)
+            control.caption:SetText(string.format("%s: %d%%", title, math.floor(K.PanelValue(key, property) * 100 + 0.5)))
+        end
+        local control = button(page, "", x, y, 191, function(self)
+            local choices = K.panelOptions[property]
+            local current = K.PanelValue(key, property)
+            local index = 1
+            while choices[index] ~= current do index = index + 1 end
+            local options = K.db.panelAppearance
+            if type(options[key]) ~= "table" then options[key] = {} end
+            options[key][property] = choices[index % #choices + 1]
+            caption(self)
+            refresh()
+        end)
+        caption(control)
+    end
+    for index, panel in ipairs({{"hud", "Battlefield panel"}, {"nearby", "Nearby panel"}, {"towers", "Alterac tower display"}}) do
+        local y = -49 - (index - 1) * 70
+        label(page, panel[2], 20, y, "GameFontHighlight"):SetTextColor(unpack(colors.teal))
+        cycleControl(panel[1], "scale", "Scale", 20, y - 20)
+        cycleControl(panel[1], "alpha", "Opacity", 219, y - 20)
+    end
+    local preview = button(page, "Preview panels", 20, -270, 191, function(self)
+        if K.appearancePreview then
+            K.SetDemo(false)
+        elseif select(2, IsInInstance()) == "pvp" then
+            K.Print("Panel preview is available outside battlegrounds.")
+        elseif K.SetDemo(true, 1459, true) then
+            K.RefreshETA()
+            K.settings:Hide()
+        end
+        self.caption:SetText(K.appearancePreview and "Stop preview" or "Preview panels")
+    end)
+    page:HookScript("OnShow", function()
+        preview.caption:SetText(K.appearancePreview and "Stop preview" or "Preview panels")
+    end)
+    local tip = label(page, "Preview outside battlegrounds. It follows your panel visibility settings.", 20, -308, "GameFontHighlightSmall")
+    tip:SetWidth(390)
+end
+
 function K.BuildSettings()
     local f = window("KORDSettings", "KORD / Settings", 580, 420)
     K.settings = f
@@ -438,6 +486,7 @@ function K.BuildSettings()
     local guide=page("Guide",4)
     local debugPanel=page("Debug",5)
     buildPeerPage(page("KORD Players",6))
+    buildDisplayPage(page("Display",7))
     selectPage(1)
     local sections, sectionTabs={},{}
     local function section(title,index)
@@ -726,8 +775,9 @@ local function placeNearbySecureButton(control, panel, offset)
     local center = panel:GetCenter()
     local bottom = panel:GetBottom()
     if not center or not bottom then control:Hide(); return end
-    local scale = panel:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local x, y = center * scale, bottom * scale - offset
+    K.ApplyPanelAppearance(control, "nearby")
+    local scale = panel:GetEffectiveScale() / control:GetEffectiveScale()
+    local x, y = center * scale, (bottom - offset) * scale
     if control.x ~= x or control.y ~= y then
         control:ClearAllPoints()
         control:SetPoint("TOP", UIParent, "BOTTOMLEFT", x, y)
@@ -1061,6 +1111,7 @@ function K.RefreshNearbySignal()
     local faction = flagHeading and K.FlagPlayerFaction()
     local showEnemies = mapID and not preparing and not K.demo and (mapID ~= 1460 or flagHeading)
     local point = showEnemies and nearbyObjectiveByPosition(mapID, panel and panel.mapID == mapID and panel.point) or nil
+    if mapID and K.appearancePreview then point = K.Point(1459, "stonebunker") end
     if showEnemies and not point then
         local subzone = readLocationName(GetSubZoneText)
         point = objectiveByLocationName(mapID, subzone)
@@ -1108,6 +1159,7 @@ function K.RefreshNearbySignal()
         panel = buildNearbySignal()
         K.nearbySignal = panel
     end
+    K.ApplyPanelAppearance(panel, "nearby")
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
         and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing
         and panel.showCast == showCast and panel.showBuffs == showBuffs and not showBuffs then

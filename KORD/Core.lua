@@ -199,7 +199,7 @@ function K.Send(mapID, pointID, kind, count, useInstanceMacro)
     K.PlayEffect(report)
     return macroText, macroMessage
 end
-function K.SetDemo(enabled, mapID)
+function K.SetDemo(enabled, mapID, panelPreview)
     mapID = mapID or 1461
     if enabled and not K.BGEnabled(mapID, "enabled") then
         K.Print("KORD is off for " .. K.maps[mapID].name .. ". Enable it in Settings > Battlegrounds.")
@@ -209,6 +209,7 @@ function K.SetDemo(enabled, mapID)
     K.HideInstanceChatDraft()
     if K.warCryMenu then K.warCryMenu:Hide() end
     K.demo = enabled
+    K.appearancePreview = enabled and panelPreview == true
     K.demoMap = mapID
     K.ResetCaptures()
     if enabled then K.DemoCaptures() end
@@ -216,7 +217,7 @@ function K.SetDemo(enabled, mapID)
     if K.action then K.action:Hide() end
     if K.orders then K.orders:Hide() end
     K.Print(enabled and K.text.demo or "Simulation stopped. Live mode restored.")
-    if enabled then
+    if enabled and not K.appearancePreview then
         if OpenWorldMap then OpenWorldMap(K.demoMap) end
         local map=WorldMapFrame
         if map and map.SetMapID and map:GetMapID()~=K.demoMap then map:SetMapID(K.demoMap) end
@@ -316,6 +317,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
             end
             K.db.alteracMarkersRecovered = true
         end
+        K.db.panelAppearance = type(K.db.panelAppearance) == "table" and K.db.panelAppearance or {}
         K.db.positions = type(K.db.positions) == "table" and K.db.positions or {}
         if K.db.markerSize ~= 24 and K.db.markerSize ~= 32 and K.db.markerSize ~= 40 then K.db.markerSize = 32 end
         K.db.muted = type(K.db.muted) == "table" and K.db.muted or {}

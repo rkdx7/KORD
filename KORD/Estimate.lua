@@ -144,6 +144,8 @@ end
 local function refreshTowerRow()
     local visible = K.db and K.DisplayMap() == 1459 and K.BGEnabled(1459, "enabled")
     if visible then
+        K.ApplyPanelAppearance(towerRow, "towers")
+        K.ApplyPanelAppearance(towerHeading, "towers")
         for _, entry in ipairs(towerRow.icons) do
             local track = K.captureTracks[entry.point.id]
             K.PaintEmblem(entry.icon, track, 19, entry.point)
@@ -177,6 +179,7 @@ local function refreshTowerTimers()
     for faction, display in pairs(towerTimers) do
         local lastTower = inAlterac and lastTowerUnderAttack(faction)
         local remaining = lastTower and K.CaptureLabel(lastTower.point.id, true)
+        if K.appearancePreview and K.DisplayMap() == 1459 then remaining = faction == "Alliance" and "~2:15" or "~3:20" end
         if remaining then
             anyVisible = true
             display.countdown:SetText(remaining)

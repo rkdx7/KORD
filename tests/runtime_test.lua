@@ -20,6 +20,8 @@ end
 function methods:SetTexture(value) self.texture=value end
 function methods:SetDesaturated(value) self.desaturated=value end
 function methods:SetTexCoord(...) self.texCoords={...} end
+function methods:SetScale(value) self.scale = value end
+function methods:SetAlpha(value) self.alpha = value end
 function methods:CreateTexture() return frame() end
 function methods:SetText(text) self.text = text end
 function methods:GetText() return self.text end
@@ -1757,4 +1759,25 @@ do
     assert(#sent == networkBefore)
     K.demo = false
     print("PASS KORD discovery: roster validation, matching challenge, two-way proof, expiry and simulation")
+end
+
+do
+    K.CurrentMap = currentMapForInstance
+    inBG = false
+    K.db.hudVisible, K.db.nearbySignals = true, true
+    K.db.bgOptions[1459].enabled = true
+    K.db.panelAppearance = {hud={scale=1.2, alpha=0.6}, nearby={scale=0.9}, towers={scale=0.8, alpha=0.8}}
+    local sentBefore = #sent
+    WorldMapFrame:Hide()
+    K.SetDemo(true, 1459, true)
+    K.RefreshETA()
+    assert(K.hud:IsShown() and K.hud.scale == 1.2 and K.hud.alpha == 0.6)
+    assert(K.nearbySignal:IsShown() and K.nearbySignal.scale == 0.9 and K.nearbySignal.alpha == 1)
+    assert(KORDAlteracTowerRow:IsShown() and KORDAlteracTowerRow.scale == 0.8 and KORDAlteracTowerRow.alpha == 0.8)
+    assert(KORDTowerTimerHeading:IsShown() and not WorldMapFrame:IsShown())
+    K.SetDemo(false)
+    K.RefreshETA()
+    assert(not K.appearancePreview and not K.nearbySignal:IsShown() and not KORDAlteracTowerRow:IsShown())
+    assert(#sent == sentBefore)
+    print('PASS display: independent scale, opacity and offline preview')
 end
