@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.44
+
+- Show each faction’s Alterac countdown directly below the tower that will fall last. The countdown uses text only.
+
 ## 1.0.43
 
 - Move the Alterac Valley tower icons to the top edge of the screen, above their faction countdowns.

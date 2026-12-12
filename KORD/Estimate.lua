@@ -47,19 +47,13 @@ towerHeading:Hide()
 
 local towerTimers = {}
 for _, side in ipairs({
-    { faction = "Alliance", x = -150, color = {0.45, 0.72, 1} },
-    { faction = "Horde", x = 150, color = {1, 0.45, 0.43} },
+    { faction = "Alliance", color = {0.45, 0.72, 1} },
+    { faction = "Horde", color = {1, 0.45, 0.43} },
 }) do
     local frame = CreateFrame("Frame", "KORD" .. side.faction .. "TowerTimer", UIParent)
-    frame:SetSize(112, 22)
-    frame:SetPoint("TOP", UIParent, "TOP", side.x, -22)
-    local icon = frame:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(16, 16)
-    icon:SetPoint("LEFT", frame, "LEFT", 0, 0)
-    icon:SetTexture("Interface\\AddOns\\KORD\\Media\\Tower.tga")
-    icon:SetVertexColor(unpack(side.color))
+    frame:SetSize(90, 16)
     local countdown = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    countdown:SetPoint("LEFT", icon, "RIGHT", 5, 0)
+    countdown:SetPoint("CENTER")
     countdown:SetTextColor(unpack(side.color))
     frame:Hide()
     towerTimers[side.faction] = { frame = frame, countdown = countdown }
@@ -108,30 +102,36 @@ local function refreshTowerRow()
 end
 
 local function lastTowerUnderAttack(faction)
-    local lastID, lastDeadline
-    for _, point in ipairs(K.maps[1459].points) do
+    local lastTower, lastDeadline
+    for _, entry in ipairs(towerRow.icons) do
+        local point = entry.point
         if point.tower == faction then
             local track = K.captureTracks[point.id]
             if not track then return end
             if not track.destroyed then
                 if not track.contested or not track.deadline then return end
                 if not lastDeadline or track.deadline > lastDeadline then
-                    lastID, lastDeadline = point.id, track.deadline
+                    lastTower, lastDeadline = entry, track.deadline
                 end
             end
         end
     end
-    return lastID
+    return lastTower
 end
 
 local function refreshTowerTimers()
     local inAlterac = K.db and not K.demo and K.CurrentMap() == 1459
     local anyVisible = false
     for faction, display in pairs(towerTimers) do
-        local lastID = inAlterac and lastTowerUnderAttack(faction)
-        local remaining = lastID and K.CaptureLabel(lastID, true)
+        local lastTower = inAlterac and lastTowerUnderAttack(faction)
+        local remaining = lastTower and K.CaptureLabel(lastTower.point.id, true)
         if remaining then
             anyVisible = true
+            if display.anchor ~= lastTower.icon then
+                display.frame:ClearAllPoints()
+                display.frame:SetPoint("TOP", lastTower.icon, "BOTTOM", 0, -2)
+                display.anchor = lastTower.icon
+            end
             display.countdown:SetText(remaining)
             display.frame:Show()
         else

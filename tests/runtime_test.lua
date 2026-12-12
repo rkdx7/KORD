@@ -1441,15 +1441,17 @@ do
     K.RefreshETA()
     assert(towerRow:IsShown() and towerRow.icons[2].icon.destroyed:IsShown())
     assert(heading:IsShown() and not alliance:IsShown() and horde:IsShown() and hordeText:GetText() == "0:46")
+    assert(horde.anchor[2] == towerRow.icons[5].icon and horde.anchor[3] == "BOTTOM")
     K.captureTracks.stonebunker = {contested = true}
     K.RefreshETA()
     assert(not alliance:IsShown(), "an unknown deadline might belong to the last bunker")
     K.captureTracks.stonebunker.deadline = now + 21
     K.RefreshETA()
     assert(alliance:IsShown() and allianceText:GetText() == "~1:12")
+    assert(alliance.anchor[2] == towerRow.icons[3].icon)
     K.captureTracks.southbunker = {destroyed = true}
     K.RefreshETA()
-    assert(allianceText:GetText() == "0:30")
+    assert(allianceText:GetText() == "0:30" and alliance.anchor[2] == towerRow.icons[4].icon)
     K.captureTracks.northbunker = {contested = false}
     K.RefreshETA()
     assert(not alliance:IsShown(), "a defended bunker cancels the group countdown")
