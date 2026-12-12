@@ -1518,7 +1518,7 @@ do
     event("PLAYER_UNGHOST")
     local respawnAt = now
     assert(panel:IsShown() and panel.buffs:IsShown())
-    assert(clickMacro(panel.buffs) == "/i [KORD] Could I get some buffs, please?")
+    assert(clickMacro(panel.buffs) == "/say [KORD] Could I get some buffs, please?")
     now = respawnAt + 19.9
     event("PLAYER_ALIVE")
     assert(panel.buffs:IsShown())
@@ -1569,9 +1569,10 @@ do
     end }
     local panel = K.nearbySignal
     K.RefreshNearbySignal()
-    local fortitude = panel.privateBuffs.PRIEST
-    assert(fortitude:IsShown() and not panel.privateBuffs.MAGE:IsShown() and not panel.buffs:IsShown())
-    assert(clickMacro(fortitude) == "/w Friend-Realm [KORD] Could I get Power Word: Fortitude, please?")
+    local fortitude = panel.nearbyBuffs.PRIEST
+    SLASH_SAY1 = "/dire"
+    assert(fortitude:IsShown() and not panel.nearbyBuffs.MAGE:IsShown() and not panel.buffs:IsShown())
+    assert(clickMacro(fortitude) == "/dire [KORD] Friend-Realm, could I get Power Word: Fortitude, please?")
     activeAura = "Prière de robustesse"
     assert(clickMacro(fortitude) == nil, "recheck the player's buff before sending")
     K.RefreshNearbySignal()
@@ -1581,13 +1582,14 @@ do
     distances.raid2 = nil
     assert(clickMacro(fortitude) == nil, "the current button must not redirect to another player")
     K.RefreshNearbySignal()
-    assert(clickMacro(fortitude) == "/w Another-Realm [KORD] Could I get Power Word: Fortitude, please?")
+    assert(clickMacro(fortitude) == "/dire [KORD] Another-Realm, could I get Power Word: Fortitude, please?")
     now = now + 20
     assert(clickMacro(fortitude) == nil)
     K.RefreshNearbySignal()
     assert(not fortitude:IsShown())
     UnitFullName, GetNumGroupMembers = oldUnitFullName, oldCount
-    print("PASS private buff requests: nearest teammate, range boundary, localized aura and stale click validation")
+    SLASH_SAY1 = nil
+    print("PASS local buff requests: nearest teammate, range boundary, localized aura and stale click validation")
 end
 
 do
@@ -1628,8 +1630,8 @@ do
     end
     K.buffRequest = { mapID = 1461, expires = now + 20 }
     K.RefreshNearbySignal()
-    local priest = K.nearbySignal.privateBuffs.PRIEST
-    assert(clickMacro(priest) == "/w Friend-Realm [KORD] Could I get Power Word: Fortitude and Divine Spirit, please?")
+    local priest = K.nearbySignal.nearbyBuffs.PRIEST
+    assert(clickMacro(priest) == "/say [KORD] Friend-Realm, could I get Power Word: Fortitude and Divine Spirit, please?")
     local nearby = K.NearbyBuffRecipients()
     assert(nearby.MAGE and nearby.PALADIN.buff.label == "Wisdom")
     auras = {"Prayer of Spirit"}

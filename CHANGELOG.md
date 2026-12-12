@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.45
+
+- Send post-respawn buff requests in local Say chat. Class-specific requests mention the nearby teammate by name.
+
 ## 1.0.44
 
 - Show each faction’s Alterac countdown directly below the tower that will fall last. The countdown uses text only.

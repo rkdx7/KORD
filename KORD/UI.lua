@@ -700,24 +700,29 @@ local function canRequestBuffs(mapID)
         and request.mapID == mapID and GetTime() < request.expires
 end
 
-local function buildPrivateBuffButton(panel, class)
-    local control = K.MakeChatButton(panel, "", 7, -22, 105, "WHISPER", function(self)
-        if not self.recipient or not canRequestBuffs(K.CurrentMap()) or K.ChatBlockedInCombat("WHISPER") then return end
+local function prepareBuffSay(message)
+    if K.ChatBlockedInCombat("SAY") then return end
+    return true, (SLASH_SAY1 or "/say") .. " " .. K.FormatMessage(message)
+end
+
+local function buildNearbyBuffButton(panel, class)
+    local control = K.MakeChatButton(panel, "", 7, -22, 105, "SAY", function(self)
+        if not self.recipient or not canRequestBuffs(K.CurrentMap()) then return end
         local recipient = K.NearbyBuffRecipients()[class]
         if not recipient or recipient.identity ~= self.recipient.identity or recipient.buff.name ~= self.recipient.buff.name then
             K.Print("That buff request is no longer available.")
             return
         end
         local buff = recipient.buff
-        local message = K.FormatMessage(K.CalloutText("Could I get " .. buff.name .. ", please?", buff.label .. " please!"))
-        return true, (SLASH_WHISPER1 or "/w") .. " " .. recipient.name .. " " .. message
+        local message = K.CalloutText("could I get " .. buff.name .. ", please?", buff.label .. " please!")
+        return prepareBuffSay(recipient.name .. ", " .. message)
     end)
     control:SetHeight(23)
     control.caption:SetFontObject(GameFontHighlightSmall)
     control:HookScript("OnEnter", function(self)
         if not self.recipient then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Whisper " .. self.recipient.name .. " for " .. self.recipient.buff.name .. ".")
+        GameTooltip:SetText("Ask " .. self.recipient.name .. " for " .. self.recipient.buff.name .. " in local chat.")
         GameTooltip:Show()
     end)
     control:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -825,16 +830,16 @@ local function buildNearbySignal()
     calls:Hide()
 
     panel.greeting = makeGreetingButton(panel)
-    panel.buffs = K.MakeChatButton(panel, "Request buffs", 7, -22, 214, "INSTANCE_CHAT", function()
+    panel.buffs = K.MakeChatButton(panel, "Request buffs", 7, -22, 214, "SAY", function()
         if canRequestBuffs(K.CurrentMap()) then
-            return quickInstanceCall(K.FormatMessage(K.CalloutText("Could I get some buffs, please?", "Buffs please!")))
+            return prepareBuffSay(K.CalloutText("Could I get some buffs, please?", "Buffs please!"))
         end
     end)
     panel.buffs:SetHeight(23)
     panel.buffs:Hide()
-    panel.privateBuffs = {}
+    panel.nearbyBuffs = {}
     for _, class in ipairs(K.buffClasses) do
-        panel.privateBuffs[class] = buildPrivateBuffButton(panel, class)
+        panel.nearbyBuffs[class] = buildNearbyBuffButton(panel, class)
     end
     return panel
 end
@@ -937,7 +942,7 @@ function K.RefreshNearbySignal()
             panel.mapID, panel.point = nil, nil
             panel.greeting:Hide()
             panel.buffs:Hide()
-            for _, control in pairs(panel.privateBuffs) do control:Hide() end
+            for _, control in pairs(panel.nearbyBuffs) do control:Hide() end
             panel.flagCalls:Hide()
             panel.flagCalls.Get:Hide()
             panel:Hide()
@@ -984,26 +989,26 @@ function K.RefreshNearbySignal()
     end
     if preparing then offset = offset + 25 end
     panel.greeting:SetShown(preparing == true)
-    local privateCount = 0
+    local nearbyCount = 0
     for _, class in ipairs(K.buffClasses) do
-        local control = panel.privateBuffs[class]
+        local control = panel.nearbyBuffs[class]
         control.recipient = nearby[class] or false
         control:SetShown(control.recipient ~= false)
         if control.recipient then
             control.caption:SetText(control.recipient.buff.label)
             control:ClearAllPoints()
-            control:SetPoint("TOPLEFT", 7 + privateCount % 2 * 109, -offset - math.floor(privateCount / 2) * 25)
-            privateCount = privateCount + 1
+            control:SetPoint("TOPLEFT", 7 + nearbyCount % 2 * 109, -offset - math.floor(nearbyCount / 2) * 25)
+            nearbyCount = nearbyCount + 1
         end
     end
-    local showTeamRequest = showBuffs and privateCount == 0
-    panel.buffs:SetShown(showTeamRequest)
-    if showTeamRequest then
+    local showGeneralRequest = showBuffs and nearbyCount == 0
+    panel.buffs:SetShown(showGeneralRequest)
+    if showGeneralRequest then
         panel.buffs:ClearAllPoints()
         panel.buffs:SetPoint("TOPLEFT", 7, -offset)
         offset = offset + 25
     else
-        offset = offset + math.ceil(privateCount / 2) * 25
+        offset = offset + math.ceil(nearbyCount / 2) * 25
     end
     panel:SetHeight(offset + 4)
     panel:Show()
