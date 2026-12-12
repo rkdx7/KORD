@@ -700,22 +700,24 @@ local function canRequestBuffs(mapID)
         and request.mapID == mapID and GetTime() < request.expires
 end
 
-local function buildPrivateBuffButton(panel, buff)
-    local control = K.MakeChatButton(panel, buff.label, 7, -22, 105, "WHISPER", function(self)
+local function buildPrivateBuffButton(panel, class)
+    local control = K.MakeChatButton(panel, "", 7, -22, 105, "WHISPER", function(self)
         if not self.recipient or not canRequestBuffs(K.CurrentMap()) or K.ChatBlockedInCombat("WHISPER") then return end
-        local recipient = K.NearbyBuffRecipients()[buff.class]
-        if not recipient or recipient.identity ~= self.recipient.identity then
+        local recipient = K.NearbyBuffRecipients()[class]
+        if not recipient or recipient.identity ~= self.recipient.identity or recipient.buff.name ~= self.recipient.buff.name then
             K.Print("That buff request is no longer available.")
             return
         end
+        local buff = recipient.buff
         local message = K.FormatMessage(K.CalloutText("Could I get " .. buff.name .. ", please?", buff.label .. " please!"))
         return true, (SLASH_WHISPER1 or "/w") .. " " .. recipient.name .. " " .. message
     end)
     control:SetHeight(23)
+    control.caption:SetFontObject(GameFontHighlightSmall)
     control:HookScript("OnEnter", function(self)
         if not self.recipient then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Whisper " .. self.recipient.name .. " for " .. buff.name .. ".")
+        GameTooltip:SetText("Whisper " .. self.recipient.name .. " for " .. self.recipient.buff.name .. ".")
         GameTooltip:Show()
     end)
     control:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -831,8 +833,8 @@ local function buildNearbySignal()
     panel.buffs:SetHeight(23)
     panel.buffs:Hide()
     panel.privateBuffs = {}
-    for _, buff in ipairs(K.buffTypes) do
-        panel.privateBuffs[buff.class] = buildPrivateBuffButton(panel, buff)
+    for _, class in ipairs(K.buffClasses) do
+        panel.privateBuffs[class] = buildPrivateBuffButton(panel, class)
     end
     return panel
 end
@@ -923,6 +925,12 @@ function K.RefreshNearbySignal()
         point = point or boss
     end
     local showBuffs = canRequestBuffs(mapID)
+    local nearby = {}
+    if showBuffs then
+        local hasMissing
+        nearby, hasMissing = K.NearbyBuffRecipients()
+        showBuffs = hasMissing ~= false
+    end
     if not point and not flagHeading and not preparing and not showBuffs then
         refreshNearbyBossTarget(nil)
         if panel then
@@ -976,13 +984,13 @@ function K.RefreshNearbySignal()
     end
     if preparing then offset = offset + 25 end
     panel.greeting:SetShown(preparing == true)
-    local nearby = showBuffs and K.NearbyBuffRecipients() or {}
     local privateCount = 0
-    for _, buff in ipairs(K.buffTypes) do
-        local control = panel.privateBuffs[buff.class]
-        control.recipient = nearby[buff.class] or false
+    for _, class in ipairs(K.buffClasses) do
+        local control = panel.privateBuffs[class]
+        control.recipient = nearby[class] or false
         control:SetShown(control.recipient ~= false)
         if control.recipient then
+            control.caption:SetText(control.recipient.buff.label)
             control:ClearAllPoints()
             control:SetPoint("TOPLEFT", 7 + privateCount % 2 * 109, -offset - math.floor(privateCount / 2) * 25)
             privateCount = privateCount + 1

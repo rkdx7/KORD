@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.40
+
+- Tailor post-respawn whispers to your class and active specialization. Casters can request missing Fortitude and Divine Spirit together. Arcane Intellect is offered to casters and hunters. Paladin requests favor Wisdom for casters, Might for physical damage, and Kings for tanks or unspecified roles.
+
 ## 1.0.39
 
 - After respawning, request missing Fortitude, Arcane Intellect, Mark of the Wild, or Blessing of Kings from nearby teammates by private whisper. Each button picks the closest eligible teammate. The general team request is available when there are no eligible private requests.

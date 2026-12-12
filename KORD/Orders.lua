@@ -23,16 +23,85 @@ function K.GetOrderRecipients()
     table.sort(recipients,function(a,b) return a.name<b.name end)
     return recipients
 end
+K.buffClasses = {"PRIEST", "MAGE", "DRUID", "PALADIN"}
+
 -- Rank variants share the localized spell name. Include the group version where available.
-K.buffTypes = {
-    { class = "PRIEST", label = "Fortitude", name = "Power Word: Fortitude", spells = {1243, 21562} },
-    { class = "MAGE", label = "Intellect", name = "Arcane Intellect", spells = {1459, 23028} },
-    { class = "DRUID", label = "Mark of the Wild", name = "Mark of the Wild", spells = {1126, 21849} },
-    { class = "PALADIN", label = "Kings", name = "Blessing of Kings", spells = {20217, 25898} },
-}
+local fortitude = { label = "Fortitude", name = "Power Word: Fortitude", spells = {1243, 21562} }
+local spirit = { label = "Spirit", name = "Divine Spirit", spells = {14752, 27681} }
+local intellect = { label = "Intellect", name = "Arcane Intellect", spells = {1459, 23028} }
+local mark = { label = "Mark of the Wild", name = "Mark of the Wild", spells = {1126, 21849} }
+local kings = { label = "Kings", name = "Blessing of Kings", spells = {20217, 25898} }
+local might = { label = "Might", name = "Blessing of Might", spells = {19740, 25782} }
+local wisdom = { label = "Wisdom", name = "Blessing of Wisdom", spells = {19742, 25894} }
 
 local function public(value)
     return not issecretvalue or not issecretvalue(value)
+end
+
+-- Forever displays the three talent trees as groups of the active loadout's trait tree.
+local profilesByTree = {
+    DRUID = {"caster", "physical", "caster"},
+    PALADIN = {"caster", "tank", "physical"},
+    SHAMAN = {"caster", "physical", "caster"},
+    WARRIOR = {"physical", "physical", "tank"},
+}
+local defaultProfiles = {
+    MAGE = "caster", PRIEST = "caster", WARLOCK = "caster", SHAMAN = "caster",
+    ROGUE = "physical", WARRIOR = "physical", HUNTER = "hunter",
+}
+
+local function dominantTalentTree()
+    local specialization, traits = C_SpecializationInfo, C_Traits
+    if not specialization or not traits then return end
+    local configID = specialization.GetCombatConfigIDForSpecGroup(specialization.GetActiveSpecGroup())
+    if not configID then return end
+    local config = traits.GetConfigInfo(configID)
+    local treeID = config and config.treeIDs[1]
+    if not treeID then return end
+    local groups = traits.GetGroupDisplayInfoByTreeID(treeID)
+    if not groups or #groups < 3 then return end
+    local treeByGroup, groupIDs = {}, {}
+    for tree = 1, 3 do
+        local groupID = groups[tree].groupID
+        treeByGroup[groupID], groupIDs[tree] = tree, groupID
+    end
+    local groupCurrencies = traits.GetGroupCurrencyInfo(configID, groupIDs)
+    if not groupCurrencies then return end
+    local bestTree, bestPoints = nil, 0
+    for _, group in ipairs(groupCurrencies) do
+        local tree = treeByGroup[group.traitNodeGroupID]
+        local currency = group.currencyInfos[1]
+        local points = currency and currency.spent
+        if tree and public(points) and type(points) == "number" and points > 0 then
+            if points > bestPoints then
+                bestTree, bestPoints = tree, points
+            elseif points == bestPoints then
+                bestTree = nil
+            end
+        end
+    end
+    return bestTree
+end
+
+local function usefulBuffs()
+    local _, class = UnitClass("player")
+    if not public(class) then class = nil end
+    local profile = defaultProfiles[class]
+    local profiles = profilesByTree[class]
+    if profiles then
+        local ok, tree = pcall(dominantTalentTree)
+        if ok and tree then profile = profiles[tree] end
+    end
+    local caster = profile == "caster"
+    local blessing = kings
+    if profile == "physical" then blessing = might
+    elseif caster then blessing = wisdom end
+    return {
+        PRIEST = caster and {fortitude, spirit} or {fortitude},
+        MAGE = (caster or profile == "hunter") and {intellect} or nil,
+        DRUID = {mark},
+        PALADIN = {blessing},
+    }
 end
 
 local function missingBuffs()
@@ -52,17 +121,28 @@ local function missingBuffs()
     end
 
     local missing = {}
-    for _, buff in ipairs(K.buffTypes) do
-        local hasBuff, known = false, false
-        for _, spellID in ipairs(buff.spells) do
-            local name = getName(spellID)
-            if public(name) and type(name) == "string" and name ~= "" then
-                known = true
-                if buffs[name] then hasBuff = true; break end
+    local knownBuffs = false
+    for class, useful in pairs(usefulBuffs()) do
+        local labels, names = {}, {}
+        for _, buff in ipairs(useful) do
+            local hasBuff, known = false, false
+            for _, spellID in ipairs(buff.spells) do
+                local name = getName(spellID)
+                if public(name) and type(name) == "string" and name ~= "" then
+                    known = true
+                    if buffs[name] then hasBuff = true; break end
+                end
+            end
+            knownBuffs = knownBuffs or known
+            if known and not hasBuff then
+                labels[#labels + 1], names[#names + 1] = buff.label, buff.name
             end
         end
-        if known and not hasBuff then missing[buff.class] = true end
+        if #names > 0 then
+            missing[class] = { label = table.concat(labels, " + "), name = table.concat(names, " and ") }
+        end
     end
+    if not knownBuffs then return end
     return missing
 end
 
@@ -79,18 +159,21 @@ local function nearbyBuffClass(unit)
 end
 
 function K.NearbyBuffRecipients()
-    if not UnitDistanceSquared or not UnitClass then return {} end
+    if not UnitClass then return {} end
     local ok, missing = pcall(missingBuffs)
-    if not ok or not missing or not next(missing) then return {} end
+    if not ok or not missing then return {} end
+    if not next(missing) then return {}, false end
+    if not UnitDistanceSquared then return {}, true end
     local nearby = {}
     for _, recipient in ipairs(K.GetOrderRecipients()) do
         local measured, class, distance = pcall(nearbyBuffClass, recipient.unit)
         if measured and missing[class] and (not nearby[class] or distance < nearby[class].distance) then
             recipient.distance = distance
+            recipient.buff = missing[class]
             nearby[class] = recipient
         end
     end
-    return nearby
+    return nearby, true
 end
 
 function K.OrderMessage(mapID,pointID,verb,withIntel)

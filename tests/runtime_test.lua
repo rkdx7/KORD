@@ -1569,3 +1569,60 @@ do
     UnitFullName, GetNumGroupMembers = oldUnitFullName, oldCount
     print("PASS private buff requests: nearest teammate, range boundary, localized aura and stale click validation")
 end
+
+do
+    local playerClass, specGroup = "DRUID", 1
+    UnitClass = function(unit)
+        local class = ({raid2 = "PRIEST", raid3 = "PALADIN", raid4 = "MAGE"})[unit]
+        return "Test", unit == "player" and playerClass or class
+    end
+    local oldUnitFullName, oldCount = UnitFullName, GetNumGroupMembers
+    UnitFullName = function(unit)
+        if unit == "raid4" then return "Mage", "Realm" end
+        return oldUnitFullName(unit)
+    end
+    GetNumGroupMembers = function() return 4 end
+    UnitDistanceSquared = function() return 25, true end
+    C_SpecializationInfo = {
+        GetActiveSpecGroup = function() return specGroup end,
+        GetCombatConfigIDForSpecGroup = function(group) return group end,
+    }
+    C_Traits = {
+        GetConfigInfo = function() return {treeIDs = {123}} end,
+        GetGroupDisplayInfoByTreeID = function() return {{groupID = 5}, {groupID = 6}, {groupID = 7}} end,
+        GetGroupCurrencyInfo = function(config)
+            local points = config == 1 and {10, 0, 0} or {0, 20, 0}
+            return {
+                {traitNodeGroupID = 7, currencyInfos = {{spent = points[3]}}},
+                {traitNodeGroupID = 5, currencyInfos = {{spent = points[1]}}},
+                {traitNodeGroupID = 6, currencyInfos = {{spent = points[2]}}},
+            }
+        end,
+    }
+    local spells = {[1243] = "Fortitude", [14752] = "Spirit", [27681] = "Prayer of Spirit",
+        [1459] = "Intellect", [19740] = "Might", [19742] = "Wisdom", [20217] = "Kings"}
+    C_Spell.GetSpellName = function(id) return spells[id] end
+    local auras = {}
+    C_UnitAuras.GetAuraDataByIndex = function(_, index)
+        if auras[index] then return {name = auras[index]} end
+    end
+    K.buffRequest = { mapID = 1461, expires = now + 20 }
+    K.RefreshNearbySignal()
+    local priest = K.nearbySignal.privateBuffs.PRIEST
+    assert(clickMacro(priest) == "/w Friend-Realm [KORD] Could I get Power Word: Fortitude and Divine Spirit, please?")
+    local nearby = K.NearbyBuffRecipients()
+    assert(nearby.MAGE and nearby.PALADIN.buff.label == "Wisdom")
+    auras = {"Prayer of Spirit"}
+    assert(K.NearbyBuffRecipients().PRIEST.buff.label == "Fortitude")
+
+    specGroup = 2
+    nearby = K.NearbyBuffRecipients()
+    assert(not nearby.MAGE and nearby.PALADIN.buff.label == "Might" and nearby.PRIEST.buff.label == "Fortitude")
+    playerClass = "PALADIN"
+    assert(K.NearbyBuffRecipients().PALADIN.buff.label == "Kings")
+    auras = {"Fortitude", "Kings"}
+    K.RefreshNearbySignal()
+    assert(not priest:IsShown() and not K.nearbySignal.buffs:IsShown())
+    UnitFullName, GetNumGroupMembers = oldUnitFullName, oldCount
+    print("PASS buff profiles: active talent group, caster/physical/tank requests and existing group auras")
+end
