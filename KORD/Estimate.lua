@@ -68,7 +68,7 @@ end
 -- Both sides read from the center of the map toward their starting base.
 local towerRow = CreateFrame("Frame", "KORDAlteracTowerRow", UIParent)
 towerRow:SetSize(384, 22)
-towerRow:SetPoint("TOP", UIParent, "TOP", 0, -46)
+towerRow:SetPoint("TOP", UIParent, "TOP", 0, -3)
 towerRow:Hide()
 towerRow.icons = {}
 for _, side in ipairs({

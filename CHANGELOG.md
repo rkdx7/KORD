@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.43
+
+- Move the Alterac Valley tower icons to the top edge of the screen, above their faction countdowns.
+
 ## 1.0.42
 
 - Show Alterac Valley’s eight towers and bunkers in an icon row at the top of the screen. Alliance is on the left and Horde is on the right, with each side ordered from midfield toward its base. Hover over an icon to see its name.
