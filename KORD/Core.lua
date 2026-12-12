@@ -40,7 +40,10 @@ local function refreshRoster()
     for i = 1, count do
         local unit = IsInRaid() and ("raid" .. i) or ("party" .. i)
         local name, server = UnitFullName(unit)
-        local identity = name and M.Identity(name, server or realm())
+        local identity
+        if not issecretvalue or (not issecretvalue(name) and not issecretvalue(server)) then
+            identity = name and M.Identity(name, server or realm())
+        end
         if identity then roster[identity] = true end
     end
     roster[K.Self()] = true
@@ -56,7 +59,7 @@ function K.SyncRestricted()
     local fn=C_ChatInfo and C_ChatInfo.AreOutgoingAddonChatMessagesRestricted
     if not fn then return false end
     local ok,restricted=pcall(fn)
-    return ok and restricted==true
+    return ok and ((issecretvalue and issecretvalue(restricted)) or restricted == true)
 end
 local function route()
     if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
@@ -395,6 +398,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if prefix ~= K.prefix or (channel ~= "INSTANCE_CHAT" and channel ~= "BATTLEGROUND") then return end
         local mapID = K.CurrentMap()
         if not mapID then return end
+        if issecretvalue and issecretvalue(sender) then return end
         local identity = K.Identity(sender)
         if not identity or identity == K.Self() then return end
         if not roster[identity] then refreshRoster() end
