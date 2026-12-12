@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.36
+
+- Add top-of-screen Alterac Valley countdowns for each faction’s last tower or bunker to fall. A faction’s countdown appears when all its structures are under assault or destroyed and the remaining deadlines are known. Alliance bunkers use blue and Horde towers use red.
+
 ## 1.0.35
 
 - Add a **KORD: ON/OFF** button to the world map for each supported battleground. It uses the same saved preference as Settings and stays visible when KORD is off for that map.

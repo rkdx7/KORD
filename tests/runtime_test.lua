@@ -1399,3 +1399,46 @@ do
     ab.scripts.OnClick(ab)
     print('PASS battleground switches: four independent settings, panels and native icons, preview, ETA and chat gates')
 end
+
+do
+    K.CurrentMap = function() return 1459 end
+    K.demo = false
+    local alliance, horde = KORDAllianceTowerTimer, KORDHordeTowerTimer
+    local allianceText, hordeText
+    for _, candidate in ipairs(frames) do
+        if candidate.parent == alliance then allianceText = candidate end
+        if candidate.parent == horde then hordeText = candidate end
+    end
+
+    K.captureTracks = {
+        icewing = {destroyed = true},
+        northbunker = {contested = true, deadline = now + 30},
+        southbunker = {contested = true, deadline = now + 72, estimated = true},
+        towerpoint = {destroyed = true},
+        icebloodtower = {contested = true, deadline = now + 46},
+        eastfrostwolf = {contested = true, deadline = now + 0.1},
+        westfrostwolf = {destroyed = true},
+    }
+    K.RefreshETA()
+    assert(not alliance:IsShown() and horde:IsShown() and hordeText:GetText() == "0:46")
+    K.captureTracks.stonebunker = {contested = true}
+    K.RefreshETA()
+    assert(not alliance:IsShown(), "an unknown deadline might belong to the last bunker")
+    K.captureTracks.stonebunker.deadline = now + 21
+    K.RefreshETA()
+    assert(alliance:IsShown() and allianceText:GetText() == "~1:12")
+    K.captureTracks.southbunker = {destroyed = true}
+    K.RefreshETA()
+    assert(allianceText:GetText() == "0:30")
+    K.captureTracks.northbunker = {contested = false}
+    K.RefreshETA()
+    assert(not alliance:IsShown(), "a defended bunker cancels the group countdown")
+    K.captureTracks.icebloodtower = {destroyed = true}
+    now = now + 1
+    K.RefreshETA()
+    assert(horde:IsShown() and hordeText:GetText() == "Confirming")
+    K.captureTracks.eastfrostwolf = {destroyed = true}
+    K.RefreshETA()
+    assert(not horde:IsShown())
+    print("PASS Alterac tower timers: separate factions, latest deadline, defense and destruction")
+end

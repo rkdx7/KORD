@@ -37,8 +37,60 @@ local function update()
         end
     end
 end
+local towerTimers = {}
+for _, side in ipairs({
+    { faction = "Alliance", x = -150, color = {0.45, 0.72, 1} },
+    { faction = "Horde", x = 150, color = {1, 0.45, 0.43} },
+}) do
+    local frame = CreateFrame("Frame", "KORD" .. side.faction .. "TowerTimer", UIParent)
+    frame:SetSize(112, 22)
+    frame:SetPoint("TOP", UIParent, "TOP", side.x, -22)
+    local icon = frame:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(16, 16)
+    icon:SetPoint("LEFT", frame, "LEFT", 0, 0)
+    icon:SetTexture("Interface\\AddOns\\KORD\\Media\\Tower.tga")
+    icon:SetVertexColor(unpack(side.color))
+    local countdown = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    countdown:SetPoint("LEFT", icon, "RIGHT", 5, 0)
+    countdown:SetTextColor(unpack(side.color))
+    frame:Hide()
+    towerTimers[side.faction] = { frame = frame, countdown = countdown }
+end
+
+local function lastTowerUnderAttack(faction)
+    local lastID, lastDeadline
+    for _, point in ipairs(K.maps[1459].points) do
+        if point.tower == faction then
+            local track = K.captureTracks[point.id]
+            if not track then return end
+            if not track.destroyed then
+                if not track.contested or not track.deadline then return end
+                if not lastDeadline or track.deadline > lastDeadline then
+                    lastID, lastDeadline = point.id, track.deadline
+                end
+            end
+        end
+    end
+    return lastID
+end
+
+local function refreshTowerTimers()
+    local inAlterac = K.db and not K.demo and K.CurrentMap() == 1459
+    for faction, display in pairs(towerTimers) do
+        local lastID = inAlterac and lastTowerUnderAttack(faction)
+        local remaining = lastID and K.CaptureLabel(lastID, true)
+        if remaining then
+            display.countdown:SetText(remaining)
+            display.frame:Show()
+        else
+            display.frame:Hide()
+        end
+    end
+end
+
 function K.RefreshETA()
     if not pcall(update) then timer:Hide() end
+    refreshTowerTimers()
 end
 local poll=CreateFrame("Frame")
 local elapsed=0
