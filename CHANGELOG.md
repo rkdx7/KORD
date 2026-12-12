@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.56
+
+- Show more learned class buff icons side by side after resurrection. Group versions take priority, with single-target versions where the group spell is unavailable. The row also supports Fear Ward, Thorns, mage magic modifiers, shaman buff totems, and Battle Shout.
+
 ## 1.0.55
 
 - Preserve the 20-second buff window across battleground loading transitions. Detect resurrection from the player’s return to life even if the corresponding UI event is missed, and show the remaining window in `/kord status`.

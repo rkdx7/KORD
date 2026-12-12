@@ -726,7 +726,8 @@ local function makeGroupBuffButton(row, index)
         if InCombatLockdown() then return end
         self:SetAttribute("macrotext1", nil)
         if not self.spell or not canRequestBuffs(K.CurrentMap()) then return end
-        local target = self.spell.classTarget and "[nocombat,@target,help,nodead][nocombat,@player]" or "[nocombat,@player]"
+        local target = "[nocombat,@player]"
+        if self.spell.classTarget or self.spell.friendlyTarget then target = "[nocombat,@target,help,nodead]" .. target end
         self:SetAttribute("macrotext1", (SLASH_CAST1 or "/cast") .. " " .. target .. " " .. self.spell.name)
     end)
     control:SetScript("PostClick", function(self)
@@ -736,6 +737,7 @@ local function makeGroupBuffButton(row, index)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(self.spell.label)
         if self.spell.classTarget then GameTooltip:AddLine("Applies to your friendly target’s class.", 1, 1, 1) end
+        if self.spell.detail then GameTooltip:AddLine(self.spell.detail, 1, 1, 1) end
         GameTooltip:Show()
     end)
     control:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1009,12 +1011,12 @@ function K.RefreshNearbySignal()
         showBuffs = hasMissing ~= false
     end
     local inCombat = InCombatLockdown()
-    local spells = respawnWindow and not inCombat and K.RespawnGroupBuffs() or {}
+    local spells = respawnWindow and not inCombat and K.RespawnBuffSpells() or {}
     local showCast = #spells > 0
     if not respawnWindow then K.buffCastStatus = "Waiting for a battleground respawn."
-    elseif inCombat then K.buffCastStatus = "Group buffs unavailable in combat."
-    elseif showCast then K.buffCastStatus = "Group buffs ready."
-    else K.buffCastStatus = "No supported group buff learned." end
+    elseif inCombat then K.buffCastStatus = "Buff spells unavailable in combat."
+    elseif showCast then K.buffCastStatus = "Buff spells ready."
+    else K.buffCastStatus = "No supported buff spell learned." end
     if not point and not flagHeading and not preparing and not showBuffs and not showCast then
         refreshNearbyBossTarget(nil)
         refreshGroupBuffRow(nil)

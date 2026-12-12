@@ -1664,9 +1664,11 @@ do
     K.db.nearbySignals = true
     C_PvP.GetActiveMatchState = function() return Enum.PvPMatchState.Engaged end
     UnitClass = function() return "Test", playerClass end
-    local known = {[21562] = true, [25898] = true}
-    local names = {[21562] = "Prière de robustesse", [27681] = "Prière d’esprit",
-        [27683] = "Prière de protection contre l’Ombre", [25898] = "Bénédiction des rois supérieure"}
+    local known = {[21562] = true, [1243] = true, [976] = true, [6346] = true, [25898] = true, [19742] = true}
+    local names = {[21562] = "Prière de robustesse", [1243] = "Mot de pouvoir : Robustesse",
+        [27681] = "Prière d’esprit", [27683] = "Prière de protection contre l’Ombre",
+        [976] = "Protection contre l’Ombre", [6346] = "Gardien de peur",
+        [25898] = "Bénédiction des rois supérieure", [19742] = "Bénédiction de sagesse"}
     C_SpellBook = {
         IsSpellKnown = function(id) return known[id] == true end,
         FindSpellBookSlotForSpell = function(name)
@@ -1684,17 +1686,20 @@ do
     assert(not row, "group buffs only appear after respawn")
     K.buffRequest = {mapID = 1460, expires = now + 20}
     K.RefreshNearbySignal()
-    assert(row:IsShown() and #row.buttons == 2, "show only learned group spells")
+    assert(row:IsShown() and #row.buttons == 4, "show one icon per learned buff effect")
     local fortitude, spirit = row.buttons[1], row.buttons[2]
     assert(fortitude.spellIcon.texture == 121562 and spirit.spellIcon.texture == 127681)
     assert(fortitude.attributes.macrotext1 == nil, "preparing icons must not arm a spell")
     SLASH_CAST1 = "/lancer"
     assert(clickMacro(fortitude) == "/lancer [nocombat,@player] " .. names[21562])
     assert(clickMacro(spirit) == "/lancer [nocombat,@player] " .. names[27681])
+    assert(row.buttons[3].spell.id == 976 and row.buttons[4].spell.id == 6346)
+    assert(clickMacro(row.buttons[3]) == "/lancer [nocombat,@target,help,nodead][nocombat,@player] " .. names[976])
 
     playerClass = "PALADIN"
     K.RefreshNearbySignal()
-    assert(row.buttons[1].spell.id == 25898 and not row.buttons[2]:IsShown())
+    assert(row.buttons[1].spell.id == 25898 and row.buttons[2].spell.id == 19742)
+    assert(not row.buttons[3]:IsShown() and not row.buttons[4]:IsShown())
     assert(clickMacro(row.buttons[1]) == "/lancer [nocombat,@target,help,nodead][nocombat,@player] " .. names[25898])
     now = now + 20
     assert(clickMacro(row.buttons[1]) == nil, "an expired icon cannot cast before the next refresh")
@@ -1710,5 +1715,5 @@ do
     assert(clickMacro(row.buttons[1]) == nil and not row:IsShown())
     inCombat = false
     SLASH_CAST1 = nil
-    print("PASS respawn group spells: learned spell icons, localized clicks, class targeting, expiry and combat")
+    print("PASS respawn buff spells: group priority, individual fallback, multiple buffs, class targeting and expiry")
 end

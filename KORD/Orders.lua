@@ -185,52 +185,74 @@ function K.NearbyBuffRecipients()
     return nearby, true
 end
 
-local groupBuffsByClass = {
+-- One icon per effect, with the group version first where the class learns both.
+local respawnBuffsByClass = {
     PRIEST = {
-        {id = fortitude.spells[2], label = "Prayer of Fortitude"},
-        {id = spirit.spells[2], label = "Prayer of Spirit"},
-        {id = 27683, label = "Prayer of Shadow Protection"},
+        {{id = fortitude.spells[2], label = "Prayer of Fortitude"}, {id = fortitude.spells[1], label = "Power Word: Fortitude", friendlyTarget = true}},
+        {{id = spirit.spells[2], label = "Prayer of Spirit"}, {id = spirit.spells[1], label = "Divine Spirit", friendlyTarget = true}},
+        {{id = 27683, label = "Prayer of Shadow Protection"}, {id = 976, label = "Shadow Protection", friendlyTarget = true}},
+        {{id = 6346, label = "Fear Ward", friendlyTarget = true}},
     },
-    MAGE = {{id = intellect.spells[2], label = "Arcane Brilliance"}},
-    DRUID = {{id = mark.spells[2], label = "Gift of the Wild"}},
+    MAGE = {
+        {{id = intellect.spells[2], label = "Arcane Brilliance"}, {id = intellect.spells[1], label = "Arcane Intellect", friendlyTarget = true}},
+        {{id = 604, label = "Dampen Magic", friendlyTarget = true, detail = "Reduces magic damage taken and healing received."}},
+        {{id = 1008, label = "Amplify Magic", friendlyTarget = true, detail = "Increases magic damage taken and healing received."}},
+    },
+    DRUID = {
+        {{id = mark.spells[2], label = "Gift of the Wild"}, {id = mark.spells[1], label = "Mark of the Wild", friendlyTarget = true}},
+        {{id = 467, label = "Thorns", friendlyTarget = true}},
+    },
     PALADIN = {
-        {id = kings.spells[2], label = "Greater Blessing of Kings", classTarget = true},
-        {id = might.spells[2], label = "Greater Blessing of Might", classTarget = true},
-        {id = wisdom.spells[2], label = "Greater Blessing of Wisdom", classTarget = true},
+        {{id = kings.spells[2], label = "Greater Blessing of Kings", classTarget = true}, {id = kings.spells[1], label = "Blessing of Kings", friendlyTarget = true}},
+        {{id = might.spells[2], label = "Greater Blessing of Might", classTarget = true}, {id = might.spells[1], label = "Blessing of Might", friendlyTarget = true}},
+        {{id = wisdom.spells[2], label = "Greater Blessing of Wisdom", classTarget = true}, {id = wisdom.spells[1], label = "Blessing of Wisdom", friendlyTarget = true}},
     },
+    SHAMAN = {
+        {{id = 8512, label = "Windfury Totem"}},
+        {{id = 8075, label = "Strength of Earth Totem"}},
+        {{id = 8835, label = "Grace of Air Totem"}},
+        {{id = 5675, label = "Mana Spring Totem"}},
+    },
+    WARRIOR = {{{id = 6673, label = "Battle Shout"}}},
 }
 
-local function getRespawnGroupBuffs()
+local function learnedRespawnBuff(buff)
+    local book = C_SpellBook
+    local name = C_Spell.GetSpellName(buff.id)
+    if not public(name) or type(name) ~= "string" or name == "" or name:find("[%c;]") then return end
+    local isKnown = book.IsSpellKnownOrInSpellBook or book.IsSpellKnown
+    local known = isKnown and isKnown(buff.id)
+    local slot, bank
+    if not public(known) or known ~= true then
+        if book.FindSpellBookSlotForSpell then slot, bank = book.FindSpellBookSlotForSpell(name, false, false, false, false) end
+        if not public(slot) or type(slot) ~= "number" or slot < 1 then return end
+    end
+    local icon = C_Spell.GetSpellTexture(buff.id)
+    if not icon and slot and public(bank) and bank and book.GetSpellBookItemTexture then
+        icon = book.GetSpellBookItemTexture(slot, bank)
+    end
+    if public(icon) and (type(icon) == "number" or type(icon) == "string") then
+        return {id = buff.id, name = name, label = buff.label, icon = icon,
+            friendlyTarget = buff.friendlyTarget, classTarget = buff.classTarget, detail = buff.detail}
+    end
+end
+
+function K.RespawnBuffSpells()
+    if not UnitClass or not C_SpellBook or not C_Spell or not C_Spell.GetSpellName or not C_Spell.GetSpellTexture then
+        return {}
+    end
     local _, class = UnitClass("player")
     local available = {}
-    local book = C_SpellBook
-    local isKnown = book.IsSpellKnownOrInSpellBook or book.IsSpellKnown
-    for _, buff in ipairs(public(class) and groupBuffsByClass[class] or {}) do
-        local name = C_Spell.GetSpellName(buff.id)
-        if public(name) and type(name) == "string" and name ~= "" and not name:find("[%c;]") then
-            local known = isKnown and isKnown(buff.id)
-            if not public(known) or known ~= true then
-                local slot = book.FindSpellBookSlotForSpell and book.FindSpellBookSlotForSpell(name, false, false, false, false)
-                known = public(slot) and type(slot) == "number" and slot > 0
-            end
-            if known then
-                local icon = C_Spell.GetSpellTexture(buff.id)
-                if public(icon) and (type(icon) == "number" or type(icon) == "string") then
-                    available[#available + 1] = {id = buff.id, name = name, label = buff.label,
-                        icon = icon, classTarget = buff.classTarget}
-                end
+    for _, variants in ipairs(public(class) and respawnBuffsByClass[class] or {}) do
+        for _, buff in ipairs(variants) do
+            local ok, spell = pcall(learnedRespawnBuff, buff)
+            if ok and spell then
+                available[#available + 1] = spell
+                break
             end
         end
     end
     return available
-end
-
-function K.RespawnGroupBuffs()
-    if not UnitClass or not C_SpellBook or not C_Spell or not C_Spell.GetSpellName or not C_Spell.GetSpellTexture then
-        return {}
-    end
-    local ok, buffs = pcall(getRespawnGroupBuffs)
-    return ok and buffs or {}
 end
 
 function K.OrderMessage(mapID,pointID,verb,withIntel)
