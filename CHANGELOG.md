@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.49
+
+- Replace the Alterac tower borders with illustrated wood and bronze faction frames. The tower icons and countdowns remain live overlays.
+
 ## 1.0.48
 
 - Frame Alliance and Horde towers in their faction colors and align their countdowns below the two icon groups.
