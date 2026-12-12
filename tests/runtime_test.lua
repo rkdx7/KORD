@@ -1266,6 +1266,9 @@ do
         K.RefreshNearbySignal()
         assert(panel:IsShown() and panel.greeting:IsShown())
         assert(panel.greeting.caption:GetText() == 'Hello team!')
+        for index, plan in ipairs(panel.plans) do
+            assert(plan:IsShown() and clickMacro(plan) == '/i [KORD] ' .. K.openingPlans[mapID][index])
+        end
         assert(not rawget(panel, "motivation") and not rawget(panel, "joke"))
         assert(not panel.flagCalls:IsShown() and not panel.flagCalls.Get:IsShown())
         local nextGreeting = clickMacro(panel.greeting)
@@ -1289,8 +1292,10 @@ do
 
     state = states.Engaged
     assert(clickMacro(panel.greeting) == nil, 'recheck the match state before the UI refreshes')
+    assert(clickMacro(panel.plans[1]) == nil)
     K.RefreshNearbySignal()
     assert(panel:IsShown() and not panel.greeting:IsShown() and panel.flagCalls.Get:IsShown())
+    assert(not panel.plans[1]:IsShown() and not panel.plans[2]:IsShown())
     assert(clickMacro(panel.flagCalls.Get) == "/i [KORD] Let's get the flag at mid!")
     state = states.Waiting
     assert(clickMacro(panel.flagCalls.Get) == nil, 'block a stale flag button during preparation')

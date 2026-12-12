@@ -48,6 +48,24 @@ K.maps = {
         {id="centerflag",name="Center Flag",short="Flag",flagMarker=true,x=0.514,y=0.525},
     } },
 }
+K.openingPlans = {
+    [1461] = {
+        "Cap our closest base, leave a defender, and fight for Blacksmith plus one side base.",
+        "Push Blacksmith together, then send a small group to Lumber Mill. Call incoming early.",
+    },
+    [1460] = {
+        "Send a flag team with a healer and leave defenders at home. Escort our carrier back.",
+        "Push their flag room together. Send an escort ahead to clear the return route.",
+    },
+    [1459] = {
+        "Take the nearest enemy towers and defend them until they burn. Keep a group on defense.",
+        "Push the enemy captain as a group, then split to assault towers and hold them until they burn.",
+    },
+    [2524] = {
+        "Take two bases and leave defenders. Send a small group to contest the center flag.",
+        "Fight for a third base first. Once we hold it, group at mid for the flag.",
+    },
+}
 K.warCries = {
     Alliance = "For the Alliance!",
     Horde = "For the Horde!",

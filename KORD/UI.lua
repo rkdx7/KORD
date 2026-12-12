@@ -235,7 +235,7 @@ local guideSections = {
     { "Share signals with your team",
         "|cff52d9cbEnemies and Clean.|r Report a count you see yourself. Clean clears the enemy count and announces that the area is clear. Enemy reports expire after 30, 60 or 120 seconds, depending on your settings.",
         "The Nearby signal panel appears as you approach an objective. Click an enemy count or Clean to report at that location. Drag the header to move the panel. Turn it off in Settings > General.",
-        "Before a battleground starts, click Hello team! in the Nearby signal panel. Hover over the button to preview your greeting.",
+        "Before a battleground starts, click Hello team! in the Nearby signal panel. Hover over Hello team!, Balanced plan or Fast push to preview the text. Click a plan to share a suggested opening in team chat.",
         "|cff52d9cbRequest help and Defend this base.|r Choose how many players you need. Requests expire after 60 seconds. Use Join help or Join defend to volunteer and Cancel my response to withdraw. The sender can cancel the request early.",
         "|cff52d9cbSet priority target, Do not attack and Regroup before attack.|r Call out the next objective, mark a base to avoid or choose where the team should gather. One priority target is active at a time and lasts up to 120 seconds.",
         "|cff52d9cbIncoming and Under attack.|r Warn that enemies are approaching or already fighting at an objective. In flag maps, use Flag carrier spotted when available. At Alterac bosses and captains, use Need tank or Need healer.",
@@ -697,6 +697,30 @@ local function makeGreetingButton(panel)
     b:Hide()
     return b
 end
+local function makeOpeningPlanButton(panel, index, title)
+    local function plan(mapID)
+        local choices = K.openingPlans[mapID]
+        return choices and choices[index]
+    end
+    local b = K.MakeChatButton(panel, title, 7 + (index - 1) * 109, -47, 105, "INSTANCE_CHAT", function()
+        local mapID = K.CurrentMap()
+        local message = plan(mapID)
+        if K.db.nearbySignals and mapID == preMatchMap and isBattlegroundPreparing(mapID) and message then
+            return quickInstanceCall(K.FormatMessage(message))
+        end
+    end)
+    b:SetHeight(23)
+    b:HookScript("OnEnter", function(self)
+        local message = plan(preMatchMap)
+        if not message then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(message, 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    b:Hide()
+    return b
+end
 -- Anchor secure controls to UIParent so the Nearby panel stays movable in combat.
 local function placeNearbySecureButton(control, panel, offset)
     local center = panel:GetCenter()
@@ -950,6 +974,7 @@ local function buildNearbySignal()
     calls:Hide()
 
     panel.greeting = makeGreetingButton(panel)
+    panel.plans = {makeOpeningPlanButton(panel, 1, "Balanced plan"), makeOpeningPlanButton(panel, 2, "Fast push")}
     panel.buffs = K.MakeChatButton(panel, "Request buffs", 7, -22, 214, "SAY", function()
         if canRequestBuffs(K.CurrentMap()) then
             return prepareBuffSay(K.CalloutText("Could I get some buffs, please?", "Buffs please!"))
@@ -1070,6 +1095,7 @@ function K.RefreshNearbySignal()
         if panel then
             panel.mapID, panel.point = nil, nil
             panel.greeting:Hide()
+            for _, control in ipairs(panel.plans) do control:Hide() end
             panel.buffs:Hide()
             for _, control in pairs(panel.nearbyBuffs) do control:Hide() end
             panel.flagCalls:Hide()
@@ -1117,8 +1143,9 @@ function K.RefreshNearbySignal()
         panel.flagCalls:Hide()
         panel.flagCalls.Get:Hide()
     end
-    if preparing then offset = offset + 25 end
+    if preparing then offset = offset + 50 end
     panel.greeting:SetShown(preparing == true)
+    for _, control in ipairs(panel.plans) do control:SetShown(preparing == true) end
     local nearbyCount = 0
     for _, class in ipairs(K.buffClasses) do
         local control = panel.nearbyBuffs[class]
