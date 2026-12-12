@@ -54,3 +54,14 @@ No third-party addon code or map textures have been copied into this repository.
 - Existing client honor-faction icon paths are used; no Blizzard texture files are redistributed.
 
 These implementations still require verification on build 71309. Never convert a timed estimate or a player's Clean message into ownership.
+
+## Strategy map routes
+
+KORD uses the client artwork and places its own waypoints along the routes described in the guides. Named objectives use the same positions as the interactive map. Unnamed bends are approximate map coordinates aligned to the illustrated lanes, roads, and bridges.
+
+- [Warsong Gulch](https://wowforeverinfo.com/guides/warsong-gulch/#the-map) places Silverwing Hold at the north and Warsong Lumber Mill at the south. The plans show tunnel, ramp and graveyard options.
+- [Arathi Basin](https://wowforeverinfo.com/guides/arathi-basin/#the-opening) starts Alliance at Trollbane Hall by Stables and Horde at Defiler's Den by Farm. The rotation to Mine follows the roads.
+- [Alterac Valley](https://wowforeverinfo.com/guides/alterac-valley/#the-route) runs from Dun Baldar in the north for Alliance and Frostwolf Keep in the south for Horde. The routes distinguish forward towers, reinforcement graveyards and the final keep.
+- [Darkspear Islands](https://wowforeverinfo.com/guides/darkspear-islands/#reading-the-map) starts Alliance in the north near Shipwreck Cove and Abandoned Tower, and Horde in the south near Camp and Ruins. The paths use the center and side crossings.
+
+Check route bends and the visual spacing of objective labels in the target client.

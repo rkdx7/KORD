@@ -1889,6 +1889,29 @@ do
             assert(clickMacro(f.share) == expected)
         end
     end
+    local function marker(prefix)
+        for _, node in ipairs(f.board.nodes) do
+            if node:IsShown() and node.name:GetText():find(prefix, 1, true) then return node end
+        end
+    end
+    local expectedStarts = {
+        {"Trollbane Hall", "Defiler's Den"}, {"Alliance Flag", "Horde Flag"},
+        {"Dun Baldar", "Frostwolf Keep"}, {"Alliance start", "Horde start"},
+    }
+    for i, starts in ipairs(expectedStarts) do
+        f.maps[i].scripts.OnClick()
+        local alliance = assert(marker("Alliance · " .. starts[1]))
+        local horde = assert(marker("Horde · " .. starts[2]))
+        assert(alliance.anchor[5] > horde.anchor[5])
+        f.factionButton.scripts.OnClick()
+        assert(marker("Alliance · " .. starts[1]).anchor[5] > marker("Horde · " .. starts[2]).anchor[5])
+    end
+    f.maps[4].scripts.OnClick()
+    if f.faction ~= "Alliance" then f.factionButton.scripts.OnClick() end
+    assert(marker("Abandoned Tower") and marker("Shipwreck Cove"))
+    assert(not marker("Camp") and not marker("Ruins"))
+    f.factionButton.scripts.OnClick()
+    assert(marker("Camp") and marker("Ruins"))
     assert(#sent == before)
     f.maps[2].scripts.OnClick()
     local previous = f.faction

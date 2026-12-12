@@ -1,65 +1,87 @@
 local _, K = ...
 
 -- Route anchors use the same normalized map space as the game's objective pins.
+-- Named route landmarks are labeled. Unnamed bends keep arrows on the lane or crossing.
 local maps = {
     [1460] = {
         nodes = {a="allianceflag", m="midfield", h="hordeflag"},
-        opposite = {a="h", h="a"},
+        starts = {Alliance="a", Horde="h"},
+        landmarks = {
+            at={0.533,0.253,"Alliance tunnel"}, ht={0.505,0.773,"Horde tunnel"},
+            ar={0.620,0.218,"Alliance ramp"}, hr={0.414,0.827,"Horde ramp"},
+            ag={0.355,0.228,"Alliance graveyard"}, hg={0.738,0.825,"Horde graveyard"},
+            west={0.398,0.510}, east={0.640,0.520},
+        },
+        opposite = {a="h", h="a", at="ht", ht="at", ar="hr", hr="ar", ag="hg", hg="ag", west="east", east="west"},
         plans = {
             {"Split offense", "Leave two at home. Carrier, healer and two escorts push their flag. Midfield group clears the return lane.",
-                {"a","m","h"}, {"h","m","a"},
+                {"a","at","m","ht","h"}, {"h","hr","west","at","a"},
                 "Group split: two defend at home, four go for the flag (carrier, healer, two escorts), and four contest midfield.",
-                "Once our carrier calls their exit, the midfield group meets them on that side. One escort goes ahead to scout the tunnel or ramp. The other peels enemies off the healer.",
+                "Teal crosses through the tunnels. Gold shows a return via the enemy ramp. Call the exit before leaving so midfield can meet the carrier. If the ramp is covered, use the tunnel or the graveyard side.",
                 "If the carrier is cut off, regroup at midfield before crossing. If our flag is taken, keep a healer with our carrier and send the midfield group to intercept."},
             {"Group push", "Keep two at home. Push their flag room together, then send an advance escort to clear the return lane.",
-                {"a","m","h"}, nil,
+                {"a","at","west","hr","h"}, {"a","at","m"},
                 "Use this opening when the team can move together. Leave two at home and regroup outside the enemy base before entering.",
-                "Have one player grab the flag while the others control the defenders. Send an escort ahead to check exits and tell the carrier which lane is clear.",
+                "Follow the side of the field to the enemy ramp. The support group holds midfield. Have one player grab the flag while the others control defenders, then call a clear exit.",
                 "If the first push stalls, retreat to midfield with the healers and re-enter together. When our flag leaves base, call the route so defenders can intercept."},
             {"Escort home", "Meet our carrier at midfield and escort them home. If our flag is out, split a return team off the escort.",
-                {"h","m","a"}, {"a","m","h"},
-                "Use this after our pickup. The carrier calls tunnel, ramp or another clear route. The escort meets them on the home side of midfield.",
+                {"h","hg","east","ar","a"}, {"m","ht","h"},
+                "Teal shows a return by the graveyard side. If that lane is covered, call tunnel or ramp instead. The escort meets the carrier before the crossing.",
                 "Keep one healer next to the carrier. Send a scout ahead and use the rest of the escort to slow pursuers before the carrier enters the flag room.",
-                "If both flags are taken, keep the escort with our carrier and send a separate return group. Regroup at home and wait for our flag to return before trying to score."},
+                "If both flags are taken, keep the escort with our carrier. Gold shows a separate interception route through the enemy tunnel. Follow the actual enemy carrier call. Wait for our own flag to return before scoring."},
         },
     },
     [1461] = {
         nodes = {s="stables", f="farm", b="blacksmith", l="lumbermill", m="mine"},
-        opposite = {s="f", f="s"},
+        starts = {Alliance="ah", Horde="hh"},
+        landmarks = {
+            ah={0.293,0.156,"Trollbane Hall"}, hh={0.695,0.740,"Defiler's Den"},
+            north={0.450,0.331}, south={0.485,0.557},
+            westbank={0.378,0.451}, millroad={0.460,0.610}, eastroad={0.586,0.452}, farmroad={0.582,0.570},
+        },
+        opposite = {s="f", f="s", ah="hh", hh="ah", north="south", south="north", westbank="millroad", millroad="westbank"},
         plans = {
             {"Hold three", "Take our home base, Blacksmith and Lumber Mill. Leave defenders and rotate from Blacksmith on incoming calls.",
-                {"s","b"}, {"s","l"},
+                {"ah","s","north","b"}, {"s","westbank","l"},
                 "Leave one at the home base. Send the main group with most healers to Blacksmith and a smaller group with support to Lumber Mill.",
                 "Once you hold three, leave a defender at each outer base and keep a mobile group close to Blacksmith. Defenders call the enemy count early so the right number rotates.",
                 "If Lumber Mill is lost, protect the other two bases and regroup. Push Mine together if it is lightly defended, or retake Lumber Mill when their main group leaves."},
             {"Blacksmith first", "Group up for Blacksmith. Leave a home defender, then move a small group to Lumber Mill once Blacksmith is safe.",
-                {"s","b","l"}, nil,
+                {"ah","s","north","b","south","millroad","l"}, nil,
                 "Take the home base with one defender. Move the main group to Blacksmith together. Assign one player to channel while others stop enemy interrupts.",
                 "Send a smaller group to Lumber Mill once Blacksmith is secure. Keep enough players at Blacksmith to hold it through the next enemy respawn.",
                 "If the bridge is locked down, stop feeding into it. Hold your home base and put pressure on Mine or Lumber Mill to split the defense."},
             {"Rotate to Mine", "Hold our home base and Lumber Mill. If Blacksmith is stacked, regroup and rotate to Mine.",
-                {"l","m"}, {"s","l"},
+                {"l","south","farmroad","eastroad","m"}, {"ah","s","westbank","l"},
                 "Use this when the enemy commits most of its players to Blacksmith. Keep defenders at Home and Lumber Mill, then assemble a group for Mine.",
-                "Approach Mine together. Have one player capture while the rest watch enemy reinforcements. Keep a defender at Mine after the base changes hands.",
+                "Follow the south road and east bank to Mine. Pass the Farm approach as a group. Have one player capture while the rest watch enemy reinforcements. Keep a defender at Mine after the base changes hands.",
                 "If you lose another base during the rotation, stop the push and defend the two bases you can hold. Rebuild a mobile group before attempting a third."},
         },
     },
     [1459] = {
-        nodes = {a="stonehearth", h="iceblood", b="stonebunker", t="icebloodtower", p="towerpoint", i="icewing", j="balinda", g="galvangar", d="drekthar", v="vanndar"},
-        opposite = {a="h", h="a", b="t", t="b", p="i", i="p", j="g", g="j", d="v", v="d"},
+        nodes = {a="stonehearth", h="iceblood", b="stonebunker", t="icebloodtower", p="towerpoint", i="icewing", j="balinda", g="galvangar", d="drekthar", v="vanndar", fg="frostwolf", sg="stormpike", rh="reliefhut", as="aidstation", fw="westfrostwolf", fe="eastfrostwolf", db="southbunker", dn="northbunker"},
+        starts = {Alliance="north", Horde="south"},
+        landmarks = {
+            north={0.470,0.160,"Dun Baldar"}, south={0.510,0.867,"Frostwolf Keep"},
+            northroad={0.503,0.228}, southroad={0.519,0.803},
+            field={0.506,0.502}, pass={0.509,0.616},
+        },
+        opposite = {a="h", h="a", b="t", t="b", p="i", i="p", j="g", g="j", d="v", v="d",
+            fg="sg", sg="fg", rh="as", as="rh", fw="db", fe="dn", db="fw", dn="fe",
+            north="south", south="north", northroad="southroad", southroad="northroad"},
         plans = {
             {"Tower pressure", "Secure the forward graveyard, assault both nearby enemy towers and hold them until they burn. Keep a defense group.",
-                {"a","h","t"}, {"h","p"},
-                "Push the first enemy graveyard to shorten reinforcement runs. Split only when you can support both neighboring towers. Leave a small defense group near your own threatened objectives.",
+                {"north","northroad","a","field","t","pass","p"}, {"t","h","fg"},
+                "Send the main group through the Field of Strife to the first two enemy towers. Once the attack is established, send support to the forward graveyard to shorten reinforcement runs.",
                 "Assign players to hold each assault until the tower actually burns. Use the countdown to decide where reinforcements are needed first. Report the enemy count at that tower.",
                 "If a tower is recaptured, regroup at your forward graveyard and attack one tower together. Move toward the general after objectives are secured and tanks and healers are ready."},
-            {"Captain and towers", "Bring tanks and healers to the enemy captain, then push the nearby towers and hold them through destruction.",
-                {"a","g","t","p"}, nil,
-                "Group outside the captain's room with a tank and healers. Let the tank pull, and give someone the job of calling reinforcements before the group commits.",
-                "After the captain falls, push the nearby towers. If one tower is heavily defended, concentrate on the other and keep your forward graveyard guarded.",
+            {"Advance to the general", "After the first towers, secure the forward graveyards, burn the two rear towers and regroup before engaging the general.",
+                {"t","g","h","fg","fw","fe","rh","d"}, nil,
+                "Leave defenders at contested towers. If the enemy captain is still alive and you can spare a group, take the captain with a tank and healer before moving the main force deeper.",
+                "Secure the next graveyard, burn both rear towers and take the graveyard by the final base. Group up with tanks and healers before pulling the general inside the room.",
                 "Never count an assault as a destroyed tower. Secure the objectives before committing to the general, and regroup if your tanks or healers fall behind."},
             {"Save our towers", "Fall back from the forward line. Recapture the most urgent home tower, then rotate to the next before it burns.",
-                {"h","a","b","i"}, nil,
+                {"field","a","b","i"}, {"a","northroad","db","dn"},
                 "Use this when home towers have been assaulted. Read the destruction timers and send the first wave to the tower with the shortest reachable timer.",
                 "Clear the room and have a designated player reclaim the banner. Keep a defender in each saved tower and send the rest to the next contest.",
                 "If you cannot reach a tower in time, hold the next one and protect the reinforcement graveyard. Keep a group near the general if the enemy pushes deeper."},
@@ -67,20 +89,29 @@ local maps = {
     },
     [2524] = {
         nodes = {c="cove", t="tower", f="centerflag", r="ruins", a="camp"},
-        opposite = {c="r", r="c", t="a", a="t"},
+        starts = {Alliance="north", Horde="south"},
+        landmarks = {
+            north={0.508,0.294,"Alliance start"}, south={0.510,0.757,"Horde start"},
+            northfork={0.509,0.442}, southfork={0.509,0.635},
+            westnorth={0.395,0.463}, westsouth={0.397,0.587},
+            eastnorth={0.598,0.469}, eastsouth={0.608,0.588},
+        },
+        opposite = {c="a", a="c", t="r", r="t", north="south", south="north",
+            northfork="southfork", southfork="northfork", westnorth="westsouth", westsouth="westnorth",
+            eastnorth="eastsouth", eastsouth="eastnorth"},
         plans = {
             {"Two bases and flag", "Take our two nearby bases. Leave a defender at each, then contest mid and escort the flag to a safe base.",
-                {"r","f"}, {"a","f","r"},
+                {"north","northfork","t","northfork","f"}, {"north","c","northfork"},
                 "Use the two nearest bases as your opening. Leave a defender at each while the main group goes to the center flag. Hold your own bridge approach so reinforcements can reach midfield.",
-                "Protect the player picking up the flag and escort them to a confirmed friendly base. Ask defenders which base is clear before committing to a route.",
+                "Protect the player picking up the flag and escort them to a confirmed friendly base. Return to either of our two bases through our side of the central crossing. Ask defenders which base is clear before committing.",
                 "If one base is contested, choose the other delivery point. If both are under pressure, send reinforcements and keep the carrier with a healer until a delivery opens."},
             {"Push a third base", "With two bases held, pressure a third while a small screen watches mid. Return to the flag once the new base is secure.",
-                {"a","t","f"}, {"r","f"},
+                {"t","eastnorth","eastsouth","r"}, {"c","northfork","f"},
                 "Choose this when your two bases are stable. Keep a defender at each, send a small screen to midfield and move the main group across the eastern bridge.",
                 "Capture the opposite base together. Call defenders as soon as the banner flips, then send spare players back to support the flag.",
                 "If the bridge push stalls or a home base comes under attack, return to your two bases. Leave your midfield screen to report the enemy carrier's route."},
             {"West-side delivery", "Hold the western bridge bases. Keep the route open for our flag carrier and deliver to whichever western base is safe.",
-                {"r","c"}, {"f","r"},
+                {"c","westnorth","westsouth","a"}, {"f","northfork","c"},
                 "Move along the west side with healer support. Keep the home-side base manned while the forward group takes the opposite western base.",
                 "Set a scout on the bridge approach and use the nearest safe western base for flag delivery. The escort stays with the carrier until scoring.",
                 "If control of the bridge is lost, return via midfield with the escort and deliver at the other friendly base. Defend two bases before trying another flag run."},
@@ -139,13 +170,23 @@ local function drawRoute(board, map, plan, mapID, faction)
     for _, node in ipairs(board.nodes) do node:Hide() end
     for _, line in ipairs(board.lines) do line:Hide() end
     local layout = {}
-    for id, pointID in pairs(map.nodes) do
+    local function place(id, landmark)
         local key = faction == "Horde" and map.opposite[id] or id
-        local point = K.Point(mapID, map.nodes[key] or pointID)
-        local x, y = K.MarkerPosition(mapID, point)
-        layout[id] = {point.short or point.name, point.icon or (point.tower and "Tower.tga")
-            or (point.graveyard and "Graveyard.tga") or "CenterFlag.tga", x * board.width, y * board.height}
+        local x, y, name, icon
+        if landmark then
+            local location = map.landmarks[key]
+            x, y, name = unpack(location)
+        else
+            local point = K.Point(mapID, map.nodes[key])
+            x, y = K.MarkerPosition(mapID, point)
+            name = point.short or point.name
+            icon = point.icon or (point.tower and "Tower.tga")
+                or (point.graveyard and "Graveyard.tga")
+        end
+        layout[id] = {name, icon or "CenterFlag.tga", x * board.width, y * board.height, key}
     end
+    for id in pairs(map.nodes) do place(id, false) end
+    for id in pairs(map.landmarks) do place(id, true) end
     local used = 0
     local function segment(x, y, tx, ty, color)
         used = used + 1
@@ -163,22 +204,29 @@ local function drawRoute(board, map, plan, mapID, faction)
     local stages = {}
     local function trace(path, color, prefix)
         if not path then return end
+        local stageNumber = 0
         for i, id in ipairs(path) do
-            if not stages[id] then stages[id] = prefix .. i end
+            if layout[id][1] and not stages[id] then
+                stageNumber = stageNumber + 1
+                stages[id] = prefix .. stageNumber
+            end
             if i > 1 then
                 local from, to = layout[path[i - 1]], layout[id]
                 local dx, dy = to[3] - from[3], to[4] - from[4]
                 local length = math.sqrt(dx * dx + dy * dy)
                 if length > 2 then
                     dx, dy = dx / length, dy / length
-                    local inset = math.min(13, length * 0.22)
+                    local startInset = from[1] and math.min(10, length * 0.22) or 0
+                    local inset = to[1] and math.min(12, length * 0.22) or 0
                     local wing = math.min(8, length * 0.18)
                     local shift = prefix == "B" and 6 or 0
                     local shiftX, shiftY = -dy * shift, dx * shift
                     local x, y = to[3] - dx * inset + shiftX, to[4] - dy * inset + shiftY
-                    segment(from[3] + dx * inset + shiftX, from[4] + dy * inset + shiftY, x, y, color)
-                    segment(x, y, x - dx * wing + dy * wing / 2, y - dy * wing - dx * wing / 2, color)
-                    segment(x, y, x - dx * wing - dy * wing / 2, y - dy * wing + dx * wing / 2, color)
+                    segment(from[3] + dx * startInset + shiftX, from[4] + dy * startInset + shiftY, x, y, color)
+                    if to[1] then
+                        segment(x, y, x - dx * wing + dy * wing / 2, y - dy * wing - dx * wing / 2, color)
+                        segment(x, y, x - dx * wing - dy * wing / 2, y - dy * wing + dx * wing / 2, color)
+                    end
                 end
             end
         end
@@ -195,16 +243,29 @@ local function drawRoute(board, map, plan, mapID, faction)
             node.icon = node:CreateTexture(nil, "ARTWORK")
             node.icon:SetAllPoints()
             node.name = node:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            node.name:SetPoint("TOP", node, "BOTTOM", 0, -1)
             board.nodes[i] = node
         end
         node:ClearAllPoints()
         node:SetPoint("CENTER", board, "TOPLEFT", place[3], -place[4])
         node.icon:SetTexture(media .. place[2])
+        local side = place[5] == map.starts.Alliance and "Alliance" or place[5] == map.starts.Horde and "Horde"
         local stage = stages[id]
-        node.name:SetText(stage and (stage .. ". " .. place[1]) or place[1])
-        node:SetAlpha(stage and 1 or 0.48)
-        node:SetShown(stage ~= nil)
+        node.name:ClearAllPoints()
+        if mapID == 1459 and not side then
+            local left = place[3] < board.width * 0.50
+            node.name:SetPoint(left and "RIGHT" or "LEFT", node, left and "LEFT" or "RIGHT", left and -2 or 2, 0)
+        else
+            node.name:SetPoint("TOP", node, "BOTTOM", 0, -1)
+        end
+        node.name:SetText(side and (side .. " · " .. place[1]) or (stage and (stage .. ". " .. place[1]) or ""))
+        if side == "Alliance" then
+            node.name:SetTextColor(0.55, 0.77, 1)
+        elseif side == "Horde" then
+            node.name:SetTextColor(1, 0.46, 0.42)
+        else
+            node.name:SetTextColor(1, 1, 1)
+        end
+        node:SetShown(side and true or stage ~= nil)
     end
 end
 

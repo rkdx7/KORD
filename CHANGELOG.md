@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.62
+
+- Mark both faction starts on all four Strategy maps. Darkspear Islands now opens from the northern island for Alliance and the southern island for Horde.
+- Trace routes through Warsong tunnels and flank exits, Arathi roads, Alterac's valley objectives, and the Darkspear bridges. Strategy notes distinguish the primary route, support route and fallback.
+
 ## 1.0.61
 
 - Clarified the dropped flag call in Warsong Gulch. Ask team to recover announces the drop in team chat. The header shows combat restrictions when applicable.
