@@ -286,7 +286,6 @@ function K.WarsongQuickMode()
         local ready = own and own.scoreUntil and GetTime() < own.scoreUntil
         return "carrier", ready and "You can score!" or "You have their flag"
     end
-    if own and own.state == "Dropped" then return "returnFlag", "Our flag dropped" end
     if own and own.state == "Taken" then return "exit", "Our flag taken" end
     if enemy and enemy.state == "Taken" then return "escort", "Team has their flag" end
 end

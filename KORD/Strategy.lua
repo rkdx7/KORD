@@ -7,9 +7,8 @@ local maps = {
         nodes = {a="allianceflag", m="midfield", h="hordeflag"},
         starts = {Alliance="a", Horde="h"},
         landmarks = {
-            at={0.533,0.253,"Alliance tunnel"}, ht={0.505,0.773,"Horde tunnel"},
-            ar={0.620,0.218,"Alliance ramp"}, hr={0.414,0.827,"Horde ramp"},
-            ag={0.355,0.228,"Alliance graveyard"}, hg={0.738,0.825,"Horde graveyard"},
+            at=K.warsongLandmarks.at, ar=K.warsongLandmarks.ar, ag=K.warsongLandmarks.ag,
+            ht=K.warsongLandmarks.ht, hr=K.warsongLandmarks.hr, hg=K.warsongLandmarks.hg,
             west={0.398,0.510}, east={0.640,0.520},
         },
         opposite = {a="h", h="a", at="ht", ht="at", ar="hr", hr="ar", ag="hg", hg="ag", west="east", east="west"},
@@ -172,10 +171,10 @@ local function drawRoute(board, map, plan, mapID, faction)
     local layout = {}
     local function place(id, landmark)
         local key = faction == "Horde" and map.opposite[id] or id
-        local x, y, name, icon
+        local x, y, name, icon, landmarkSide
         if landmark then
             local location = map.landmarks[key]
-            x, y, name = unpack(location)
+            x, y, name, landmarkSide = unpack(location)
         else
             local point = K.Point(mapID, map.nodes[key])
             x, y = K.MarkerPosition(mapID, point)
@@ -183,7 +182,7 @@ local function drawRoute(board, map, plan, mapID, faction)
             icon = point.icon or (point.tower and "Tower.tga")
                 or (point.graveyard and "Graveyard.tga")
         end
-        layout[id] = {name, icon or "CenterFlag.tga", x * board.width, y * board.height, key}
+        layout[id] = {name, icon or "CenterFlag.tga", x * board.width, y * board.height, key, landmarkSide}
     end
     for id in pairs(map.nodes) do place(id, false) end
     for id in pairs(map.landmarks) do place(id, true) end
@@ -247,25 +246,29 @@ local function drawRoute(board, map, plan, mapID, faction)
         end
         node:ClearAllPoints()
         node:SetPoint("CENTER", board, "TOPLEFT", place[3], -place[4])
+        local landmarkSide = place[6]
+        node.icon:SetShown(not landmarkSide)
         node.icon:SetTexture(media .. place[2])
         local side = place[5] == map.starts.Alliance and "Alliance" or place[5] == map.starts.Horde and "Horde"
         local stage = stages[id]
         node.name:ClearAllPoints()
-        if mapID == 1459 and not side then
+        if (mapID == 1459 and not side) or (landmarkSide and place[1] ~= "Tunnel") then
             local left = place[3] < board.width * 0.50
             node.name:SetPoint(left and "RIGHT" or "LEFT", node, left and "LEFT" or "RIGHT", left and -2 or 2, 0)
         else
             node.name:SetPoint("TOP", node, "BOTTOM", 0, -1)
         end
-        node.name:SetText(side and (side .. " · " .. place[1]) or (stage and (stage .. ". " .. place[1]) or ""))
-        if side == "Alliance" then
+        local landmarkLabel = stage and (stage .. ". " .. place[1]) or place[1]
+        node.name:SetText(side and (side .. " · " .. place[1]) or landmarkLabel or "")
+        local tint = side or landmarkSide
+        if tint == "Alliance" then
             node.name:SetTextColor(0.55, 0.77, 1)
-        elseif side == "Horde" then
+        elseif tint == "Horde" then
             node.name:SetTextColor(1, 0.46, 0.42)
         else
             node.name:SetTextColor(1, 1, 1)
         end
-        node:SetShown(side and true or stage ~= nil)
+        node:SetShown(tint ~= nil and tint ~= false or stage ~= nil)
     end
 end
 

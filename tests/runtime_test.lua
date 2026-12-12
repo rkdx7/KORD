@@ -1122,16 +1122,10 @@ do
     K.RefreshNearbySignal()
     assert(quickFlags.warsongMode == "exit")
     event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was dropped by Self!")
-    assert(quickFlags.title:GetText() == "Our flag dropped" and quickFlags.hint:GetText() == "")
-    assert(actions.returnFlag[1].caption:GetText() == "Ask team to recover")
-    inCombat = true
-    K.RefreshNearbySignal()
-    assert(quickFlags.hint:GetText() == "Chat locked" and clickMacro(actions.returnFlag[1]) == nil)
-    inCombat = false
-    K.RefreshNearbySignal()
-    assert(clickMacro(actions.returnFlag[1]) == "/i [KORD] Our flag was dropped. Please recover it!")
+    assert(K.WarsongFlagStatus("Horde") == "Dropped")
+    assert(not quickFlags:IsShown() and actions.returnFlag == nil)
     event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde flag was returned to its base.")
-    assert(not quickFlags:IsShown() and clickMacro(actions.returnFlag[1]) == nil)
+    assert(not quickFlags:IsShown())
     GetPlayerFactionGroup = nil
 end
 K.db.hudVisible = true
@@ -1894,6 +1888,37 @@ do
             if node:IsShown() and node.name:GetText():find(prefix, 1, true) then return node end
         end
     end
+    f.maps[2].scripts.OnClick()
+    for _, plan in ipairs(f.plans) do
+        plan.scripts.OnClick()
+        for _, name in ipairs({"Tunnel", "Ramp", "Graveyard"}) do
+            local visible = 0
+            for _, node in ipairs(f.board.nodes) do
+                if node:IsShown() and node.name:GetText():find(name, 1, true) then visible = visible + 1 end
+            end
+            assert(visible == 2, name)
+        end
+    end
+    local getMapID = WorldMapFrame.GetMapID
+    WorldMapFrame.GetMapID = function() return 1460 end
+    WorldMapFrame:Show()
+    K.RefreshMap()
+    local routeMarkers = {}
+    for _, frame in ipairs(frames) do
+        local caption = rawget(frame, "caption")
+        if caption and frame:IsShown() and caption:GetText():match("^[%a]+$") then
+            local title = caption:GetText()
+            if title == "Tunnel" or title == "Ramp" or title == "Graveyard" then
+                if frame.anchor and frame.anchor[2] == WorldMapFrame then
+                    routeMarkers[#routeMarkers + 1] = frame
+                end
+            end
+        end
+    end
+    assert(#routeMarkers == 6)
+    WorldMapFrame.GetMapID = getMapID
+    K.RefreshMap()
+    for _, frame in ipairs(routeMarkers) do assert(not frame:IsShown()) end
     local expectedStarts = {
         {"Trollbane Hall", "Defiler's Den"}, {"Alliance Flag", "Horde Flag"},
         {"Dun Baldar", "Frostwolf Keep"}, {"Alliance start", "Horde start"},

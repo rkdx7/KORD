@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.62"
+K.version = "1.0.63"
 K.prefix = "KORD1"
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
@@ -47,6 +47,15 @@ K.maps = {
         {id="cove",icon="Anchor.tga",name="Shipwreck Cove",poi=8773,fallbackX=0.38,fallbackY=0.435},
         {id="centerflag",name="Center Flag",short="Flag",flagMarker=true,x=0.514,y=0.525},
     } },
+}
+-- Fixed route labels use the same normalized positions on both maps.
+K.warsongLandmarks = {
+    at = {0.533, 0.253, "Tunnel", "Alliance"},
+    ar = {0.620, 0.218, "Ramp", "Alliance"},
+    ag = {0.355, 0.228, "Graveyard", "Alliance"},
+    ht = {0.505, 0.773, "Tunnel", "Horde"},
+    hr = {0.414, 0.827, "Ramp", "Horde"},
+    hg = {0.738, 0.825, "Graveyard", "Horde"},
 }
 K.openingPlans = {
     [1461] = {

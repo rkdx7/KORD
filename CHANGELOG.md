@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.63
+
+- Removed the dropped-flag recovery button from the Warsong Gulch quick panel.
+- Marked both factions' tunnels, ramps, and graveyards on the world map and on every Warsong Gulch Strategy plan.
+
 ## 1.0.62
 
 - Mark both faction starts on all four Strategy maps. Darkspear Islands now opens from the northern island for Alliance and the southern island for Horde.

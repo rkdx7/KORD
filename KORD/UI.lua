@@ -280,7 +280,7 @@ local guideSections = {
         "|cff52d9cbTactics|r lets you shout Focus healers!, Focus fire! or Fall back and regroup! Focus fire asks nearby players to concentrate on one enemy. Open either menu from the bottom of the Battlefield panel and click a line to yell. Outside combat, the button uses a localized yell macro. KORD displays a local error for yells in combat. The War Cries button setting controls both menus." },
     { "Battleground-specific features",
         "|cff52d9cbArathi Basin.|r The ETA above the scores estimates when the match will end at the current scoring pace. The base goal estimates how many bases your team needs to hold to reach the score cap first. Both update as scores and base control change.",
-        "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. Report the enemy carrier’s exit with Tunnel, Ramp or Graveyard. Exit reports last 20 seconds. While carrying their flag, click Escort me or Need a healer. When your flag returns, the carrier sees You can score! While both flags are taken, use Escort or Return in the Battlefield panel to volunteer. Click your role again to withdraw. The Battlefield panel shows the carrier when identified.",
+        "|cff52d9cbWarsong Gulch.|r Flag icons light up when taken and show the dropped or scored state when available. Report the enemy carrier’s exit with Tunnel, Ramp or Graveyard. Exit reports last 20 seconds. Both sides’ exits are marked on the world map and in Strategy. While carrying their flag, click Escort me or Need a healer. When your flag returns, the carrier sees You can score! While both flags are taken, use Escort or Return in the Battlefield panel to volunteer. Click your role again to withdraw. The Battlefield panel shows the carrier when identified.",
         "|cff52d9cbAlterac Valley.|r Towers, bunkers, graveyards, mines, bosses and captains have distinct markers. Capture timers appear above objectives in the panel, and 10-second warnings can be enabled for this map. Use Alliance or Horde under Announce tower timers to share the known destruction timers for that faction. Destroyed towers and bunkers get a red cross.",
         "|cff52d9cbDarkspear Islands.|r The Nearby signal panel offers Get the Flag when the center flag is expected at mid. When a team carries it, the panel offers calls to protect or intercept the carrier. /kord bases shows available base information during the match." },
     { "Customize KORD",
@@ -739,7 +739,6 @@ end
 local warsongActions = {
     exit = {{"Tunnel"}, {"Ramp"}, {"Graveyard"}},
     carrier = {{"Escort me", "Escort me! I have their flag.", "Escort me!"}, {"Need a healer", "Our flag carrier needs a healer!", "Heal our FC!"}},
-    returnFlag = {{"Ask team to recover", "Our flag was dropped. Please recover it!", "Our flag dropped. Return it!"}},
     escort = {{"Protect carrier", "Protect our flag carrier!", "Cover our FC!"}},
 }
 
@@ -1229,7 +1228,6 @@ function K.RefreshNearbySignal()
     K.ApplyPanelAppearance(panel, "nearby")
     local chatLocked = warsongMode and not K.demo and inCombat
     local status = warsongMode == "exit" and (K.WarsongExitLabel(faction) or "Report exit") or nil
-    if warsongMode == "returnFlag" then status = "" end
     if chatLocked then status = "Chat locked" end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
         and panel.warsongStatus == status and panel.warsongMode == warsongMode
@@ -1244,7 +1242,7 @@ function K.RefreshNearbySignal()
     panel.title:SetPoint("TOPLEFT", warsongMode and 18 or 3, -3)
     panel.flagIcon:SetShown(warsongMode ~= nil)
     if warsongMode then
-        local ownFlag = warsongMode == "exit" or warsongMode == "returnFlag"
+        local ownFlag = warsongMode == "exit"
         local blue = (faction == "Alliance") == ownFlag
         panel.flagIcon:SetVertexColor(unpack(blue and {0.45, 0.72, 1} or colors.red))
     end
@@ -1411,7 +1409,9 @@ local function updateNativeObjectiveArt(wanted)
     end
 end
 
+local warsongMapLabels = {}
 local function hidePins()
+    for _, marker in pairs(warsongMapLabels) do marker:Hide() end
     updateNativeObjectiveArt()
     for _, pin in ipairs(K.pins) do pin:Hide() end
     if K.action and K.action.mapAnchored then K.action:Hide() end
@@ -1458,6 +1458,37 @@ local function refreshMapBattlegroundSwitch(map, mapID)
     mapBattlegroundSwitch:Show()
 end
 
+local function refreshWarsongMapLabels(mapID, canvas, width, height, strata, level)
+    for id, location in pairs(K.warsongLandmarks) do
+        local marker = warsongMapLabels[id]
+        if mapID ~= 1460 then
+            if marker then marker:Hide() end
+        else
+            local x, y, title, faction = unpack(location)
+            if not marker then
+                marker = CreateFrame("Frame", nil, canvas)
+                marker:SetSize(1, 1)
+                marker.caption = marker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                marker.caption:SetPoint("BOTTOM", marker, "TOP", 0, 2)
+                marker.caption:SetText(title)
+                local dot = marker:CreateTexture(nil, "ARTWORK")
+                dot:SetPoint("CENTER")
+                dot:SetSize(4, 4)
+                local color = faction == "Alliance" and {0.55, 0.77, 1} or {1, 0.46, 0.42}
+                marker.caption:SetTextColor(unpack(color))
+                dot:SetColorTexture(unpack(color))
+                warsongMapLabels[id] = marker
+            end
+            marker:SetParent(canvas)
+            marker:SetFrameStrata(strata)
+            marker:SetFrameLevel(level)
+            marker:ClearAllPoints()
+            marker:SetPoint("CENTER", canvas, "TOPLEFT", x * width, -y * height)
+            marker:Show()
+        end
+    end
+end
+
 function K.RefreshMap()
     K.RefreshAction()
     local map = WorldMapFrame
@@ -1499,6 +1530,7 @@ function K.RefreshMap()
     if playerStrata and strataOrder[playerStrata] and strataOrder[playerStrata] <= (strataOrder[strata] or 0) then
         strata = playerStrata
     end
+    refreshWarsongMapLabels(mapID, canvas, width, height, strata, math.min(pinLevel, playerLevel and math.max(0, playerLevel - 1) or pinLevel))
     local objectives, nativeByPoint, hideArt = {}, {}, {}
     local hideNative = K.db.hideNativeObjectives and not K.editPositions and K.BGEnabled(mapID,"markers")
     if (mapID==2524 or hideNative) and map.EnumeratePinsByTemplate then
