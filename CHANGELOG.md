@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.60
+
+- Show the four native battleground maps in Strategy with color-coded arrows, sequenced objectives and Alliance and Horde views.
+- Expanded all twelve plans with group assignments, execution steps and fallback instructions. The chat preview remains a short team call.
+
 ## 1.0.59
 
 - Open **Strategy** from the Battlefield panel or type `/kord strategy` to browse four tactical maps with three plans per battleground. Arrows and numbered objectives show each suggested route.

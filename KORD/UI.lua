@@ -273,7 +273,7 @@ local guideSections = {
         "Capture countdowns appear above the objective icons in the Battlefield panel. A timer with ~ is an estimate. The icon switches to its final state when the game confirms the outcome.",
         "Below the icons, the Battlefield panel groups active signals by objective and shows how long they have left. H3 asks for three helpers and D2 asks for two defenders. Hover over a map marker or an objective in the panel for up to four recent signals sent in the last two minutes." },
     { "Strategy",
-        "Open Strategy at the bottom of the Battlefield panel or type /kord strategy. Choose a battleground and a plan. The numbered objectives and arrows show the suggested route.",
+        "Open Strategy at the bottom of the Battlefield panel or type /kord strategy. Choose a battleground and a plan. The game map shows the suggested routes in teal and gold. Use the faction button to switch sides and read the assignments and fallback on the right.",
         "Read the English message under the diagram. Share in BG chat sends it with one click in the matching battleground outside combat. In simulation, Preview locally shows it only to you." },
     { "Cries and Tactics",
         "|cff52d9cbCries|r lets you shout a faction rallying cry or a quick line such as Hold the line! The faction cry follows your character's faction.",

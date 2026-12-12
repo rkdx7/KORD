@@ -1854,6 +1854,13 @@ do
     local f = K.strategy
     local before = #sent
     assert(f:IsShown() and f.mapID == 1460)
+    C_Map.GetMapArtLayers = function()
+        return {{layerWidth=450, layerHeight=300, tileWidth=256, tileHeight=256}}
+    end
+    C_Map.GetMapArtLayerTextures = function(mapID, layerIndex)
+        assert(layerIndex == 1)
+        if mapID ~= 1459 then return {mapID * 10, 2, 3, 4} end
+    end
     local texts = {}
     for i, id in ipairs(ids) do
         f.maps[i].scripts.OnClick()
@@ -1863,12 +1870,23 @@ do
             assert(#message < 255 and not texts[message])
             texts[message] = true
             assert(f.mapID == id and f.index == j and f.board.lines[1]:IsShown())
+            assert(f.details:GetText():find("If the plan stalls", 1, true))
+            if id == 1459 then
+                assert(f.board.artNotice:IsShown() and not f.board.tiles[1]:IsShown())
+            else
+                assert(not f.board.artNotice:IsShown() and f.board.tiles[1].texture == id * 10)
+                assert(f.board.tiles[4].texCoords[2] == 194 / 256)
+                assert(f.board.tiles[4].texCoords[4] == 44 / 256)
+            end
             local expected = id == current and ("/i " .. message) or nil
             assert(clickMacro(f.share) == expected)
         end
     end
     assert(#sent == before)
     f.maps[2].scripts.OnClick()
+    local previous = f.faction
+    f.factionButton.scripts.OnClick()
+    assert(f.faction ~= previous and f.share.caption:GetText() == "Share in BG chat")
     inCombat = true
     event("PLAYER_REGEN_DISABLED")
     assert(f.share.caption:GetText() == "Chat locked" and clickMacro(f.share) == nil)
