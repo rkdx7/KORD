@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.51
+
+- Keep only the upper bronze trim and faction crests above the Alterac tower icons.
+
 ## 1.0.50
 
 - Remove the wood fill from the Alterac tower frames so the battlefield is visible behind the icons and countdowns.
