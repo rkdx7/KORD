@@ -2,7 +2,7 @@
 ## Title: KORD
 ## Notes: Coordinate battlegrounds without typing.
 ## Author: rkdx7
-## Version: 1.0.66
+## Version: 1.0.67
 ## IconTexture: Interface\AddOns\KORD\Media\Icon.tga
 ## SavedVariables: KORDDB
 
@@ -11,6 +11,7 @@ Model.lua
 Capture.lua
 Status.lua
 UI.lua
+Pings.lua
 Orders.lua
 HUD.lua
 Strategy.lua

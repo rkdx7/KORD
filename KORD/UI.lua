@@ -521,6 +521,9 @@ function K.BuildSettings()
     local debugPanel=page("Debug",5)
     buildPeerPage(page("KORD Players",6))
     buildDisplayPage(page("Display",7))
+    local pings = page("Pings",8)
+    button(pings, "Set up ping keys", 20, -45, 205, function() K.OpenPingSetup() end)
+    label(pings, "Native WoW pings for targets and locations.", 20, -88, "GameFontHighlightSmall")
     selectPage(1)
     local sections, sectionTabs={},{}
     local function section(title,index)
@@ -686,7 +689,7 @@ local function signalButton(panel, caption, x, y, width, kind, count, color)
             panel.refreshPoint()
             if panel.point ~= point then return end
         end
-        if not panel.point then return end
+        if not panel.point or (panel == K.nearbySignal and not K.demo and K.db.chat and InCombatLockdown()) then return end
         local action = type(kind) == "function" and kind() or kind
         local macro, message = K.Send(panel.mapID, panel.point.id, action, count, true)
         if macro then
@@ -720,7 +723,7 @@ local function quickInstanceCall(message)
     if K.ChatBlockedInCombat("INSTANCE_CHAT") then return end
     return true, K.PrepareInstanceChat(message)
 end
-local function isBattlegroundPreparing(mapID)
+function K.IsBattlegroundPreparing(mapID)
     if not mapID or K.demo then return false end
     local states = Enum and Enum.PvPMatchState
     local read = C_PvP and C_PvP.GetActiveMatchState
@@ -732,7 +735,7 @@ end
 local function flagCall(action)
     local mapID = K.DisplayMap()
     if not K.db.nearbySignals or mapID ~= 2524 then return end
-    if isBattlegroundPreparing(mapID) then return end
+    if K.IsBattlegroundPreparing(mapID) then return end
     local call = flagCallMessage(action, K.FlagPlayerFaction())
     if call then return quickInstanceCall(K.FormatMessage(call)) end
 end
@@ -750,7 +753,7 @@ local function buildWarsongButtons(parent)
         local width = (214 - (#actions - 1) * 2) / #actions
         for index, action in ipairs(actions) do
             local function prepare()
-                if K.DisplayMap() ~= 1460 or not K.db.nearbySignals or isBattlegroundPreparing(1460)
+                if K.DisplayMap() ~= 1460 or not K.db.nearbySignals or K.IsBattlegroundPreparing(1460)
                     or K.WarsongQuickMode() ~= mode or (not K.demo and InCombatLockdown()) then return end
                 if mode == "exit" then
                     local faction = K.FlagPlayerFaction()
@@ -784,7 +787,7 @@ end
 local function makeGreetingButton(panel)
     local b = K.MakeChatButton(panel, "Hello team!", 7, -22, 214, "INSTANCE_CHAT", function()
         local mapID = K.CurrentMap()
-        if K.db.nearbySignals and mapID == preMatchMap and isBattlegroundPreparing(mapID) then
+        if K.db.nearbySignals and mapID == preMatchMap and K.IsBattlegroundPreparing(mapID) then
             return quickInstanceCall(greetings[greetingIndex])
         end
     end)
@@ -807,7 +810,7 @@ local function makeOpeningPlanButton(panel, index, title)
     local b = K.MakeChatButton(panel, title, 7 + (index - 1) * 109, -47, 105, "INSTANCE_CHAT", function()
         local mapID = K.CurrentMap()
         local message = plan(mapID)
-        if K.db.nearbySignals and mapID == preMatchMap and isBattlegroundPreparing(mapID) and message then
+        if K.db.nearbySignals and mapID == preMatchMap and K.IsBattlegroundPreparing(mapID) and message then
             return quickInstanceCall(K.FormatMessage(message))
         end
     end)
@@ -1155,14 +1158,20 @@ local function objectiveByLocationName(mapID, name)
     end
     return match
 end
+function K.SetChatButtonAvailable(control, available)
+    if available then control:Enable() else control:Disable() end
+    control.caption:SetAlpha(available and 1 or 0.45)
+end
+
 function K.RefreshNearbySignal()
     local panel = K.nearbySignal
     local displayMap = K.DisplayMap()
-    local waitingMap = isBattlegroundPreparing(displayMap) and displayMap or nil
+    local waitingMap = K.IsBattlegroundPreparing(displayMap) and displayMap or nil
     if waitingMap and waitingMap ~= preMatchMap then
         greetingIndex = pickCall(#greetings, greetingIndex)
     end
     preMatchMap = waitingMap
+    K.RefreshPingReminder(waitingMap)
     local mapID = K.db.nearbySignals and displayMap
     local preparing = mapID and waitingMap ~= nil
     local warsongMode, flagHeading
@@ -1226,11 +1235,14 @@ function K.RefreshNearbySignal()
         K.nearbySignal = panel
     end
     K.ApplyPanelAppearance(panel, "nearby")
-    local chatLocked = warsongMode and not K.demo and inCombat
+    local liveCombat = not K.demo and inCombat
+    local enemyLocked = liveCombat and K.db.chat
+    local chatLocked = liveCombat and (warsongMode or flagHeading or preparing or showBuffs or (point and enemyLocked))
     local status = warsongMode == "exit" and (K.WarsongExitLabel(faction) or "Report exit") or nil
     if chatLocked then status = "Chat locked" end
     if panel:IsShown() and panel.mapID == mapID and panel.point == point
         and panel.warsongStatus == status and panel.warsongMode == warsongMode
+        and panel.liveCombat == liveCombat and panel.enemyLocked == enemyLocked
         and panel.flagHeading == flagHeading and panel.faction == faction and panel.preparing == preparing
         and panel.showCast == showCast and panel.showBuffs == showBuffs and not showBuffs then
         refreshNearbyBossTarget(panel, boss)
@@ -1238,6 +1250,7 @@ function K.RefreshNearbySignal()
         return
     end
     panel.warsongStatus, panel.warsongMode = status, warsongMode
+    panel.liveCombat, panel.enemyLocked = liveCombat, enemyLocked
     panel.title:ClearAllPoints()
     panel.title:SetPoint("TOPLEFT", warsongMode and 18 or 3, -3)
     panel.flagIcon:SetShown(warsongMode ~= nil)
@@ -1250,19 +1263,19 @@ function K.RefreshNearbySignal()
     panel.title:SetText(warsongMode and flagHeading or point and (point.short or point.name) or (flagHeading and "KORD / Flag Calls" or "KORD"))
     panel.hint:SetText(status or flagHeading and (faction or "Unknown side") or (point and "Signal Enemies" or ((showBuffs or showCast) and "Respawned" or "Waiting for start")))
     local hintColor = (faction == "Alliance" and {0.43, 0.70, 1}) or (not flagHeading and not point and colors.teal) or colors.red
-    panel.hint:SetTextColor(unpack(hintColor))
+    panel.hint:SetTextColor(unpack(chatLocked and colors.gold or hintColor))
     panel:SetFrameStrata((flagHeading or preparing) and "HIGH" or "MEDIUM")
     panel.mapID, panel.point, panel.flagHeading, panel.faction = mapID, point, flagHeading, faction
     panel.preparing, panel.showBuffs, panel.showCast = preparing, showBuffs, showCast
     for _, b in ipairs(panel.enemyButtons) do
         if point then b:Show() else b:Hide() end
+        K.SetChatButtonAvailable(b, not enemyLocked)
     end
     local offset = point and 47 or 22
     for mode, controls in pairs(panel.warsongButtons) do
         for _, control in ipairs(controls) do
             control:SetShown(mode == warsongMode)
-            if chatLocked then control:Disable() else control:Enable() end
-            control.caption:SetAlpha(chatLocked and 0.45 or 1)
+            K.SetChatButtonAvailable(control, not liveCombat)
         end
     end
     if flagHeading then
@@ -1270,10 +1283,10 @@ function K.RefreshNearbySignal()
             local b = panel.flagCalls[name]
             if flagReady or warsongMode then b:Hide() else b:Show() end
             local enabled = flagCallMessage(name, faction) ~= nil
-            if enabled then b:Enable() else b:Disable() end
-            b.caption:SetAlpha(enabled and 1 or 0.45)
+            K.SetChatButtonAvailable(b, enabled and not liveCombat)
         end
         if flagReady then panel.flagCalls.Get:Show() else panel.flagCalls.Get:Hide() end
+        K.SetChatButtonAvailable(panel.flagCalls.Get, not liveCombat)
         panel.flagCalls:ClearAllPoints()
         panel.flagCalls:SetPoint("TOPLEFT", 0, -offset)
         panel.flagCalls:Show()
@@ -1284,12 +1297,17 @@ function K.RefreshNearbySignal()
     end
     if preparing then offset = offset + 50 end
     panel.greeting:SetShown(preparing == true)
-    for _, control in ipairs(panel.plans) do control:SetShown(preparing == true) end
+    K.SetChatButtonAvailable(panel.greeting, not liveCombat)
+    for _, control in ipairs(panel.plans) do
+        control:SetShown(preparing == true)
+        K.SetChatButtonAvailable(control, not liveCombat)
+    end
     local nearbyCount = 0
     for _, class in ipairs(K.buffClasses) do
         local control = panel.nearbyBuffs[class]
         control.recipient = nearby[class] or false
         control:SetShown(control.recipient ~= false)
+        K.SetChatButtonAvailable(control, not liveCombat)
         if control.recipient then
             control.caption:SetText(control.recipient.buff.label)
             control:ClearAllPoints()
@@ -1299,6 +1317,7 @@ function K.RefreshNearbySignal()
     end
     local showGeneralRequest = showBuffs and nearbyCount == 0
     panel.buffs:SetShown(showGeneralRequest)
+    K.SetChatButtonAvailable(panel.buffs, not liveCombat)
     if showGeneralRequest then
         panel.buffs:ClearAllPoints()
         panel.buffs:SetPoint("TOPLEFT", 7, -offset)

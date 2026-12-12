@@ -104,6 +104,18 @@ local function buildWarCryMenu()
     return menu
 end
 
+local function refreshWarCryLock(menu)
+    local locked = not K.demo and InCombatLockdown()
+    if menu.chatLocked == locked then return end
+    menu.chatLocked = locked
+    local hint = K.demo and "Simulation only" or (locked and "Chat locked" or "Click a line to yell nearby")
+    menu.channelLabel:SetText(hint)
+    menu.tacticsChannelLabel:SetText(hint)
+    for _, controls in ipairs({menu.buttons, menu.tacticsButtons}) do
+        for _, b in ipairs(controls) do K.SetChatButtonAvailable(b, not locked) end
+    end
+end
+
 local function openWarCries(tactics)
     if not K.db.warCries or not K.DisplayMap() then return end
     if not K.warCryMenu then K.warCryMenu = buildWarCryMenu() end
@@ -116,15 +128,14 @@ local function openWarCries(tactics)
         faction = GetPlayerFactionGroup("player")
     end
     local menu = K.warCryMenu
-    local channelHint = K.demo and "Simulation only" or "Click a line to yell nearby"
-    menu.channelLabel:SetText(channelHint)
+    menu.chatLocked = nil
     local factionColor = faction == "Alliance" and warBlue or (faction == "Horde" and warRed or warGold)
     for i, button in ipairs(menu.buttons) do
         styleWarButton(button, i == 1 and factionColor or warGold)
         button.cry = i == 1 and (K.warCries[faction] or "For our team!") or K.warCries.shared[i-1]
         button.caption:SetText(button.cry)
     end
-    menu.tacticsChannelLabel:SetText(channelHint)
+    refreshWarCryLock(menu)
     showWarCryPage(menu,tactics)
     menu:ClearAllPoints()
     local hudRight = K.hud:GetRight()
@@ -169,7 +180,8 @@ local function buildTowerAnnouncements(hud)
     panel:SetBackdrop(bg)
     panel:SetBackdropColor(0.055, 0.075, 0.095, 0.94)
     panel:SetBackdropBorderColor(0.17, 0.30, 0.35, 0.85)
-    text(panel, "ANNOUNCE TOWER TIMERS", 8, -6):SetTextColor(0.75, 0.83, 0.88)
+    panel.heading = text(panel, "ANNOUNCE TOWER TIMERS", 8, -6)
+    panel.heading:SetTextColor(0.75, 0.83, 0.88)
     for i, faction in ipairs({"Alliance", "Horde"}) do
         local color = faction == "Alliance" and warBlue or warRed
         local button = K.MakeChatButton(panel, faction, 8 + (i - 1) * 141, -21, 133, "INSTANCE_CHAT",
@@ -374,6 +386,7 @@ function K.RefreshHUD()
     f.strategyButton:SetShown(K.strategyEnabled and map ~= nil)
     if map and K.db.warCries then
         f.warCryButton:Show(); f.tacticsButton:Show()
+        if K.warCryMenu and K.warCryMenu:IsShown() then refreshWarCryLock(K.warCryMenu) end
     else
         f.warCryButton:Hide(); f.tacticsButton:Hide()
         if K.warCryMenu then K.warCryMenu:Hide() end
@@ -410,7 +423,17 @@ function K.RefreshHUD()
         f.scroll:Hide(); f.footer:Hide(); f:SetHeight(shortcutsVisible and 84 or 46); f:Show(); return
     end
     local showTowerAnnouncements = mapID == 1459
-    if showTowerAnnouncements then f.towerAnnouncements:Show() else f.towerAnnouncements:Hide() end
+    if showTowerAnnouncements then
+        local panel = f.towerAnnouncements
+        local locked = not K.demo and InCombatLockdown()
+        if panel.chatLocked ~= locked then
+            panel.chatLocked = locked
+            panel.heading:SetText(locked and "Chat locked" or "ANNOUNCE TOWER TIMERS")
+            K.SetChatButtonAvailable(panel.Alliance, not locked)
+            K.SetChatButtonAvailable(panel.Horde, not locked)
+        end
+        panel:Show()
+    else f.towerAnnouncements:Hide() end
     if showTowerAnnouncements ~= f.towerLayout then
         f.towerLayout = showTowerAnnouncements
         f.scroll:ClearAllPoints()

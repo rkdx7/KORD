@@ -354,6 +354,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
                 K.SetDemo(argument ~= "" or not K.demo, maps[argument] or 1461)
             elseif command == "orders" then K.OpenOrders()
             elseif command == "objectives" then K.OpenObjectives()
+            elseif command == "pings" then K.OpenPingSetup()
             elseif command == "strategy" then K.OpenStrategy()
             elseif command == "recap" then K.OpenMatchRecap()
             elseif command == "edit" then K.editPositions = not K.editPositions; K.Print(K.editPositions and "Drag map markers to reposition. /kord edit to lock." or "Map positions locked.")
@@ -374,6 +375,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
         checkRespawn(event == "PLAYER_DEAD")
         K.RefreshNearbySignal()
     elseif event == "PLAYER_ENTERING_WORLD" then
+        K.RefreshPingReminder(nil)
+        K.ShowPingWelcome()
         if K.strategy then K.strategy:Hide() end
         local initialLogin, reload = ...
         if initialLogin or reload then respawnMap, mapMissingSince, K.buffRequest = nil, nil, nil end

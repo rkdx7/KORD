@@ -22,6 +22,8 @@ function methods:SetDesaturated(value) self.desaturated=value end
 function methods:SetTexCoord(...) self.texCoords={...} end
 function methods:SetScale(value) self.scale = value end
 function methods:SetAlpha(value) self.alpha = value end
+function methods:Enable() self.enabled = true end
+function methods:Disable() self.enabled = false end
 function methods:CreateTexture() return frame() end
 function methods:CreateLine() return frame() end
 function methods:SetText(text) self.text = text end
@@ -80,7 +82,7 @@ C_ChatInfo = {
 }
 SendChatMessage = function(...) sent[#sent + 1] = {...} end
 local K = {}
-for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Orders', 'HUD', 'Strategy', 'Ranks', 'Estimate', 'Peers', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
+for _, file in ipairs({'Data', 'Model', 'Capture', 'Status', 'UI', 'Pings', 'Orders', 'HUD', 'Strategy', 'Ranks', 'Estimate', 'Peers', 'Core'}) do assert(loadfile('KORD/' .. file .. '.lua'))('KORD', K) end
 local currentMapForInstance = K.CurrentMap
 local function event(name, ...)
     for _, f in ipairs(frames) do
@@ -1161,6 +1163,17 @@ do
     local enemies, clean = panel.enemyButtons[3], panel.enemyButtons[#panel.enemyButtons]
     assert(clickMacro(enemies) == "/i [KORD] Farm: 3 enemies")
     assert(K.live.reports["1461:farm"].enemies.count == 3)
+    inCombat = true
+    K.RefreshNearbySignal()
+    assert(panel.hint:GetText() == "Chat locked" and not enemies.enabled and not clean.enabled)
+    assert(clickMacro(enemies) == nil)
+    K.db.chat = false
+    K.RefreshNearbySignal()
+    assert(enemies.enabled and panel.hint:GetText() == "Signal Enemies")
+    K.db.chat = true
+    inCombat = false
+    K.RefreshNearbySignal()
+    assert(enemies.enabled and clean.enabled)
     assert(clickMacro(clean) == "/i [KORD] Farm: clear")
     x = 0.68
     K.RefreshNearbySignal()
@@ -1964,4 +1977,49 @@ do
     assert(clickMacro(f.share) == nil)
     K.strategyEnabled = false
     print("PASS strategy: twelve diagrams and previews, matching BG, locked combat and local simulation")
+end
+
+do
+    local ready, savedSet = true, nil
+    local mapID = 1461
+    K.CurrentMap = function() return mapID end
+    K.demo, inCombat = false, false
+    local states = {Waiting=1, StartUp=2, Engaged=3}
+    Enum.PvPMatchState = states
+    C_PvP.GetActiveMatchState = function() return ready and states.Waiting or states.Engaged end
+    C_Ping = {}
+    local keys = {G="TOGGLEPINGLISTENER", W="MOVEFORWARD"}
+    GetBindingKey = function(action)
+        local found = {}
+        for k, item in pairs(keys) do
+            if item == action then found[#found + 1] = k end
+        end
+        return unpack(found)
+    end
+    GetBindingAction = function(key) return keys[key] or "" end
+    SetBinding = function(key, action) keys[key] = action; return true end
+    GetCurrentBindingSet = function() return 2 end
+    SaveBindings = function(value) savedSet = value end
+    IsShiftKeyDown, IsControlKeyDown, IsAltKeyDown = function() return false end, function() return false end, function() return false end
+    K.RefreshPingReminder(nil)
+    K.RefreshNearbySignal()
+    assert(K.pingReminder:IsShown())
+    ready = false
+    K.RefreshNearbySignal()
+    assert(not K.pingReminder:IsShown())
+    SlashCmdList.KORD("pings")
+    local setup = K.pingSetup
+    assert(setup:IsShown() and #setup.keys == 5)
+    assert(setup.keys[1].caption:GetText() == "G")
+    setup.keys[2].scripts.OnClick()
+    setup.scripts.OnKeyDown(setup, "W")
+    assert(keys.W == "MOVEFORWARD" and savedSet == nil)
+    setup.scripts.OnKeyDown(setup, "F8")
+    assert(keys.F8 == "PINGATTACK" and setup.keys[2].caption:GetText() == "F8" and savedSet == 2)
+    for i, action in ipairs({"PINGWARNING", "PINGONMYWAY", "PINGASSIST"}) do keys["F" .. (i + 8)] = action end
+    setup:Hide()
+    K.RefreshPingReminder(nil)
+    K.RefreshPingReminder(mapID)
+    assert(not K.pingReminder:IsShown(), "all native shortcuts are already bound")
+    print("PASS ping setup: waiting popup, five native shortcuts, conflicts and current profile")
 end

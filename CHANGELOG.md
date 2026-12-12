@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.67
+
+- Added an illustrated native ping keybinding setup in Settings → Pings and `/kord pings`. KORD checks that a key is free before saving it in the active WoW binding profile.
+- When ping shortcuts are missing, KORD offers setup once during battleground preparation. The reminder closes when preparation ends.
+- Extended Chat locked and disabled chat controls across the Nearby panel, Cries, Tactics and Alterac tower announcements.
+
 ## 1.0.66
 
 - Temporarily disabled the Strategy menu and its team-chat sharing.

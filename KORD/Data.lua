@@ -1,5 +1,5 @@
 local _, K = ...
-K.version = "1.0.66"
+K.version = "1.0.67"
 K.prefix = "KORD1"
 K.strategyEnabled = false
 K.maps = {
