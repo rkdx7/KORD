@@ -1850,6 +1850,11 @@ do
     for _, id in ipairs(ids) do K.db.bgOptions[id].enabled = true end
     K.db.warCries, K.db.hudVisible = false, true
     K.RefreshHUD()
+    assert(not K.hud.strategyButton:IsShown())
+    SlashCmdList.KORD("strategy")
+    assert(K.strategy == nil and printed[#printed]:find("Strategy is temporarily disabled", 1, true))
+    K.strategyEnabled = true
+    K.RefreshHUD()
     assert(K.hud.strategyButton:IsShown() and not K.hud.warCryButton:IsShown())
     K.hud.strategyButton.scripts.OnClick()
     local f = K.strategy
@@ -1957,5 +1962,6 @@ do
     assert(clickMacro(f.share) == nil and printed[#printed]:find("[SIMULATION]", 1, true) and #sent == before)
     K.db.bgOptions[1460].enabled = false
     assert(clickMacro(f.share) == nil)
+    K.strategyEnabled = false
     print("PASS strategy: twelve diagrams and previews, matching BG, locked combat and local simulation")
 end

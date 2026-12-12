@@ -237,13 +237,17 @@ function K.BuildHUD()
     f.footer = text(f, "Drag header to move", 12, 0)
     f.footer:ClearAllPoints(); f.footer:SetPoint("BOTTOMLEFT", 12, 9)
     f.footer:SetTextColor(0.46, 0.55, 0.62)
-    f.warCryButton = K.MakeButton(f, "Cries", 0, 0, 92, function() openWarCries(false) end)
+    f.warCryButton = K.MakeButton(f, "Cries", 0, 0, K.strategyEnabled and 92 or 139, function() openWarCries(false) end)
     f.warCryButton:ClearAllPoints()
     f.warCryButton:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",12,8)
     styleWarButton(f.warCryButton, warGold)
-    f.tacticsButton = K.MakeButton(f, "Tactics", 0, 0, 92, function() openWarCries(true) end)
+    f.tacticsButton = K.MakeButton(f, "Tactics", 0, 0, K.strategyEnabled and 92 or 139, function() openWarCries(true) end)
     f.tacticsButton:ClearAllPoints()
-    f.tacticsButton:SetPoint("BOTTOM",f,"BOTTOM",0,8)
+    if K.strategyEnabled then
+        f.tacticsButton:SetPoint("BOTTOM", f, "BOTTOM", 0, 8)
+    else
+        f.tacticsButton:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 8)
+    end
     styleWarButton(f.tacticsButton, warBlue)
     f.strategyButton = K.MakeButton(f, "Strategy", 0, 0, 92, function() K.OpenStrategy() end)
     f.strategyButton:ClearAllPoints()
@@ -367,7 +371,7 @@ function K.RefreshHUD()
     end
     local mapID = K.DisplayMap()
     local map = K.maps[mapID]
-    f.strategyButton:SetShown(map ~= nil)
+    f.strategyButton:SetShown(K.strategyEnabled and map ~= nil)
     if map and K.db.warCries then
         f.warCryButton:Show(); f.tacticsButton:Show()
     else
@@ -400,7 +404,7 @@ function K.RefreshHUD()
     end
     f.subtitle:SetText((K.demo and "SIMULATION / " or (map and "LIVE / " or "READY / ")) .. #entries .. " ACTIVE BASES")
     f.minimize.caption:SetText(K.db.hudCollapsed and "+" or "-")
-    local shortcutsVisible = f.strategyButton:IsShown()
+    local shortcutsVisible = f.warCryButton:IsShown() or f.strategyButton:IsShown()
     if K.db.hudCollapsed then
         f.towerAnnouncements:Hide()
         f.scroll:Hide(); f.footer:Hide(); f:SetHeight(shortcutsVisible and 84 or 46); f:Show(); return

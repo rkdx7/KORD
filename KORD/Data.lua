@@ -1,6 +1,7 @@
 local _, K = ...
-K.version = "1.0.65"
+K.version = "1.0.66"
 K.prefix = "KORD1"
+K.strategyEnabled = false
 K.maps = {
     [1461] = { name = "Arathi Basin", instance = 529, points = {
         -- Provisional normalized positions: validate against client 71309.

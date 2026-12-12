@@ -315,6 +315,10 @@ local function refresh(f)
 end
 
 function K.OpenStrategy()
+    if not K.strategyEnabled then
+        K.Print("Strategy is temporarily disabled.")
+        return
+    end
     local f = K.strategy
     if not f then
         f = K.MakeWindow("KORDStrategy", "KORD / Strategy", 876, 579)

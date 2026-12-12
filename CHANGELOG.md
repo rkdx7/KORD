@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.66
+
+- Temporarily disabled the Strategy menu and its team-chat sharing.
+
 ## 1.0.65
 
 - Moved all six Warsong Gulch exit callouts to the field-side positions marked in the in-game reference screenshot. Strategy arrows use the same positions.
